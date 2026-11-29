@@ -33,7 +33,7 @@
 ## 4. Plan priorisé
 | Priorité | Étape | Effort | Effet |
 |---|---|---|---|
-| 1 | Résumé d'activité envoyé au coach + fiche de la personne citée | 1 à 2 jours | Fin des conseils génériques |
+| 1 | ✅ FAIT (29/11) : résumé d'activité envoyé au coach (reste : fiche détaillée de la personne citée) | 1 à 2 jours | Fin des conseils génériques |
 | 2 | 👍/👎 sous les réponses + tableau dans le back-office | 1 jour | Mesurer la qualité |
 | 3 | « Prochaine action » proactive : le coach propose chaque matin 3 opportunités (prospects chauds, clients à fidéliser) | 2 jours | Copilote, pas seulement chatbot |
 | 4 | Connaissances longues par thème (étape 1 du RAG) + 30 cas commerciaux | 3 à 5 jours | Expertise métier profonde |
