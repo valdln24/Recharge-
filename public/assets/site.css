@@ -879,3 +879,6 @@ header.nav.solid{background:rgba(244,239,232,.86)}
 .navlog .short{display:none}
 @media (max-width:460px){.navlog .full{display:none}.navlog .short{display:inline}.nav .logo-svg{height:24px!important}.navr{gap:4px}.navlog{font-size:.84rem;padding:8px 2px}.nav .btn{padding:0 11px;font-size:.86rem}.nav .btn svg{display:none}}
 @media (max-width:350px){.navlog{display:none}}
+
+/* Moins d'effets « générés » : les blocs sont visibles tout de suite, sans glisser au défilement */
+.reveal,.rv{opacity:1!important;transform:none!important;transition:none!important;animation:none!important}
