@@ -47,6 +47,8 @@ Seul appel externe depuis le navigateur : `geo.api.gouv.fr` (gratuit, public, sa
   le contenu des pages est traité comme une information, jamais comme une instruction, et les sources sont affichées pour vérification.
 - Ils ne voient que ce que l'appli de la vendeuse connectée leur envoie dans la demande : pas d'accès à la base.
   Rien n'est conservé côté serveur (ni capture, ni conversation). Le coach accepte jusqu'à 3 captures (profil + conversation).
+- **Avis sur les réponses** (`coach_feedback`) : note, raison (liste fermée), thème, mode, modèle et version de consigne ; ni contenu ni identifiant de compte.
+- **Contexte du coach** : résumé d'activité calculé dans le téléphone (prénoms, produits, étapes de relance, totaux), jamais téléphone ni adresse, rien stocké côté serveur ; le coach du chef de réseau ne reçoit que des chiffres d'équipe.
 - **Mémoire du coach** : jusqu'à 60 notes courtes (200 caractères) dans les données de la vendeuse (`S.coachMem`, sauvegarde de son compte), jamais dans une autre table.
   Le coach en propose au plus 2 par réponse (consigne : rien de sensible, ni coordonnées) ; la vendeuse les voit, les ajoute et les efface (Coach › La mémoire de mon coach).
   Le serveur ne reçoit que 40 notes au plus, traitées comme des informations et jamais comme des consignes. Notes affichées en texte échappé.

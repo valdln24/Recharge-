@@ -1371,6 +1371,7 @@ async function openTeam() {
     ${t.kpi ? `<div class="kstats" style="grid-template-columns:repeat(2,1fr)"><div><b class="num">${t.kpi.active}</b><span>parts payées</span></div><div><b class="num">${t.kpi.trial}</b><span>en essai</span></div>
       <div><b class="num">${t.kpi.week}</b><span>actifs cette semaine</span></div><div><b class="num">${t.kpi.new30}</b><span>arrivés ce mois-ci</span></div>
       <div><b class="num">${t.kpi.byMe}</b><span>venus grâce à vous</span></div><div><b class="num">${t.kpi.months}</b><span>mois gagnés</span></div></div>` : ""}
+    ${t.kpi ? `<button class="btn soft" style="margin-top:10px" data-act="teamCoach">Demander au coach comment faire progresser mon équipe</button>` : ""}
     <a class="btn primary send" style="margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Inviter sur WhatsApp</span></a>
     <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier le lien d'invitation</button>
     <div class="card list" style="margin-top:14px">${t.members.map(x => `<div class="row"><span style="min-width:0"><b style="font-weight:650">${esc(x.email)}</b>${x.owner ? `<br><small>vous gérez l'équipe</small>` : `<br><small>${x.trial ? "en essai" : x.active ? "part active" : "part pas encore payée"}${x.byMe ? " · venu grâce à vous" : ""}${x.week ? " · actif cette semaine" : ""}</small>`}</span>${x.owner ? "" : `<button class="x" data-act="teamRemove" data-e="${esc(x.email)}" aria-label="Retirer ${esc(x.email)}">${I.x}</button>`}</div>`).join("")}</div>
@@ -5553,6 +5554,14 @@ const actions = {
   fbUp: el => sendFb(+el.dataset.i, 1, "utile"),
   fbDown: el => { const m = chat[+el.dataset.i]; if (m) { m.fbAsk = true; render(); } },
   fbReason: el => sendFb(+el.dataset.i, -1, el.dataset.r),
+  /* Coach du chef de réseau : la question part avec les chiffres de l'équipe, jamais les emails ni les noms des membres */
+  teamCoach: async () => {
+    let k = null; try { k = (await api("GET", "team")).team.kpi; } catch (e) {}
+    closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
+    const ta = document.getElementById("chatQ"); if (!ta || !k) return;
+    ta.value = `Je suis chef de réseau. Mon équipe : ${k.members} membres, ${k.active} parts payées, ${k.trial} en essai, ${k.week} actifs cette semaine, ${k.new30} arrivés ce mois-ci, ${k.byMe} venus grâce à moi. Comment faire progresser chaque membre cette semaine, et qui accompagner en premier ?`;
+    ta.focus();
+  },
   chatNew: () => { chat = []; chatImgs = []; render(); window.scrollTo(0, 0); },
   chatImgX: el => { chatImgs.splice(+el.dataset.k || 0, 1); render(); },
   memDel: el => { S.coachMem = memList().filter(x => x.id !== el.dataset.id); save(); render(); },

@@ -8,6 +8,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { DurableObject } from "cloudflare:workers";
 import { IDEAS_TEXT } from "./ideas.js";
+import { KNOWLEDGE_TEXT } from "./knowledge.js";
 
 const FREE_PER_MONTH = 3;              // échanges gratuits par mois et par téléphone
 const FREE_PER_IP = 12;                // garde-fou : par connexion internet et par mois, pour la version gratuite
@@ -207,7 +208,7 @@ export async function coach(request, env, plan = "free") {
       fallbacks: "default",
       output_config: { effort: "low", format: FORMAT },
       // la consigne et la bibliothèque d'idées ne changent pas : mises en cache pour coûter moins cher à chaque question
-      system: [{ type: "text", text: SYSTEM }, { type: "text", text: IDEAS_TEXT, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: SYSTEM }, { type: "text", text: KNOWLEDGE_TEXT + "\n\n" + IDEAS_TEXT, cache_control: { type: "ephemeral" } }],
       messages
     });
   } catch (e) {

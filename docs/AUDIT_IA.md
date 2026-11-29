@@ -34,12 +34,16 @@
 | Priorité | Étape | Effort | Effet |
 |---|---|---|---|
 | 1 | ✅ FAIT (29/11) : résumé d'activité envoyé au coach (reste : fiche détaillée de la personne citée) | 1 à 2 jours | Fin des conseils génériques |
-| 2 | 👍/👎 sous les réponses + tableau dans le back-office | 1 jour | Mesurer la qualité |
-| 3 | « Prochaine action » proactive : le coach propose chaque matin 3 opportunités (prospects chauds, clients à fidéliser) | 2 jours | Copilote, pas seulement chatbot |
-| 4 | Connaissances longues par thème (étape 1 du RAG) + 30 cas commerciaux | 3 à 5 jours | Expertise métier profonde |
-| 5 | Routage des modèles + jeu de tests | 2 jours | Coût maîtrisé, qualité stable |
-| 6 | Coach du chef de réseau (progression de chaque membre, avec accord) | 3 jours | Développement d'équipe |
-| 7 | Vectorize (étape 2 du RAG) quand la base dépasse ≈ 100 000 mots | 2 à 3 jours | Passage à l'échelle |
+| 2 | ✅ FAIT : avis « utile / pas utile » + carte « Qualité du coach » (back-office) | 1 jour | Mesurer la qualité |
+| 3 | ✅ FAIT : opportunités du jour dans le coach (prospect chaud, fin de produit, client endormi) | 2 jours | Copilote, pas seulement chatbot |
+| 4 | ✅ FAIT : 13 méthodes + 30 cas (`worker/knowledge.js`), en cache avec les 568 idées | 3 à 5 jours | Expertise métier profonde |
+| 5 | ✅ FAIT : modèle léger pour les questions courtes, puissant pour captures et cas complexes ; 50 situations de test (`tools/coach-eval.mjs`) | 2 jours | Coût maîtrisé, qualité stable |
+| 6 | ✅ FAIT (1re version) : bouton « Demander au coach comment faire progresser mon équipe », chiffres d'équipe sans noms ni emails | 3 jours | Développement d'équipe |
+| 7 | Plus tard : Vectorize quand la base dépassera ≈ 50 000 mots (aujourd'hui ≈ 8 000, tout tient dans le cache) | 2 à 3 jours | Passage à l'échelle |
 
 ## 5. « La première IA experte en vente directe »
 Formulation à n'utiliser qu'avec une preuve (veille concurrentielle datée). Sans preuve, une affirmation de primauté peut être reprochée comme publicité trompeuse. En attendant : « L'IA experte de la vente directe ».
+
+## 6. Routine qualité
+- Avant chaque changement de consigne : changer `PROMPT_VERSION` (`worker/coach.js`) et lancer `COACH_TOKEN=… node tools/coach-eval.mjs https://getrecharge.fr`.
+- Chaque semaine : lire la carte « Qualité du coach » du back-office ; les thèmes souvent jugés « pas utile » deviennent de nouveaux cas dans `worker/knowledge.js`.
