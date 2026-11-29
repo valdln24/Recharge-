@@ -19,7 +19,10 @@ export class Quota extends DurableObject {
 }
 const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
+const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
+export const PROMPT_VERSION = "2026-11-29";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;
 const MAX_TURNS = 12;
@@ -111,7 +114,7 @@ async function coachLocal(env, client, body, ctx, device) {
       seen.add(url); sources.push({ url: url.slice(0, 400), title: String(r.title || url).slice(0, 120) });
     }
   }
-  return { analyse: "", message: "", conseil: text.slice(0, 6000) || "Je n'ai rien trouvé de fiable pour cette recherche. Essayez avec une autre ville ou un autre type d'événement.", manque: city ? "" : "Indiquez votre ville (Menu › Ma ville) pour des résultats autour de chez vous.", retenir: [], sources: sources.slice(0, 12), local: true, left: null };
+  return { analyse: "", message: "", conseil: text.slice(0, 6000) || "Je n'ai rien trouvé de fiable pour cette recherche. Essayez avec une autre ville ou un autre type d'événement.", manque: city ? "" : "Indiquez votre ville (Menu › Ma ville) pour des résultats autour de chez vous.", retenir: [], sources: sources.slice(0, 12), local: true, theme: "local", model: MODEL, v: PROMPT_VERSION, left: null };
 }
 
 const FORMAT = {
@@ -119,13 +122,14 @@ const FORMAT = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["analyse", "message", "conseil", "manque", "retenir"],
+    required: ["analyse", "message", "conseil", "manque", "retenir", "theme"],
     properties: {
       analyse: { type: "string", description: "Où en est la conversation ou la situation, en 1 à 3 phrases." },
       message: { type: "string", description: "Le message proposé, prêt à envoyer. Vide si aucun message n'est utile." },
       conseil: { type: "string", description: "Un conseil concret pour la suite, en 1 à 2 phrases." },
       manque: { type: "string", description: "Les informations qui manquent pour mieux répondre. Vide si rien ne manque." },
-      retenir: { type: "array", items: { type: "string" }, description: "0 à 2 notes courtes à garder dans la mémoire du coach. Vide si rien." }
+      retenir: { type: "array", items: { type: "string" }, description: "0 à 2 notes courtes à garder dans la mémoire du coach. Vide si rien." },
+      theme: { type: "string", enum: THEMES, description: "Le thème principal de la demande (sert seulement aux statistiques de qualité)." }
     }
   }
 };
@@ -188,6 +192,8 @@ export async function coach(request, env, plan = "free") {
   messages.push({ role: "user", content });
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
+  // Choix du modèle : le plus puissant dès qu'il y a des captures, une longue situation ou une conversation déjà engagée
+  const useModel = imgs.length || clean(body.question).length > 280 || turns.length > 4 ? MODEL : MODEL_LIGHT;
   if (body.mode === "local") {
     if (!paid) throw new CoachError(402, "La recherche autour de chez vous est incluse dans l'offre Pro.");
     return await coachLocal(env, client, body, ctx, device);
@@ -195,7 +201,7 @@ export async function coach(request, env, plan = "free") {
   let res;
   try {
     res = await client.beta.messages.create({
-      model: MODEL,
+      model: useModel,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -218,7 +224,8 @@ export async function coach(request, env, plan = "free") {
   const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
   let out; try { out = JSON.parse(text); } catch { out = { analyse: "", message: "", conseil: text.slice(0, 1500), manque: "" }; }
   out.retenir = (Array.isArray(out.retenir) ? out.retenir : []).slice(0, 2).map(x => String(x || "").replace(/\s+/g, " ").trim().slice(0, MAX_NOTE)).filter(Boolean);
-  return { ...out, left };
+  if (!THEMES.includes(out.theme)) out.theme = "autre";
+  return { ...out, left, model: useModel, v: PROMPT_VERSION };
 }
 
 export { CoachError };

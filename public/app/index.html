@@ -243,7 +243,16 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 24px}
 .cx-plus{width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;cursor:pointer}.cx-plus svg{width:20px;height:20px}
 .cx-tip{flex:1;min-width:0;font-size:.8rem;color:var(--ink-3);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cx-send{width:40px;height:40px;display:grid;place-items:center}.cx-send svg{width:20px;height:20px}
-.cx-ideas{margin-top:14px}.cx-kick{margin:-4px 0 12px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--o-text)}
+.cx-ideas{margin-top:14px}
+.cx-opps{margin-top:16px;display:grid;gap:8px}.cx-opps>p{margin:0 2px 2px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.cx-opps button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:10px 12px;font:inherit;cursor:pointer}
+.cx-opps button>span{flex:none;width:32px;height:32px;border-radius:11px;background:var(--o-soft);color:var(--o-text);display:grid;place-items:center}.cx-opps button>span svg{width:18px;height:18px}
+.cx-opps em{flex:1;min-width:0;font-style:normal;font-size:.88rem;color:var(--ink-2);line-height:1.35}.cx-opps em b{color:var(--ink)}.cx-opps i{flex:none;font-style:normal;font-size:.78rem;font-weight:800;color:var(--o-text)}
+.fbrow,.fbwhy{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:.78rem;color:var(--ink-3);font-weight:650}
+.fbrow span,.fbwhy span{margin-right:4px}.fbrow button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;cursor:pointer}
+.fbrow button svg{width:16px;height:16px}.fbrow button.dn svg{transform:rotate(180deg)}
+.fbwhy button{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:5px 10px;font:inherit;font-size:.78rem;font-weight:650;color:var(--ink-2);cursor:pointer}
+.fbdone{margin:10px 0 0;font-size:.78rem;color:var(--ink-3);font-weight:650}.cx-kick{margin:-4px 0 12px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--o-text)}
 /* Tablette et ordinateur : le coach prend toute la largeur, comme une vraie appli d'IA (le reste de l'appli garde sa largeur de téléphone) */
 @media (min-width:700px){
   body[data-view="coach"] main{max-width:880px}
@@ -4054,7 +4063,21 @@ const CHAT_IDEAS = ["Comment l'aborder ?", "Trouve des événements et des parte
 /* Recherche autour de chez soi (événements, salons, marchés, partenaires) : le coach cherche sur le web, avec les sources */
 const LOCAL_RX = /(près de chez moi|pres de chez moi|autour de (moi|chez moi)|dans ma ville|dans ma région|à côté de chez moi|événements?|evenements?|salons?\b|marchés? de|brocantes?|vide-(grenier|dressing)s?|forums? des associations|partenaires? (locaux|local)|commerces? (locaux|partenaires))/i;
 const isLocalAsk = (q, imgs) => !imgs.length && LOCAL_RX.test(q || "");
-function chatRes(r, i) {
+/* Avis sur chaque réponse du coach : sert à l'améliorer (rien de la conversation n'est envoyé, seulement la note, la raison et le thème) */
+const THUMB = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.3 0 2.2 1 2 2.3L12.5 10H18a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>`;
+const FB_REASONS = [["generique", "Trop général"], ["faux", "Pas juste"], ["ton", "Pas le bon ton"], ["long", "Trop long"]];
+function fbRow(i) {
+  const m = chat[i]; if (!m || m.ex || m.pending || m.err || !m.res || DEMO) return "";
+  if (m.fb) return `<p class="fbdone">Merci, votre avis aide le coach à progresser.</p>`;
+  if (m.fbAsk) return `<div class="fbwhy"><span>Qu'est-ce qui n'allait pas ?</span>${FB_REASONS.map(([k, l]) => `<button data-act="fbReason" data-i="${i}" data-r="${k}">${l}</button>`).join("")}</div>`;
+  return `<div class="fbrow"><span>Cette réponse vous aide ?</span><button data-act="fbUp" data-i="${i}" aria-label="Oui, utile">${THUMB}</button><button class="dn" data-act="fbDown" data-i="${i}" aria-label="Non, pas utile">${THUMB}</button></div>`;
+}
+function sendFb(i, rating, reason) {
+  const m = chat[i]; if (!m || m.fb) return; m.fb = rating; m.fbAsk = false; render();
+  if (session) api("POST", "coach/feedback", { rating, reason, theme: m.res.theme, mode: m.res.local ? "local" : "chat", model: m.res.model, v: m.res.v }).catch(() => {});
+}
+function chatRes(r, i) { return chatRes0(r, i) + fbRow(i); }
+function chatRes0(r, i) {
   if (r.local) return `<div class="cr-local">${esc(r.conseil)}</div>
     ${r.sources && r.sources.length ? `<div class="srcs"><b>Sources à vérifier</b>${r.sources.filter(x => /^https?:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>` : ""}
     ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}`;
@@ -4081,6 +4104,22 @@ const CX = {
 };
 /* La phrase qui change sous le titre : tout ce que sait faire le coach, l'une après l'autre */
 const CX_ROT = ["Envoyez son profil : il vous dit comment l'aborder.", "Une objection ? Il vous donne la bonne réponse.", `${IDEAS_N} idées pour développer votre activité.`, "Des événements et partenaires près de chez vous.", "Il retient ce qui compte pour vous."];
+/* Les opportunités du jour : les 3 meilleures occasions, calculées dans le téléphone ; un appui pose la question au coach */
+function coachOpps() {
+  if (DEMO) return [];
+  const t = today(), fn = n => firstName(n || ""), out = [];
+  const hot = S.prospects.filter(x => x.status === "open" && !x.example && !x.noContact && x.next && x.next <= addDays(t, 1)).sort((a, b) => (pHeat(a) === "chaud" ? 0 : 1) - (pHeat(b) === "chaud" ? 0 : 1))[0];
+  if (hot) out.push([CX.talk, `<b>${esc(fn(hot.name))}</b>, prospect ${HEAT[pHeat(hot)][1].toLowerCase()} · relance ${Math.min(P_GOAL, (hot.contacts || 0) + 1)}/${P_GOAL}`,
+    `Aide-moi à relancer ${fn(hot.name)} : prospect ${HEAT[pHeat(hot)][1].toLowerCase()}, relance ${Math.min(P_GOAL, (hot.contacts || 0) + 1)} sur ${P_GOAL}${hot.interest ? ", intéressé par " + hot.interest : ""}${hot.note ? " (" + hot.note + ")" : ""}. Que lui écrire, et comment le faire passer à l'achat ?`]);
+  const end = S.sales.filter(x => x.status === "open" && x.end && !x.example && diff(x.end, t) <= 5).sort((a, b) => a.end.localeCompare(b.end))[0];
+  if (end) { const c = client(end.clientId); if (c && !c.noContact) out.push([CX.idea, `<b>${esc(fn(c.name))}</b> arrive au bout de son produit${end.product ? " : " + esc(end.product) : ""}`,
+    `${fn(c.name)} arrive au bout de ${end.product || "son produit"}. Comment la relancer et en profiter pour la fidéliser, voire lui proposer un produit complémentaire ?`]); }
+  const last = {}; S.sales.forEach(x => { if (!x.example && x.date && (!last[x.clientId] || x.date > last[x.clientId])) last[x.clientId] = x.date; });
+  const sleep = S.clients.filter(c => !c.example && !c.noContact && last[c.id] && diff(t, last[c.id]) > 90).sort((a, b) => last[a.id].localeCompare(last[b.id]))[0];
+  if (sleep) out.push([CX.mem, `<b>${esc(fn(sleep.name))}</b> n'a rien commandé depuis ${Math.round(diff(t, last[sleep.id]) / 30)} mois`,
+    `${fn(sleep.name)} n'a rien commandé depuis ${Math.round(diff(t, last[sleep.id]) / 30)} mois. Comment reprendre contact sans la gêner, et lui redonner envie ?`]);
+  return out.slice(0, 3);
+}
 function viewCoach() {
   const full = todayList(), w = worth(today().slice(0, 8) + "01");
   const msgs = chat.length ? chat : DEMO ? demoChat() : [];
@@ -4096,6 +4135,8 @@ function viewCoach() {
     /* Comme Lovable : le premier écran ne montre que le titre, la phrase qui change et la zone pour écrire ; le reste est dessous */
     h += `<div class="cx-first"><div class="cx-hero"><span class="cx-mark">${MARK}</span><h1>Votre coach IA<br>de la vente directe</h1><p class="cx-kick">La première IA experte du développement commercial des VDI</p>
       <p class="cx-rot" aria-live="off">${CX_ROT.map((t, k) => `<span style="animation-delay:${k * 3}s">${esc(t)}</span>`).join("")}</p></div>${box}</div>`;
+    const opps = isPaidS() ? coachOpps() : [];
+    if (opps.length) h += `<div class="cx-opps"><p>Vos opportunités du jour</p>${opps.map(([ic, l, q]) => `<button data-act="chatIdea" data-q="${esc(q)}"><span>${ic}</span><em>${l}</em><i>Que faire ?</i></button>`).join("")}</div>`;
     h += `<div class="ideas cx-ideas">${CHAT_IDEAS.map(q => `<button data-act="chatIdea">${esc(q)}</button>`).join("")}</div>`;
     h += `<ul class="cx-feats">
       <li><span>${CX.photo}</span><p><b>Profil et conversation en photo</b> : la meilleure réponse, personnalisée</p></li>
@@ -5509,6 +5550,9 @@ const actions = {
   chatIdea: el => { if (tab !== "coach") { tab = "coach"; render(); window.scrollTo(0, 0); } const ta = document.getElementById("chatQ"), aborder = /^Comment l'aborder/.test(el.textContent);
     if (aborder) { const f = document.getElementById("chatFile"); if (f && !chatImgs.length) f.click(); }   // « Comment l'aborder ? » : on ouvre directement les photos pour son profil
     ta.value = el.dataset.q || (aborder ? "Comment l'aborder ? Voici son profil. Ce que je sais d'elle : " : el.textContent); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); },
+  fbUp: el => sendFb(+el.dataset.i, 1, "utile"),
+  fbDown: el => { const m = chat[+el.dataset.i]; if (m) { m.fbAsk = true; render(); } },
+  fbReason: el => sendFb(+el.dataset.i, -1, el.dataset.r),
   chatNew: () => { chat = []; chatImgs = []; render(); window.scrollTo(0, 0); },
   chatImgX: el => { chatImgs.splice(+el.dataset.k || 0, 1); render(); },
   memDel: el => { S.coachMem = memList().filter(x => x.id !== el.dataset.id); save(); render(); },

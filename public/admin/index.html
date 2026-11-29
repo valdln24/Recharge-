@@ -67,6 +67,12 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   </div>
 
   <div class="card">
+    <h2>Qualité du coach · 30 jours</h2>
+    <p class="muted" style="margin:-4px 0 12px">Les avis « utile / pas utile » laissés sous les réponses. Aucun contenu de conversation n'est enregistré : seulement la note, la raison, le thème, le modèle et la version de la consigne.</p>
+    <div id="cq" class="muted">Chargement…</div>
+  </div>
+
+  <div class="card">
     <h2>Équipes</h2>
     <p class="muted" style="margin:-4px 0 12px">Créez une équipe pour une tête de réseau : vous obtenez son code et son lien. Chaque membre paie sa part ; chaque personne qui en fait venir une autre gagne 1 mois, au mérite et sans plafond.</p>
     <form id="fTeam">
@@ -123,7 +129,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   $("logout").addEventListener("click", function () { setToken(""); location.reload(); });
 
   function start() {
-    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); teams(); logs(); })
+    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); coachQ(); teams(); logs(); })
       .catch(function (x) { show("login"); if (token) $("lErr").textContent = x.status === 404 ? "Cet email n'a pas accès au back-office." : x.message; setToken(""); });
   }
 
@@ -157,6 +163,18 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
           (u.data_size ? Math.max(1, Math.round(u.data_size / 1024)) + " Ko · " + d(u.data_at) : "<span class='muted'>–</span>") + "</td><td><div class='acts'>" + a.join("") + "</div></td></tr>";
       }).join("") : "<tr><td colspan='6' class='muted'>Aucun compte.</td></tr>";
     }).catch(function (x) { $("uMsg").className = "err"; $("uMsg").textContent = x.message; });
+  }
+  function coachQ() {
+    var L = { objection: "Objections", aborder: "Aborder quelqu'un", relance: "Relances", prospection: "Prospection", fidelite: "Fidélité", recommandation: "Recommandations", equipe: "Équipe", organisation: "Organisation", motivation: "Motivation", local: "Près de chez soi", autre: "Autre",
+      utile: "Utile", generique: "Trop général", faux: "Pas juste", ton: "Pas le bon ton", long: "Trop long" };
+    var rows = function (t, list) { return list.length ? "<h3 style='font-size:.9rem;margin:14px 0 6px'>" + t + "</h3><table><tbody>" + list.map(function (r) { var tt = (r.up || 0) + (r.down || 0);
+      return "<tr><td>" + esc(L[r.k] || r.k || "–") + "</td><td>Utile : " + n(r.up) + "</td><td>Pas utile : " + n(r.down) + "</td><td><b>" + (tt ? Math.round(100 * (r.up || 0) / tt) : 0) + " %</b> d'avis positifs</td></tr>"; }).join("") + "</tbody></table>" : ""; };
+    api("GET", "admin/coach").then(function (j) {
+      var tt = j.up + j.down;
+      $("cq").innerHTML = tt ? "<p style='font-size:1.05rem'><b>" + Math.round(100 * j.up / tt) + " %</b> d'avis positifs sur " + n(tt) + " avis</p>" +
+        rows("Par thème", j.themes) + rows("Raisons des avis négatifs", j.reasons.filter(function (r) { return r.down; })) + rows("Par modèle", j.models) + rows("Par version de la consigne", j.versions)
+        : "Pas encore d'avis.";
+    }).catch(function (x) { $("cq").textContent = x.message; });
   }
   function teams() {
     api("GET", "admin/teams").then(function (j) {

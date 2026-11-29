@@ -88,6 +88,13 @@ export async function adminRoute(p, m, request, env, url, h) {
   }
 
   /* Équipes : la liste avec leur code (en cas de problème) et la création d'une équipe pour une tête de réseau */
+  /* Qualité du coach : avis 👍/👎 des 30 derniers jours (sans aucun contenu de conversation) */
+  if (p === "/api/admin/coach" && m === "GET") {
+    const since = new Date(now - 30 * DAY).toISOString().slice(0, 10);
+    const q = async col => ((await env.DB.prepare(`SELECT ${col} AS k, SUM(CASE WHEN rating > 0 THEN 1 ELSE 0 END) AS up, SUM(CASE WHEN rating < 0 THEN 1 ELSE 0 END) AS down FROM coach_feedback WHERE day >= ? GROUP BY ${col} ORDER BY COUNT(*) DESC`).bind(since).all()).results || []);
+    const tot = await env.DB.prepare("SELECT SUM(CASE WHEN rating > 0 THEN 1 ELSE 0 END) AS up, SUM(CASE WHEN rating < 0 THEN 1 ELSE 0 END) AS down FROM coach_feedback WHERE day >= ?").bind(since).first();
+    return json({ up: (tot && tot.up) || 0, down: (tot && tot.down) || 0, themes: await q("theme"), reasons: await q("reason"), models: await q("model"), versions: await q("version") });
+  }
   if (p === "/api/admin/teams" && m === "GET") {
     const rows = (await env.DB.prepare(
       "SELECT t.id, t.name, t.code, t.created_at, o.email AS owner, o.plan AS owner_plan, " +

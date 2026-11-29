@@ -4,7 +4,7 @@
 // - Coach IA (worker/coach.js) : analyse une question ou une capture et propose une réponse.
 // Aucun secret dans ce fichier : RESEND_API_KEY et ANTHROPIC_API_KEY sont des secrets Cloudflare (Variables et secrets).
 
-import { coach, CoachError, Quota } from "./coach.js";
+import { coach, CoachError, Quota, THEMES, PROMPT_VERSION } from "./coach.js";
 import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS } from "./billing.js";
 import { importDocs, ImportError } from "./importer.js";
 import { playbookSignup, playbookDownload, playbookUnsubscribe, adminProspects, PlaybookError } from "./playbook.js";
@@ -62,6 +62,18 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 async function route(request, env, url, ctx) {
   const m = request.method, p = url.pathname;
   if (p === "/api/health") return json({ ok: true, accounts: !!env.DB && (!!env.RESEND_API_KEY || env.DEV_SHOW_LINK === "true"), billing: !!env.DB && !!env.STRIPE_SECRET_KEY, coach: !!env.ANTHROPIC_API_KEY });
+  /* Avis 👍/👎 sur une réponse du coach : compte connecté obligatoire, mais rien n'est rattaché au compte ni à la conversation */
+  if (p === "/api/coach/feedback" && m === "POST") {
+    await auth(request, env);
+    const b = await readJson(request), REASONS = ["utile", "generique", "faux", "ton", "long", "autre"];
+    const rating = b.rating === 1 ? 1 : b.rating === -1 ? -1 : 0;
+    if (!rating) throw new HttpError(400, "Avis invalide.");
+    const reason = REASONS.includes(b.reason) ? b.reason : null, theme = THEMES.includes(b.theme) ? b.theme : "autre";
+    const mode = b.mode === "local" ? "local" : "chat", model = String(b.model || "").replace(/[^a-z0-9.-]/g, "").slice(0, 40), v = String(b.v || PROMPT_VERSION).replace(/[^0-9-]/g, "").slice(0, 12);
+    await env.DB.prepare("INSERT INTO coach_feedback (at, day, rating, reason, theme, mode, model, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(Date.now(), new Date().toISOString().slice(0, 10), rating, reason, theme, mode, model || null, v).run();
+    return json({ ok: true });
+  }
   if (p === "/api/coach" && m === "POST") {
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
