@@ -25,7 +25,7 @@ STYLE « LIQUID GLASS »
 - Interdits : glitch, confettis, transitions « PowerPoint », textes qui rebondissent, néons, emojis.
 
 DÉROULÉ (9:16, 45 s) · chaque scène commence sur un temps de la musique
-0,0–2,5   Mot géant flou « Vendez. » sur le champ orange-lavande ; la mise au point le rend net, puis il se dissout en verre.
+0,0–2,5   Mot géant flou « Relancez. » sur le champ orange-lavande ; la mise au point le rend net, puis il se dissout en verre.
 2,5–5,5   « Vos clients rachètent. » puis « Au bon moment. » (le second dans une pastille de verre orange).
 5,5–8,0   Pastille : « La première IA experte du développement commercial des VDI ».
 8,0–12,0  LE TEMPS DU JOUR. Carte de verre sombre « Bonjour ». Une pastille orange « 30 min · changer » s'illumine ; le doigt la touche ; 4 pastilles de verre apparaissent (15 min · 30 min · 45 min · 1 h) ; le doigt choisit 30 min. Texte : « Vous choisissez votre temps. Recharge fait le plan. »
