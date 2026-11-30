@@ -36,7 +36,7 @@ body{background:var(--bg)}
 .an{position:relative;isolation:isolate;min-height:100svh;padding:calc(88px + env(safe-area-inset-top)) 0 70px}
 .an::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(28,26,34,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(28,26,34,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(60% 50% at 50% 10%,#000,transparent 75%);mask-image:radial-gradient(60% 50% at 50% 10%,#000,transparent 75%)}
 .an .wrap{max-width:620px}
-.atop{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(12px + env(safe-area-inset-top)) 0 12px;background:rgba(244,239,232,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.atop{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(12px + env(safe-area-inset-top)) 0 12px;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .atop .wrap{max-width:620px;display:flex;align-items:center;justify-content:space-between}
 .atop a.q{font-size:.88rem;font-weight:700;color:var(--ink-3)}
 .abar{height:6px;border-radius:9px;background:#E5E5EA;overflow:hidden;margin-bottom:28px}.abar span{display:block;height:100%;background:var(--orange);border-radius:9px;transition:width .35s}
@@ -186,7 +186,7 @@ body{background:var(--bg)}
 .mk li i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #D9CFC4;margin-top:1px}
 .lockwrap{position:relative;border-radius:22px;overflow:hidden;min-height:300px}
 .lockwrap .blur{filter:blur(5px);user-select:none;pointer-events:none;display:grid;gap:10px}
-.lockwrap .lk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:linear-gradient(rgba(244,239,232,.15),rgba(244,239,232,.88) 50%)}
+.lockwrap .lk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:linear-gradient(rgba(255,255,255,.15),rgba(255,255,255,.88) 50%)}
 .lk p{margin:0;font-weight:750;max-width:320px;line-height:1.35}
 .lk .lic{width:46px;height:46px;border-radius:50%;background:var(--navy);display:grid;place-items:center}.lk .lic svg{display:block;width:22px;height:22px;color:#fff}
 .hid{display:inline-block;filter:blur(7px);user-select:none}
@@ -433,10 +433,9 @@ body{background:var(--bg)}
       '<div class="mk"><h3>Vos ' + a.dorm + ' clients endormis <span>messages prêts</span></h3><ul><li><i></i><span>Un message simple et sans pression pour chacun, à votre ton</span></li><li><i></i><span>Le bon moment pour leur écrire</span></li></ul></div>';
     draw('<div class="abar"><span style="width:100%"></span></div><div class="rk">Analyse terminée</div>' +
       '<h1 class="rh">Le plan de ' + esc(m || "votre activité") + " est prêt.</h1>" +
-      '<p class="rsub">' + esc(m ? m + ", il" : "Il") + ' y a jusqu’à <b class="hid" aria-hidden="true">~' + fmt(a.totalAn) + " €</b> par an à aller chercher dans votre activité (estimation). " +
-      '<button type="button" class="peek" data-a="offer">Voir le montant</button></p>' +
+      '<p class="rsub">' + esc(m ? m + ", il" : "Il") + ' y a jusqu’à <b>~' + fmt(a.totalAn) + " €</b> par an à aller chercher dans votre activité (estimation).</p>" +
       '<div class="pln"><div class="mk hot"><h3>Marché chaud · cette semaine <span>' + (3 + more) + " actions</span></h3><ul>" + items + "</ul></div>" +
-      '<div class="lockwrap"><div class="blur" aria-hidden="true">' + hidden + '</div><div class="lk"><span class="lic">' + LOCK + "</span><p>Votre marché tiède, votre marché froid, vos " + a.dorm + ' clients endormis et le montant exact.</p><button type="button" class="btn orange" data-a="offer">Débloquer mon plan' + ARROW + "</button></div></div></div>" +
+      '<div class="lockwrap"><div class="blur" aria-hidden="true">' + hidden + '</div><div class="lk"><span class="lic">' + LOCK + "</span><p>Votre marché tiède, votre marché froid, vos " + a.dorm + ' clients endormis, avec les messages prêts.</p><button type="button" class="btn orange" data-a="offer">Débloquer mon plan' + ARROW + "</button></div></div></div>" +
       '<p class="rhyp">Montants estimés avec vos réponses, pas une promesse. Avec vos vrais clients, Recharge calcule tout précisément.</p>' +
       '<details class="calc"><summary>Comment c’est calculé ?</summary><ul>' +
       '<li>Vos réponses : ' + a.clients + ' clients, ' + esc(a.catLabel.toLowerCase()) + ', panier moyen d’environ ' + a.panier + ' €, produit racheté environ tous les ' + a.duree + ' jours.</li>' +
@@ -450,8 +449,8 @@ body{background:var(--bg)}
     track("analyse_offre");
     var LI = function (x) { return "<li><i>" + CHECK + "</i><span>" + x + "</span></li>"; };
     draw('<div class="abar"><span style="width:100%"></span></div><div class="rk">' + esc(m ? "Le plan de " + m : "Votre plan") + "</div>" +
-      '<h1 class="rh">Débloquez votre plan' + esc(m ? ", " + m + "," : "") + ' et allez chercher <em>~<span class="hid" aria-hidden="true">' + fmt(a.totalAn) + "</span> €</em> par an.</h1>" +
-      '<p class="rsub">Le montant exact s’affiche dès que votre plan est débloqué. Ensuite, chaque matin, Recharge vous dit qui relancer, avec le message prêt.</p>' +
+      '<h1 class="rh">Débloquez votre plan' + esc(m ? ", " + m + "," : "") + ' et allez chercher <em>~' + fmt(a.totalAn) + " €</em> par an.</h1>" +
+      '<p class="rsub">Votre plan complet s’ouvre dès qu’il est débloqué. Ensuite, chaque matin, Recharge vous dit qui relancer, avec le message prêt.</p>' +
       '<div class="offer"><div class="ok" id="oK">Recharge Pro · à l’année · prix fondateur</div><div class="pr"><b id="oP">119 €</b><span id="oU">pour l’année</span></div><p class="pm" id="oM">Soit 9,92 € par mois, 2 mois offerts. Réservé aux 50 premiers abonnés.</p>' +
       '<label class="omon"><input type="checkbox" id="oMon"> Je préfère payer au mois <span>11,90 € par mois, sans engagement</span></label><ul>' +
       LI("Votre plan complet : marchés chaud, tiède et froid, plus de 250 idées") + LI("Vos " + a.dorm + " clients endormis, avec un message prêt pour chacun") +

@@ -751,7 +751,7 @@ mark.todo{display:inline-block;background:#fff3a6;color:#6b5600;border:1px dashe
 .kicker i,.mc-av,.flow .hl,.ladder span:last-child,.kpi2 .soon,.plan .badge{color:var(--navy)}
 .grad-text,.phero h1 em{background:linear-gradient(100deg,#FF9A52 0%,#FF782E 50%,#E8601A 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lk-coach{color:var(--ink)!important}
-header.nav.solid{background:rgba(244,239,232,.86)}
+header.nav.solid{background:rgba(255,255,255,.86)}
 /* finition « logiciel » : une grille très fine derrière le haut de page */
 .hero::before,.phero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background-image:linear-gradient(rgba(28,26,34,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(28,26,34,.045) 1px,transparent 1px);background-size:44px 44px;
