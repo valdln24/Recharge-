@@ -209,3 +209,13 @@ body.home .sfab{display:none!important}
 
 /* Prix : le montant et son « € » restent sur une seule ligne ; « / mois / pers. » passe dessous si la carte est étroite */
 .pc .pr{flex-wrap:wrap;row-gap:2px}.pc .pr b,.pc .pr s{white-space:nowrap}.pc .pr span{white-space:nowrap}
+
+/* ---------- Accueil tout blanc (le haut n'est plus orange) : l'orange devient l'accent ---------- */
+.h3{background:#fff}
+.h3::before,.h3::after{display:none}
+.h3 .pill{background:var(--o-soft);border-color:rgba(255,120,46,.25);color:var(--o-text);backdrop-filter:none;-webkit-backdrop-filter:none}
+.h3 .pill i{background:var(--orange);color:#fff}
+.h3 h1 span{color:var(--orange);text-shadow:none}
+.h3 .sub{color:var(--ink-2)}
+.h3 .acard{box-shadow:0 30px 60px -34px rgba(28,26,34,.28),0 0 0 1px var(--line)}
+.home header.nav .wrap{box-shadow:0 0 0 1px var(--line),0 10px 30px -18px rgba(28,26,34,.25)}
