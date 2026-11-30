@@ -36,7 +36,7 @@ DÉROULÉ (9:16, 45 s) · chaque scène commence sur un temps de la musique
 29,0–33,0 PARRAINAGE ET ÉQUIPE. Grande carte orange « 1 mois offert. Pour vous deux. » avec 12 pastilles qui s'allument une à une ; puis une carte « Mon réseau » avec le code d'équipe et des chiffres qui montent (parts payées, actifs cette semaine). Texte : « Seul ou en équipe, chaque personne amenée vous rapporte 1 mois. »
 33,0–37,0 MOSAÏQUE. Toutes les cartes rétrécissent et rejoignent 6 tuiles de verre : « 568 idées », « Photo du profil → la bonne réponse », « Relances au bon moment », « Près de chez vous », « Mémoire du coach », « Sauvegarde ». Léger parallaxe.
 37,0–40,0 La mosaïque se replie dans un iPhone en verre qui affiche l'accueil Recharge.
-40,0–45,0 Fond crème qui s'éclaire, logo « recharge. » au centre, puis dessous, en deux temps : « Lancement le 1er décembre » puis « 7 jours gratuits · getrecharge.fr ». 1 s de silence musical avant la fin du carillon.
+40,0–45,0 Fond crème qui s'éclaire, logo « recharge. » au centre, puis dessous, en deux temps : « Essayez 7 jours gratuits » puis « getrecharge.fr ». 1 s de silence musical avant la fin du carillon.
 
 SON (le point le plus important)
 - Musique : électro-pop chaude et minimaliste, 105 BPM, 45 s avec intro douce (0–8 s), montée (8–33 s), sommet sur la mosaïque (33–40 s) et fin posée sur le logo, sans paroles, LIBRE DE DROITS ou sous licence commerciale (jamais un titre connu ni un son « tendance » sans licence). Chaque coupe et chaque apparition tombe sur un temps.
