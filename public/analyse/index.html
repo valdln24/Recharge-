@@ -435,7 +435,7 @@ body{background:var(--bg)}
       '<h1 class="rh">Le plan de ' + esc(m || "votre activité") + " est prêt.</h1>" +
       '<p class="rsub">' + esc(m ? m + ", il" : "Il") + ' y a jusqu’à <b>~' + fmt(a.totalAn) + " €</b> par an à aller chercher dans votre activité (estimation).</p>" +
       '<div class="pln"><div class="mk hot"><h3>Marché chaud · cette semaine <span>' + (3 + more) + " actions</span></h3><ul>" + items + "</ul></div>" +
-      '<div class="lockwrap"><div class="blur" aria-hidden="true">' + hidden + '</div><div class="lk"><span class="lic">' + LOCK + "</span><p>Votre marché tiède, votre marché froid, vos " + a.dorm + ' clients endormis, avec les messages prêts.</p><button type="button" class="btn orange" data-a="offer">Débloquer mon plan' + ARROW + "</button></div></div></div>" +
+      '<div class="lockwrap"><div class="blur" aria-hidden="true">' + hidden + '</div><div class="lk"><span class="lic">' + LOCK + "</span><p>Votre marché tiède, votre marché froid, ' + (a.dorm > 1 ? "vos " + a.dorm + " clients endormis" : "votre client endormi") + ', avec les messages prêts.</p><button type="button" class="btn orange" data-a="offer">Débloquer mon plan' + ARROW + "</button></div></div></div>" +
       '<p class="rhyp">Montants estimés avec vos réponses, pas une promesse. Avec vos vrais clients, Recharge calcule tout précisément.</p>' +
       '<details class="calc"><summary>Comment c’est calculé ?</summary><ul>' +
       '<li>Vos réponses : ' + a.clients + ' clients, ' + esc(a.catLabel.toLowerCase()) + ', panier moyen d’environ ' + a.panier + ' €, produit racheté environ tous les ' + a.duree + ' jours.</li>' +
@@ -445,30 +445,32 @@ body{background:var(--bg)}
       '<li>Ce sont des <b>ventes</b> (chiffre d’affaires), pas votre bénéfice : votre gain dépend de la marge de votre marque.</li></ul></details>');
   }
   function offer() {
-    var a = compute(), m = me(), q7 = Math.max(1, st.speed || a.semaine), c7 = Math.max(1, Math.round(q7 * .6)), e7 = c7 * a.panier;
-    track("analyse_offre");
+    var a = compute(), m = me(), q7 = Math.max(1, st.speed || a.semaine), c7 = Math.max(1, Math.round(q7 * .6)), e7 = c7 * a.panier, TEAM = st.team === 2;
+    track(TEAM ? "analyse_offre_equipe" : "analyse_offre");
     var LI = function (x) { return "<li><i>" + CHECK + "</i><span>" + x + "</span></li>"; };
     draw('<div class="abar"><span style="width:100%"></span></div><div class="rk">' + esc(m ? "Le plan de " + m : "Votre plan") + "</div>" +
       '<h1 class="rh">Débloquez votre plan' + esc(m ? ", " + m + "," : "") + ' et allez chercher <em>~' + fmt(a.totalAn) + " €</em> par an.</h1>" +
       '<p class="rsub">Votre plan complet s’ouvre dès qu’il est débloqué. Ensuite, chaque matin, Recharge vous dit qui relancer, avec le message prêt.</p>' +
-      '<div class="offer"><div class="ok" id="oK">Recharge Pro · à l’année · prix fondateur</div><div class="pr"><b id="oP">119 €</b><span id="oU">pour l’année</span></div><p class="pm" id="oM">Soit 9,92 € par mois, 2 mois offerts. Réservé aux 50 premiers abonnés.</p>' +
-      '<label class="omon"><input type="checkbox" id="oMon"> Je préfère payer au mois <span>11,90 € par mois, sans engagement</span></label><ul>' +
-      LI("Votre plan complet : marchés chaud, tiède et froid, plus de 250 idées") + LI("Vos " + a.dorm + " clients endormis, avec un message prêt pour chacun") +
+      // 5 filleuls ou plus : l'offre Équipe passe en premier (chacun paie sa part, prix réduit pour tout le réseau)
+      '<div class="offer"><div class="ok" id="oK">' + (TEAM ? "Recharge Équipe · à l’année · prix fondateur" : "Recharge Pro · à l’année · prix fondateur") + '</div><div class="pr"><b id="oP">' + (TEAM ? "79 €" : "119 €") + '</b><span id="oU">' + (TEAM ? "par personne et par an" : "pour l’année") + '</span></div><p class="pm" id="oM">' + (TEAM ? "Soit 6,58 € par mois et par personne. Dès 5 personnes : chacun paie sa part, et chaque membre qui arrive vous rapporte 1 mois." : "Soit 9,92 € par mois, 2 mois offerts. Réservé aux 50 premiers abonnés.") + '</p>' +
+      '<label class="omon"><input type="checkbox" id="oMon"> Je préfère payer au mois <span>' + (TEAM ? "7,90 € par mois et par personne, sans engagement" : "11,90 € par mois, sans engagement") + '</span></label><ul>' + (TEAM ? LI("Tout Recharge Pro pour vous et chaque membre de votre réseau") + LI("Votre code d’équipe et vos invitations prêtes, avec le tableau de bord de votre réseau") : "") +
+      (TEAM ? "" : LI("Votre plan complet : marchés chaud, tiède et froid, plus de 250 idées")) + LI(a.dorm > 1 ? "Vos " + a.dorm + " clients endormis, avec un message prêt pour chacun" : "Votre client endormi, avec un message prêt") +
       LI("Chaque relance au bon moment, selon la durée de chaque produit") + LI("Le coach illimité, la carte fidélité et les recommandations") +
-      '</ul><a class="btn orange" id="rcGo" href="/app/?from=analyse#abonnement">Débloquer mon plan' + ARROW + "</a>" +
-      "<small><span id=\"oS\">7 jours gratuits, puis 119 € pour l’année.</span>" + (a.fois >= 2 ? " D’après votre estimation, Recharge peut vous rendre " + a.fois + " fois son prix." : "") +
+      '</ul><a class="btn orange" id="rcGo" href="/app/?from=analyse' + (TEAM ? "&equipe=1" : "") + '#abonnement">Débloquer mon plan' + ARROW + "</a>" +
+      "<small><span id=\"oS\">7 jours gratuits, puis " + (TEAM ? "79 € par personne pour l’année" : "119 € pour l’année") + ".</span>" + (a.fois >= 2 ? " D’après votre estimation, Recharge peut vous rendre " + a.fois + " fois son prix." : "") +
       " Carte demandée, aucun prélèvement avant le 7e jour : annulez en 1 clic avant, un email vous prévient la veille.</small></div>" +
       '<div class="otry"><h3>Envie de tester d’abord ?</h3><p>Essayez 7 jours avec vos vrais clients. Votre objectif : <b>' + q7 + " relances</b>, <b>~" + c7 + " commande" + (c7 > 1 ? "s" : "") + "</b>, <b>~" + fmt(e7) + " €</b> de ventes (estimation).</p>" +
-      '<a class="btn dark" id="rcTry" href="/app/?from=analyse#abonnement">Essayer 7 jours' + ARROW + "</a><small>Carte demandée, aucun prélèvement pendant 7 jours. Annulez en 1 clic avant le 7e jour.</small></div>" +
+      '<a class="btn dark" id="rcTry" href="/app/?from=analyse' + (TEAM ? "&equipe=1" : "") + '#abonnement">Essayer 7 jours' + ARROW + "</a><small>Carte demandée, aucun prélèvement pendant 7 jours. Annulez en 1 clic avant le 7e jour.</small></div>" +
       '<button type="button" class="again" data-a="back2">← Revoir mon plan</button>');
     /* Au mois : même offre, prix mensuel ; l'appli ouvre directement le choix « au mois » (?mois=1) */
     document.getElementById("oMon").addEventListener("change", function () {
       var mo = this.checked, set = function (id, t) { document.getElementById(id).textContent = t; };
-      set("oK", mo ? "Recharge Pro · au mois · prix fondateur" : "Recharge Pro · à l’année · prix fondateur");
-      set("oP", mo ? "11,90 €" : "119 €"); set("oU", mo ? "par mois" : "pour l’année");
-      set("oM", mo ? "Sans engagement, résiliable en 1 clic. Réservé aux 50 premiers abonnés." : "Soit 9,92 € par mois, 2 mois offerts. Réservé aux 50 premiers abonnés.");
-      set("oS", mo ? "7 jours gratuits, puis 11,90 € par mois." : "7 jours gratuits, puis 119 € pour l’année.");
-      ["rcGo", "rcTry"].forEach(function (id) { document.getElementById(id).href = mo ? "/app/?from=analyse&mois=1#abonnement" : "/app/?from=analyse#abonnement"; });
+      var N = TEAM ? "Recharge Équipe" : "Recharge Pro";
+      set("oK", N + (mo ? " · au mois · prix fondateur" : " · à l’année · prix fondateur"));
+      set("oP", TEAM ? (mo ? "7,90 €" : "79 €") : (mo ? "11,90 €" : "119 €")); set("oU", TEAM ? (mo ? "par mois et par personne" : "par personne et par an") : (mo ? "par mois" : "pour l’année"));
+      set("oM", mo ? "Sans engagement, résiliable en 1 clic. Réservé aux 50 premiers abonnés." : TEAM ? "Soit 6,58 € par mois et par personne. Dès 5 personnes : chacun paie sa part, et chaque membre qui arrive vous rapporte 1 mois." : "Soit 9,92 € par mois, 2 mois offerts. Réservé aux 50 premiers abonnés.");
+      set("oS", "7 jours gratuits, puis " + (TEAM ? (mo ? "7,90 € par mois et par personne." : "79 € par personne pour l’année.") : (mo ? "11,90 € par mois." : "119 € pour l’année.")));
+      ["rcGo", "rcTry"].forEach(function (id) { document.getElementById(id).href = "/app/?from=analyse" + (mo ? "&mois=1" : "") + (TEAM ? "&equipe=1" : "") + "#abonnement"; });
       track(mo ? "analyse_choix_mois" : "analyse_choix_annee");
     });
     document.getElementById("rcGo").addEventListener("click", function () { track("analyse_choix_annuel"); });
