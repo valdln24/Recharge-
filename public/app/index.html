@@ -244,6 +244,7 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 24px}
 .cx-tip{flex:1;min-width:0;font-size:.8rem;color:var(--ink-3);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cx-send{width:40px;height:40px;display:grid;place-items:center}.cx-send svg{width:20px;height:20px}
 .cx-ideas{margin-top:14px}
+body.only-coach nav.tabs,body.only-coach #fab,body.only-coach .micbtn,body.only-coach .coachmore,body.only-coach #coachFab{display:none!important}
 .cx-opps{margin-top:16px;display:grid;gap:8px}.cx-opps>p{margin:0 2px 2px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .cx-opps button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:10px 12px;font:inherit;cursor:pointer}
 .cx-opps button>span{flex:none;width:32px;height:32px;border-radius:11px;background:var(--o-soft);color:var(--o-text);display:grid;place-items:center}.cx-opps button>span svg{width:18px;height:18px}
@@ -2336,6 +2337,9 @@ function saleGauge(s) {
 
 /* ---------- Affichage ---------- */
 const DEMO_TAB = DEMO ? new URLSearchParams(location.search).get("tab") : null;
+/* Démo « coach seul » (bouton « Essayer » de la page Coach) : uniquement l'interface du coach, rien d'autre de l'appli */
+const DEMO_ONLY = DEMO && new URLSearchParams(location.search).get("only") === "coach";
+const ONLY_ACTS = ["chatIdea", "chatNew", "chatImgX", "fbUp", "fbDown", "fbReason", "chatCopy", "chatWa", "close", "closeBg"];
 let tab = ["clients", "results", "settings", "coach"].includes(DEMO_TAB) ? DEMO_TAB : location.hash === "#coach" ? "coach" : teamNotice.startsWith("Résultats") ? "results" : "today";
 let coachF = null; // domaine choisi dans les tuiles du coach
 let openCard = null; // carte de relance dépliée sur « Aujourd'hui »
@@ -2344,6 +2348,7 @@ let query = "";
 const app = document.getElementById("app");
 
 function render() {
+  if (DEMO_ONLY) { tab = "coach"; document.body.classList.add("only-coach"); }
   document.body.dataset.view = tab;   // pour adapter la mise en page (coach plein écran sur tablette). Surtout pas data-tab : le clic global le prendrait pour un bouton d'onglet
   document.querySelectorAll("nav.tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   const n = Math.min(MAX_TODAY, todayList().length);
@@ -4151,7 +4156,7 @@ function viewCoach() {
     h += `<div class="cx-top"><span class="cx-mark sm">${MARK}</span><b>Votre coach IA</b><button class="linkbtn" style="margin:0 0 0 auto;width:auto" data-act="chatNew">Nouvelle conversation</button></div>
     <div class="card chatbox"><div class="chatlog" id="chatlog">${msgs.map((m, i) => m.role === "user"
       ? `<div class="cm me">${(m.imgs || (m.img ? [m.img] : [])).map(x => `<img src="${x}" alt="Capture envoyée">`).join("")}${m.text ? `<p>${esc(m.text)}</p>` : ""}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div>`
-      : `<div class="cm bot"><span class="cm-av">${MARK}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div></div>` + box;
+      : `<div class="cm bot"><span class="cm-av">${MARK}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Essayer 7 jours gratuits</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div></div>` + box;
   }
   h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans l'essai gratuit de 7 jours · <a href="#" data-act="accUpgrade">l'activer</a></p>` : ""}
     <p class="chatpriv">🔒 Les captures sont oubliées après la réponse. Évitez les informations sensibles (santé, adresse…).</p>
@@ -4201,6 +4206,10 @@ async function sendChat() {
   const ta = document.getElementById("chatQ"), q = ta ? ta.value.trim() : "", imgs = chatImgs.slice();
   if (!q && !imgs.length) return toast("Écrivez une question ou ajoutez une capture 📷");
   if (chatBusy) return;
+  if (DEMO_ONLY) {   // démo : pas d'appel à l'IA, une invitation à essayer pour de vrai
+    chat.push({ role: "user", text: q, imgs }, { role: "assistant", err: "Dans la démo, le coach montre des exemples. Pour une vraie réponse, personnalisée avec vos clients, essayez Recharge gratuitement pendant 7 jours.", demoCta: true });
+    chatImgs = []; render(); scrollChat(); return;
+  }
   if (!COACH_OK) return toast("Le coach IA sera bientôt activé.");
   if (!isPaidS() && !DEMO) { toast("Le coach IA est inclus dans l'essai gratuit de 7 jours."); return setTimeout(() => openUpgrade(), 500); }
   const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, m.res.message, m.res.conseil].filter(Boolean).join("\n") }));
@@ -5832,6 +5841,10 @@ const actions = {
 };
 
 document.addEventListener("click", ev => {
+  if (DEMO_ONLY) {   // démo coach seul : on ne sort pas du coach
+    const tb = ev.target.closest("[data-tab]"); if (tb && tb.dataset.tab !== "coach") { ev.preventDefault(); return; }
+    const ac = ev.target.closest("[data-act]"); if (ac && !ONLY_ACTS.includes(ac.dataset.act)) { ev.preventDefault(); return; }
+  }
   const lite = ev.target.closest(".rcard.lite");
   if (lite && !ev.target.closest("button,a,textarea,input,select,label")) {
     const k = lite.dataset.k; expCards.has(k) ? expCards.delete(k) : expCards.add(k);
