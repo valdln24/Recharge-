@@ -188,6 +188,13 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 24px}
   background:var(--ink);color:#fff;font:inherit;font-weight:800;font-size:.92rem;box-shadow:0 14px 30px -10px rgba(16,19,18,.55);cursor:pointer}
 .coachfab .cf-ring{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px rgba(16,19,18,.08);display:grid;place-items:center;color:#fff}.coachfab svg{width:24px;height:24px}
 .coachfab.hidden{display:none}
+body.gated nav.tabs,body.gated #coachFab,body.gated .topbar .in>div:last-child{display:none!important}
+.gate{max-width:440px;margin:0 auto;padding:36px 20px 40px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.gate-mark{width:84px;height:84px;margin:0 auto 6px;border-radius:26px;background:#fff;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(16,19,18,.08),0 18px 40px -22px rgba(255,94,31,.7)}
+.gate-mark svg{width:56px;height:56px}
+.gate h1{font-size:2rem;line-height:1.05;letter-spacing:-.04em;margin:6px 0 2px}.gate h1 span{color:var(--orange,#F25E16)}
+.gate .lede{margin:0 0 8px}.gate .notice{text-align:left}
+.gate-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
 .coach button.cpill{border:0;color:#fff;font:inherit;font-size:.78rem;font-weight:750;cursor:pointer}
 .coachhero{margin-top:8px;display:flex;gap:14px;align-items:center;border-radius:32px;padding:20px;background:var(--grad);color:#fff;box-shadow:0 18px 40px -20px rgba(255,94,31,.75)}
 .coachhero .ch-mark{width:60px;height:60px;flex:none;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}.coachhero svg{width:36px;height:36px}
@@ -1165,6 +1172,9 @@ const isPaidS = () => !!(session && session.paid);
 if (!DEMO && location.protocol.startsWith("http")) fetch(new URL("../api/health", location.href)).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; API_OK = !!j.accounts; COACH_OK = !!j.coach; BILLING_OK = !!j.billing; if ((API_OK || COACH_OK || BILLING_OK) && typeof render === "function" && S) render(); }).catch(() => {});
 let sync = readLS(SYNC_KEY) || { rev: 0, dirty: false, lastAt: 0 };
 const saveSync = () => writeLS(SYNC_KEY, sync);
+/* Dernier compte connecté sur ce téléphone : à la reconnexion du même compte, on reprend sans demander « quelles données garder ? » */
+const LAST_KEY = "recharge.lastacct";
+const rememberAccount = () => { if (session && session.email) writeLS(LAST_KEY, { email: session.email, rev: sync.rev, dirty: !!sync.dirty }); };
 const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "PC" : "Navigateur"; };
 const hasRealData = d => !!d && ((d.clients || []).some(c => !c.example) || (d.prospects || []).some(x => !x.example));
 
@@ -1175,7 +1185,7 @@ async function api(method, path, body) {
   try { r = await fetch(new URL("../api/" + path, location.href), { method, headers, body: body ? JSON.stringify(body) : undefined }); }
   catch (e) { const err = new Error("Pas de connexion internet pour le moment."); err.offline = true; throw err; }
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && session) { session = null; writeLS(SESSION_KEY, null); render(); }
+  if (r.status === 401 && session) { rememberAccount(); session = null; writeLS(SESSION_KEY, null); render(); }
   if (!r.ok && r.status !== 409) { const err = new Error(data.error || "Une erreur est survenue."); err.status = r.status; throw err; }
   return { status: r.status, ...data };
 }
@@ -1230,10 +1240,13 @@ async function afterLogin(r) {
   if (ensuite === "parrain") setTimeout(() => openParrain(), 900);
   if (ensuite === "equipe") setTimeout(() => joinTeam(), 900);
   if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
+  const lastA = readLS(LAST_KEY), prev = session && session.email === r.user.email ? { rev: sync.rev, dirty: !!sync.dirty } : lastA && lastA.email === r.user.email ? lastA : null;
   session = { token: r.session, email: r.user.email, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team };
   writeLS(SESSION_KEY, session);
   sync = { rev: 0, dirty: false, lastAt: 0 }; saveSync();
   const serverHas = r.backup && r.backup.rev > 0;
+  if (serverHas && hasRealData(S) && prev && !prev.dirty && r.backup.rev >= prev.rev) { await pullNow(); closeSheet(); render(); return toast("Vous êtes connecté ✅ Vos clients sont à jour."); }
+  if (serverHas && hasRealData(S) && prev && prev.dirty && r.backup.rev === prev.rev) { sync = { rev: prev.rev, dirty: true, lastAt: 0 }; saveSync(); closeSheet(); render(); const ok = await pushNow(); render(); return toast(ok ? "Vous êtes connecté ✅ Vos derniers changements sont sauvegardés." : "Vous êtes connecté ✅ La sauvegarde se fera dès que la connexion revient."); }
   if (serverHas && hasRealData(S)) { closeSheet(); render(); return askConflict(r.backup); }
   if (serverHas) { await pullNow(); closeSheet(); tab = "today"; render(); return toast("Bienvenue ! Vos clients sont de retour sur ce téléphone 🎉"); }
   closeSheet(); render();
@@ -2348,7 +2361,24 @@ let period = "month";
 let query = "";
 const app = document.getElementById("app");
 
+/* Sans compte, pas d'appli : on se connecte ou on crée son compte (gratuit, sans carte). Les données déjà sur le téléphone sont gardées. */
+const gated = () => !DEMO && !session;
+function viewGate() {
+  const local = hasRealData(S);
+  return `<div class="gate">
+    <div class="gate-mark"><svg viewBox="38 38 124 124" aria-hidden="true"><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="url(#rgMark)" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="#7B83F6" stroke="#7B83F6" stroke-width="3" stroke-linejoin="round"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    <h1>Vos clients rachètent.<br><span>Au bon moment.</span></h1>
+    <p class="lede">Connectez-vous à votre compte : vos clients, vos prospects et vos relances sont sauvegardés et vous suivent sur tous vos appareils.</p>
+    ${local ? `<div class="notice"><span>Des clients sont déjà enregistrés sur ce téléphone : ils sont gardés et partent sur votre compte dès la connexion.</span></div>` : ""}
+    <button class="btn primary" data-act="accLogin">Me connecter</button>
+    <button class="btn soft" data-act="accFree">Créer mon compte gratuit</button>
+    <p class="hint">Votre email suffit : pas de mot de passe, pas de carte bancaire. Vous recevez un code à 6 chiffres.</p>
+    <div class="gate-links"><button class="linkbtn" data-act="accUpgrade">Voir les offres</button><a class="linkbtn" href="./?demo">Essayer avec des exemples</a></div>
+  </div>`;
+}
 function render() {
+  document.body.classList.toggle("gated", gated());
+  if (gated()) { app.innerHTML = viewGate(); return; }
   if (DEMO_ONLY) { tab = "coach"; document.body.classList.add("only-coach"); }
   document.body.dataset.view = tab;   // pour adapter la mise en page (coach plein écran sur tablette). Surtout pas data-tab : le clic global le prendrait pour un bouton d'onglet
   document.querySelectorAll("nav.tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
@@ -3697,7 +3727,7 @@ function tourMock(k) {
 }
 /* La visite avec des écrans d'exemple (openTour) est gardée mais n'est plus lancée : on va droit à l'espace,
    puis le guide « Premiers pas » montre chaque fonction sur le vrai écran. */
-function startOnboarding() { if (DEMO) return; if (!isPaidS()) { S.pwDue = 1; save(); } openOnboarding(0); }
+function startOnboarding() { if (DEMO) return; if (!session) { if (document.body.classList.contains("sheet-open")) return; return openAccountForm("gratuit"); } if (!isPaidS()) { S.pwDue = 1; save(); } openOnboarding(0); }
 /* Appli installée sur l'écran d'accueil : sur iPhone, elle ne partage pas la mémoire de Safari.
    Au premier lancement sans compte, on propose d'abord de se connecter (vos clients et prospects reviennent),
    l'accueil des nouveaux ne vient qu'ensuite. */
@@ -5521,7 +5551,7 @@ const actions = {
     if (!confirm("Se déconnecter ? Vos données restent sur ce téléphone et sur votre compte.")) return;
     if (sync.dirty) await pushNow();
     try { await api("POST", "auth/logout"); } catch (e) {}
-    session = null; writeLS(SESSION_KEY, null); sync = { rev: 0, dirty: false, lastAt: 0 }; saveSync(); render(); toast("Déconnexion faite. Vos données restent sur ce téléphone.");
+    rememberAccount(); session = null; writeLS(SESSION_KEY, null); sync = { rev: 0, dirty: false, lastAt: 0 }; saveSync(); render(); toast("Déconnexion faite. Vos données restent sur ce téléphone et sur votre compte.");
   },
   accDelete: () => openDeleteAccount(),
   accDeleteGo: async () => {
@@ -6047,7 +6077,18 @@ if (paidParam) {
 addEventListener("online", () => { if (sync.dirty) pushNow(); });
 /* « Plus d'outils du coach » reste ouvert après un ajout ou un effacement dans la mémoire */
 document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("coachmore")) coachMoreOpen = e.target.open; }, true);
-document.addEventListener("visibilitychange", () => { if (document.hidden && sync.dirty) pushNow(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && sync.dirty) pushNow(); else if (!document.hidden) checkServer(); });
+addEventListener("pagehide", () => { if (sync.dirty) pushNow(); });
+setInterval(() => { if (session && sync.dirty && navigator.onLine !== false) pushNow(); }, 30000);
+/* En revenant sur l'appli : si un autre appareil a sauvegardé entre-temps, on récupère (au plus une fois par minute) */
+let lastCheck = Date.now();
+async function checkServer() {
+  if (DEMO || !session || syncing || Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
+  try { const r = await api("GET", "me"); const srv = r.backup ? r.backup.rev : 0;
+    if (srv > sync.rev) { if (sync.dirty) return askConflict(r.backup); await pullNow(); render(); toast("Données mises à jour depuis votre autre appareil ☁️"); }
+    else if (sync.dirty) pushNow();
+  } catch (e) {}
+}
 if (!DEMO && location.hash === "#equipe") { upTier = "equipe"; history.replaceState(null, "", location.pathname + "#abonnement"); }
 const HASH_GO = DEMO ? "" : location.hash;
 /* « S'inscrire » et « Tarifs » vont droit au but : le choix de l'offre, sans onboarding.
@@ -6069,8 +6110,7 @@ if (!DEMO && !MOVE_IN && !S.profile && !obSkipFlag && !navigator.webdriver && !t
   let seen = null; try { seen = localStorage.getItem(PW_KEY); } catch (e) {}
   const an = S.analyse || readAnalyse();
   if (an && an.totalAn && !seen) { if (!offersInfo) api("GET", "offers").then(o => { offersInfo = o; }).catch(() => {}); openValue(); }
-  else if (isInstalled()) openInstalledWelcome();
-  else startOnboarding();
+  else if (session) startOnboarding();   // sans compte : l'écran de connexion s'affiche, l'accueil vient après la création du compte
 }, 350);
 if (!DEMO && !navigator.webdriver && S.profile && S.lastBilan !== today().slice(0, 7)) {
   const pm = prevMonth(today().slice(0, 7)), b = bilan(pm);
