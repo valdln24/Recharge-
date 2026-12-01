@@ -227,7 +227,7 @@ if (potSvg) {
   const a = document.createElement("a");
   a.className = "sfab"; a.href = onCoach ? "/app/#coach" : "/coach/";
   a.setAttribute("aria-label", onCoach ? "Essayer le coach dans l'appli" : "Découvrir le coach des VDI");
-  a.innerHTML = '<span><svg viewBox="40 40 120 120" aria-hidden="true" style="color:#fff"><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="currentColor" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="currentColor"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="currentColor"/></svg></span>' + (onCoach ? "Essayer" : "Coach");
+  a.innerHTML = '<span><svg viewBox="40 40 120 120" aria-hidden="true"><defs><linearGradient id="rgSfab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59A4A"/><stop offset=".5" stop-color="#DB6578"/><stop offset="1" stop-color="#7C7CF2"/></linearGradient></defs><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="url(#rgSfab)" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="#7B83F6" stroke="#7B83F6" stroke-width="3" stroke-linejoin="round"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></svg></span>' + (onCoach ? "Essayer" : "Coach");
   document.body.appendChild(a);
 })();
 
