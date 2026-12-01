@@ -1391,7 +1391,7 @@ function openAccountForm(mode) {
     <p class="hint" style="margin-top:6px">${hasRealData(S) ? "Vos données de ce téléphone seront envoyées sur votre compte, sans rien perdre." : ""}</p>`}
     <form id="accForm" autocomplete="on"><label class="field"><span>Votre email</span><input class="input" id="accEmail" type="email" inputmode="email" autocomplete="email" required placeholder="vous@exemple.fr" value="${esc(loginEmail || "")}"></label>
     ${mode === "login" ? "" : `<label class="legalchk"><input type="checkbox" id="accCgu"><span>J'accepte les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>. Mes données sont traitées comme expliqué dans la <a href="/confidentialite/" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>`}
-    <button class="btn primary" style="margin-top:14px" type="submit">Recevoir mon lien de connexion</button></form>
+    <button class="btn primary" style="margin-top:14px" type="submit">${isInstalled() ? "Recevoir mon code de connexion" : "Recevoir mon lien de connexion"}</button></form>
     ${mode === "login" ? `<button class="linkbtn" data-act="accUpgrade">Pas encore de compte ? Voir les offres</button>` : `<button class="linkbtn" data-act="accLogin">J'ai déjà un compte</button>`}`, lockLogin);
   if (lockLogin) { const c = sheetEl.querySelector(".shead .close"); if (c) c.remove(); }
 }
@@ -1400,7 +1400,7 @@ function openCodeForm(devLink, devCode) {
     <p class="lede" style="margin-top:8px">Nous avons envoyé un lien et un code à <b>${esc(loginEmail)}</b>. Ils sont valables 15 minutes. Pensez à regarder dans les spams.</p>
     <form id="codeForm" autocomplete="off"><label class="field"><span>Tapez le code à 6 chiffres</span><input class="input codein" id="accCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>
     <button class="btn primary" style="margin-top:14px" type="submit">Me connecter</button></form>
-    <p class="hint">Ou appuyez sur le bouton « Ouvrir Recharge » dans l'email${/iPhone|iPad|Android/.test(navigator.userAgent) ? " : si l'email s'ouvre dans une autre appli, préférez le code" : ""}.</p>
+    <p class="hint">${isInstalled() ? "Dans l'appli installée, tapez le code : le bouton de l'email ouvrirait le navigateur, pas l'appli." : `Ou appuyez sur le bouton « Ouvrir Recharge » dans l'email${/iPhone|iPad|Android/.test(navigator.userAgent) ? " : si l'email s'ouvre dans une autre appli, préférez le code" : ""}.`}</p>
     ${devLink ? `<div class="notice warn" style="margin-top:10px"><span>Mode test : code <b>${esc(devCode)}</b> · <a href="${esc(devLink)}">ouvrir le lien</a></span></div>` : ""}
     <button class="linkbtn" data-act="accResend">Je n'ai rien reçu : renvoyer</button>${accMode === "login" && !session ? `<button class="linkbtn" data-act="accLogin">Changer d'adresse email</button>` : ""}`, accMode === "login" && !session);
   if (accMode === "login" && !session) { const c = sheetEl.querySelector(".shead .close"); if (c) c.remove(); }
@@ -3698,6 +3698,16 @@ function tourMock(k) {
 /* La visite avec des écrans d'exemple (openTour) est gardée mais n'est plus lancée : on va droit à l'espace,
    puis le guide « Premiers pas » montre chaque fonction sur le vrai écran. */
 function startOnboarding() { if (DEMO) return; if (!isPaidS()) { S.pwDue = 1; save(); } openOnboarding(0); }
+/* Appli installée sur l'écran d'accueil : sur iPhone, elle ne partage pas la mémoire de Safari.
+   Au premier lancement sans compte, on propose d'abord de se connecter (vos clients et prospects reviennent),
+   l'accueil des nouveaux ne vient qu'ensuite. */
+function openInstalledWelcome() {
+  openSheet(`<div class="shead"><h3>Bienvenue sur Recharge</h3></div>
+    <p class="lede" style="margin-top:8px">Vous avez déjà un compte ? Connectez-vous : vos clients, vos prospects et vos relances reviennent sur ce téléphone.</p>
+    <button class="btn primary" style="margin-top:14px" data-act="accLogin">Me connecter</button>
+    <button class="btn soft" style="margin-top:8px" data-act="instNew">Je découvre Recharge</button>
+    <p class="hint" style="margin-top:10px">L'appli de l'écran d'accueil a sa propre mémoire : une connexion suffit, ensuite elle reste connectée.</p>`, true);
+}
 const SPOT = [
   ["#app .enter > *:first-child", "Votre plan du jour", "Chaque matin, Recharge vous dit qui relancer : les clients dont le produit arrive à sa fin. Juste en dessous, chaque relance a son message déjà écrit, à envoyer sur WhatsApp en un appui."],
   ["#fab", "Ajouter une vente", "Un client a commandé ? Appuyez sur +. S'il est nouveau, sa fiche se crée toute seule, et Recharge calcule quand le relancer."],
@@ -5588,6 +5598,7 @@ const actions = {
   },
   openBilan: () => openBilan(today().slice(0, 7)),
   obOpen: () => { ob = null; openOnboarding(0, true); },
+  instNew: () => { closeSheet(); startOnboarding(); },
   obNext: () => {
     obRead();
     if (ob.i === 2 && ob.mode === "type") {
@@ -6043,7 +6054,7 @@ const HASH_GO = DEMO ? "" : location.hash;
    L'onboarding reste réservé au parcours « Analyser mon activité » (?from=analyse). */
 if (!DEMO && !FROM_ANALYSE && (HASH_GO === "#inscription" || HASH_GO === "#abonnement")) { try { localStorage.setItem(DIRECT_KEY, "1"); } catch (e) {} }
 if (!DEMO && HASH_GO === "#inscription") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session && session.paid) { toast("Votre abonnement est déjà actif ✅"); return; } if (BILLING_OK || API_OK) openUpgrade(); else setTimeout(openUpgrade, 1200); }, 400); }
-if (HASH_GO === "#connexion" || HASH_GO === "#installer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (HASH_GO === "#connexion") { if (session) toast("Vous êtes déjà connecté ✅"); else openAccountForm("login"); } else if (isInstalled()) { if (!S.profile && !session) startOnboarding(); } else openHomeScreen(true); }, 400); }
+if (HASH_GO === "#connexion" || HASH_GO === "#installer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (HASH_GO === "#connexion") { if (session) toast("Vous êtes déjà connecté ✅"); else openAccountForm("login"); } else if (isInstalled()) { if (!S.profile && !session) openInstalledWelcome(); } else openHomeScreen(true); }, 400); }
 // Lien « Gérer ou annuler mon abonnement » de l'email de rappel : ouvre l'espace Stripe (après connexion si besoin)
 if (HASH_GO === "#parrain") { history.replaceState(null, "", location.pathname); setTimeout(() => openParrain(), 600); }
 if (!DEMO && REF_LANDED && !session) setTimeout(() => toast("🎁 Invitation reçue : 1 mois offert en plus de vos 7 jours d'essai"), 1400);
@@ -6058,6 +6069,7 @@ if (!DEMO && !MOVE_IN && !S.profile && !obSkipFlag && !navigator.webdriver && !t
   let seen = null; try { seen = localStorage.getItem(PW_KEY); } catch (e) {}
   const an = S.analyse || readAnalyse();
   if (an && an.totalAn && !seen) { if (!offersInfo) api("GET", "offers").then(o => { offersInfo = o; }).catch(() => {}); openValue(); }
+  else if (isInstalled()) openInstalledWelcome();
   else startOnboarding();
 }, 350);
 if (!DEMO && !navigator.webdriver && S.profile && S.lastBilan !== today().slice(0, 7)) {
