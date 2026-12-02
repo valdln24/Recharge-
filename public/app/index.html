@@ -1239,6 +1239,7 @@ async function afterLogin(r) {
   let ensuite = null; try { ensuite = localStorage.getItem("recharge.ensuite"); localStorage.removeItem("recharge.ensuite"); } catch (e) {}
   if (ensuite === "parrain") setTimeout(() => openParrain(), 900);
   if (ensuite === "equipe") setTimeout(() => joinTeam(), 900);
+  setTimeout(takeHandovers, 1500);   // clients confiés par une personne de l'équipe
   if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
   const lastA = readLS(LAST_KEY), prev = session && session.email === r.user.email ? { rev: sync.rev, dirty: !!sync.dirty } : lastA && lastA.email === r.user.email ? lastA : null;
   session = { token: r.session, email: r.user.email, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team };
@@ -1429,12 +1430,110 @@ async function verifyCode(code) {
   try { await afterLogin(await api("POST", "auth/verify", { email: loginEmail, code, ref: readRef() })); }
   catch (e) { toast(e.message); }
 }
-function openDeleteAccount() {
+/* ---------- Liste des clients en PDF et en Excel (pour les garder, ou les transmettre à la personne qui reprend le suivi) ---------- */
+const realOnes = arr => (arr || []).filter(x => x && !x.example);
+function clientLines() {
+  const L = [], cl = realOnes(S.clients).sort((a, b) => (a.name || "").localeCompare(b.name || "", "fr")), pr = realOnes(S.prospects);
+  L.push(["h1", "Mes clients · Recharge"]); L.push(["s", `${myName() || ""}${myName() ? " · " : ""}liste du ${fmtLong(today())} · ${cl.length} client${cl.length > 1 ? "s" : ""}, ${pr.length} prospect${pr.length > 1 ? "s" : ""}`]); L.push(["sp"]);
+  for (const c of cl) {
+    const sl = S.sales.filter(x => x.clientId === c.id && !x.example).sort((a, b) => b.date.localeCompare(a.date));
+    L.push(["b", c.name || "Sans nom"]);
+    const info = [c.phone, c.email, c.city].filter(Boolean).join(" · "); if (info) L.push(["t", info]);
+    for (const x of sl.slice(0, 6)) L.push(["t", `${x.product || "Produit"}${x.qty > 1 ? " ×" + x.qty : ""} · acheté le ${fmt(x.date)}${x.end ? ` · fini vers le ${fmt(x.end)}` : ""}`]);
+    if (sl.length > 6) L.push(["t", `+ ${sl.length - 6} achat${sl.length - 6 > 1 ? "s" : ""} plus ancien${sl.length - 6 > 1 ? "s" : ""}`]);
+    if (c.interest) L.push(["t", "Intéressée par : " + c.interest]); if (c.note) L.push(["t", "Note : " + c.note]);
+    L.push(["sp"]);
+  }
+  if (pr.length) { L.push(["h2", "Prospects"]);
+    for (const x of pr) { L.push(["b", `${x.name || "Sans nom"} · ${HEAT[pHeat(x)][1].toLowerCase()}`]); const info = [x.phone, x.interest].filter(Boolean).join(" · "); if (info) L.push(["t", info]); if (x.note) L.push(["t", "Note : " + x.note]); L.push(["sp"]); } }
+  return L;
+}
+/* Petit PDF texte (police Helvetica intégrée aux lecteurs PDF) : aucune bibliothèque externe */
+function makePdf(lines) {
+  const W1252 = { "€": 128, "‚": 130, "„": 132, "…": 133, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "œ": 156, "Œ": 140, "×": 215 };
+  const enc = t => [...String(t)].map(ch => { let c = W1252[ch] || ch.charCodeAt(0); if (c > 255) c = 63; if (ch === "(" || ch === ")" || ch === "\\") return "\\" + ch; return c < 32 || c > 126 ? "\\" + c.toString(8).padStart(3, "0") : ch; }).join("");
+  const wrap = (t, n) => { const out = []; let cur = ""; for (const w of String(t).split(/\s+/)) { if ((cur + " " + w).trim().length > n) { if (cur) out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out.length ? out : [""]; };
+  const ST = { h1: [18, "F2", 26, 60], h2: [13, "F2", 22, 80], b: [11, "F2", 15, 90], t: [10, "F1", 13, 100], s: [9, "F1", 13, 110] };
+  const pages = []; let ops = [], y = 800;
+  const np = () => { pages.push(ops); ops = []; y = 800; };
+  for (const [k, txt] of lines) {
+    if (k === "sp") { y -= 7; continue; }
+    const [size, font, lead, n] = ST[k];
+    for (const part of wrap(txt, n)) { if (y < 50) np(); ops.push(`BT /${font} ${size} Tf 45 ${y} Td (${enc(part)}) Tj ET`); y -= lead; }
+  }
+  np();
+  const objs = [], add = o => (objs.push(o), objs.length);
+  const cat = add(""), pagesId = add(""), f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"), f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const kids = pages.map((o, i) => { const body = o.join("\n") + `\nBT /F1 8 Tf 45 25 Td (${enc("Recharge · page " + (i + 1) + "/" + pages.length)}) Tj ET`; const c = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`); return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`); });
+  objs[cat - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`; objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
+  let out = "%PDF-1.4\n", offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = out.length; out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R >>\nstartxref\n${x}\n%%EOF`;
+  return new Blob([new Uint8Array([...out].map(ch => ch.charCodeAt(0) & 255))], { type: "application/pdf" });
+}
+function makeCsv() {
+  const q = v => { const t = String(v == null ? "" : v); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const rows = [["Type", "Nom", "Téléphone", "Email", "Ville", "Produit", "Quantité", "Date d'achat", "Fin estimée", "Intérêt", "Note"]];
+  for (const c of realOnes(S.clients)) {
+    const sl = S.sales.filter(x => x.clientId === c.id && !x.example).sort((a, b) => b.date.localeCompare(a.date));
+    if (!sl.length) rows.push(["Client", c.name, c.phone, c.email, c.city, "", "", "", "", c.interest, c.note]);
+    for (const x of sl) rows.push(["Client", c.name, c.phone, c.email, c.city, x.product, x.qty, x.date, x.end, c.interest, c.note]);
+  }
+  for (const x of realOnes(S.prospects)) rows.push(["Prospect " + HEAT[pHeat(x)][1].toLowerCase(), x.name, x.phone, "", "", "", "", "", "", x.interest, x.note]);
+  return new Blob(["﻿" + rows.map(r => r.map(q).join(";")).join("\r\n")], { type: "text/csv" });
+}
+async function shareFile(blob, name, title) {
+  const file = typeof File === "function" ? new File([blob], name, { type: blob.type }) : null;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return true; } catch (e) { if (e && e.name === "AbortError") return false; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return true;
+}
+/* ---------- Fermer son compte : d'abord « où vont vos clients ? » ---------- */
+let delTeam = null;
+async function openDeleteAccount() {
+  if (!hasRealData(S)) return openDeleteConfirm("delete");
+  delTeam = null; try { const r = await api("GET", "team"); delTeam = r.team || null; } catch (e) {}
+  const lead = delTeam && !delTeam.owner, n = realOnes(S.clients).length, np = realOnes(S.prospects).length;
+  openSheet(`<div class="shead"><h3>Où vont vos clients ?</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">Avant de fermer votre compte, choisissez ce que deviennent vos ${n} client${n > 1 ? "s" : ""}${np ? ` et ${np} prospect${np > 1 ? "s" : ""}` : ""}. Ils sont à vous : Recharge ne les garde pas et ne les contacte jamais.</p>
+    <button class="btn primary" style="margin-top:12px" data-act="delKeep">Les garder : liste en PDF ou Excel</button>
+    ${lead ? `<button class="btn soft" style="margin-top:8px" data-act="delLeader">Les confier à ma ou mon responsable d'équipe</button>` : ""}
+    <button class="btn soft" style="margin-top:8px" data-act="delSend">Les envoyer à la personne qui reprend mon suivi</button>
+    <button class="btn outline" style="margin-top:8px" data-act="delNone">Tout supprimer</button>`);
+}
+function openDeleteConfirm(mode) {
+  const msg = mode === "leader" ? `Vos clients et prospects seront confiés à votre responsable d'équipe${delTeam && delTeam.name ? ` (équipe « ${esc(delTeam.name)} »)` : ""}, avec la mention « Repris de ${esc(myName() || "vous")} ». Puis votre compte et vos données seront effacés.`
+    : "Votre compte, votre sauvegarde et toutes vos données seront <b>définitivement effacés</b>, sur nos serveurs et sur ce téléphone. Impossible de revenir en arrière.";
   openSheet(`<div class="shead"><h3>Supprimer mon compte</h3>${closeBtn}</div>
-    <p class="lede" style="margin-top:8px">Votre compte, votre sauvegarde et toutes vos données seront <b>définitivement effacés</b>, sur nos serveurs et sur ce téléphone. Impossible de revenir en arrière.</p>
-    <p class="hint">Vous voulez garder une copie ? Exportez d'abord vos données dans un fichier (Menu › Sauvegarder mes clients).</p>
+    <p class="lede" style="margin-top:8px">${msg}</p>
+    ${mode === "leader" ? `<label class="legalchk"><input type="checkbox" id="delConsent"><span>Je confie mes clients et prospects à ma ou mon responsable d'équipe, qui reprend leur suivi.</span></label>` : ""}
     <label class="field"><span>Pour confirmer, tapez SUPPRIMER</span><input class="input" id="delConfirm" autocomplete="off" autocapitalize="characters"></label>
-    <button class="btn danger" style="margin-top:14px" data-act="accDeleteGo">Supprimer définitivement</button>`);
+    <button class="btn danger" style="margin-top:14px" data-act="accDeleteGo" data-m="${mode}">Supprimer définitivement</button>
+    ${hasRealData(S) ? `<button class="linkbtn" data-act="accDelete">Revenir au choix pour mes clients</button>` : ""}`);
+}
+function openDeleteFiles(send) {
+  openSheet(`<div class="shead"><h3>${send ? "Envoyer mes clients" : "Garder mes clients"}</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">${send ? "Envoyez la liste à la personne qui reprend votre suivi (votre marraine par exemple), par WhatsApp, email ou autre. Ne l'envoyez qu'à elle : la liste contient les coordonnées de vos clients." : "Enregistrez la liste de vos clients, prospects et achats : dans Fichiers, Google Drive, ou envoyez-la-vous par email."}</p>
+    <button class="btn primary" style="margin-top:12px" data-act="dlPdf">Liste en PDF</button>
+    <button class="btn soft" style="margin-top:8px" data-act="dlCsv">Liste Excel (CSV)</button>
+    <button class="btn outline" style="margin-top:14px" data-act="delNext">C'est fait : fermer mon compte</button>
+    <button class="linkbtn" data-act="accDelete">Revenir au choix</button>`);
+}
+/* Clients confiés par une personne de l'équipe qui a fermé son compte : on les ajoute à ce compte */
+async function takeHandovers() {
+  let r; try { r = await api("GET", "handover"); } catch (e) { return; }
+  for (const h of r.handovers || []) {
+    const d = h.data || {}, map = {}, tag = "Repris de " + (h.from || "l'équipe");
+    for (const c of d.clients || []) map[c.id] = uid();
+    for (const c of d.clients || []) S.clients.push({ ...c, id: map[c.id], referredBy: map[c.referredBy] || undefined, example: false, note: [tag, c.note].filter(Boolean).join(" · ") });
+    for (const x of d.sales || []) if (map[x.clientId]) S.sales.push({ ...x, id: uid(), clientId: map[x.clientId], example: false });
+    for (const x of d.prospects || []) S.prospects.push({ ...x, id: uid(), example: false, referredBy: map[x.referredBy] || undefined, note: [tag, x.note].filter(Boolean).join(" · ") });
+    save(); render();
+    try { await api("POST", "handover/ack", { id: h.id }); } catch (e) {}
+    toast(`${h.from || "Une personne de votre équipe"} vous a confié ${(d.clients || []).length} client${(d.clients || []).length > 1 ? "s" : ""} ✅`);
+  }
 }
 function accountSection() {
   if (!session && !API_OK) return section("Mon compte") + `<div class="card pad acc">
@@ -1625,6 +1724,7 @@ const discountOn = () => !!S.settings.discountOn && S.settings.vipPct > 0;
 const vipPerk = () => discountOn() ? `${S.settings.vipPct} % de remise sur chaque commande` : "";
 function migrate(d) {
   if (!Array.isArray(d.prospects)) d.prospects = [];
+  for (const k of ["clients", "sales", "events"]) if (!Array.isArray(d[k])) d[k] = [];
   d.settings = { ...SET_DEFAULTS, ...(d.settings || {}) };
   // Relance 5 jours avant la fin du produit (avant : 3 jours) : appliqué une fois à tous les comptes
   if (!d.settings.relJ5) { if (!d.settings.relanceDays || d.settings.relanceDays < 5) d.settings.relanceDays = 5; d.settings.relJ5 = true; }
@@ -3210,6 +3310,7 @@ function viewSettings() {
     <div style="font-size:.9rem;color:var(--ink-2)">${session ? "Votre compte sauvegarde déjà vos données. Vous pouvez aussi en garder une copie dans un fichier." : "Vos données restent uniquement dans ce téléphone."} Exportez-les régulièrement (par exemple en vous envoyant le fichier par e-mail) pour ne rien perdre.</div>
     <button class="btn primary" style="margin-top:14px" data-act="export">💾 Sauvegarder mes clients</button>
     <button class="btn outline" style="margin-top:8px" data-act="import">📂 Restaurer une sauvegarde</button>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn soft" style="flex:1" data-act="dlPdf">Liste en PDF</button><button class="btn soft" style="flex:1" data-act="dlCsv">Liste Excel</button></div>
     <p class="hint" style="margin:10px 0 0">Le fichier contient tous vos clients, prospects, ventes et réglages. Gardez-le dans Fichiers, Google Drive ou envoyez-le-vous par email.</p></div>`;
 
   if (S.clients.some(c => c.example) || S.prospects.some(x => x.example)) {
@@ -5554,13 +5655,23 @@ const actions = {
     rememberAccount(); session = null; writeLS(SESSION_KEY, null); sync = { rev: 0, dirty: false, lastAt: 0 }; saveSync(); render(); toast("Déconnexion faite. Vos données restent sur ce téléphone et sur votre compte.");
   },
   accDelete: () => openDeleteAccount(),
-  accDeleteGo: async () => {
+  delKeep: () => openDeleteFiles(false),
+  delSend: () => openDeleteFiles(true),
+  delLeader: () => openDeleteConfirm("leader"),
+  delNone: () => openDeleteConfirm("delete"),
+  delNext: () => openDeleteConfirm("delete"),
+  dlPdf: () => shareFile(makePdf(clientLines()), `mes-clients-${today()}.pdf`, "Mes clients"),
+  dlCsv: () => shareFile(makeCsv(), `mes-clients-${today()}.csv`, "Mes clients"),
+  accDeleteGo: async el => {
     const v = document.getElementById("delConfirm").value.trim().toUpperCase();
     if (v !== "SUPPRIMER") { toast("Tapez SUPPRIMER pour confirmer."); return document.getElementById("delConfirm").focus(); }
-    try { await api("DELETE", "account", { confirm: v }); }
+    const lead = el && el.dataset.m === "leader";
+    if (lead && !(document.getElementById("delConsent") || {}).checked) return toast("Cochez la case pour confier vos clients.");
+    if (lead) { sync.dirty = true; await pushNow(true); }   // la dernière version part avant la reprise
+    try { await api("DELETE", "account", { confirm: v, handover: lead ? "leader" : undefined, consent: lead || undefined, fromName: lead ? myName() : undefined }); }
     catch (e) { return toast(e.message); }
-    [KEY, SESSION_KEY, SYNC_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-    alert("Votre compte et toutes vos données ont été supprimés.");
+    [KEY, SESSION_KEY, SYNC_KEY, LAST_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    alert(lead ? "Vos clients ont été confiés à votre responsable d'équipe, et votre compte est supprimé. Merci d'avoir utilisé Recharge." : "Votre compte et toutes vos données ont été supprimés.");
     location.replace(location.pathname);
   },
   keepAccount: async () => { try { await pullNow(); closeSheet(); tab = "today"; render(); toast("Ce téléphone a repris les données de votre compte ✅"); } catch (e) { toast(e.message); } },
@@ -6072,6 +6183,7 @@ if (paidParam) {
     const srv = r.backup ? r.backup.rev : 0;
     if (srv > sync.rev) { if (sync.dirty) return askConflict(r.backup); await pullNow(); render(); toast("Données mises à jour depuis votre autre appareil ☁️"); }
     else if (sync.dirty || (syncAllowed() && !sync.rev && hasRealData(S))) pushNow();   // y compris un compte qui vient de passer en version complète (offert, abonnement)
+    takeHandovers();   // clients confiés par une personne de l'équipe qui a fermé son compte
   }).catch(() => {});
 }
 addEventListener("online", () => { if (sync.dirty) pushNow(); });

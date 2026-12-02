@@ -108,7 +108,9 @@ async function route(request, env, url, ctx) {
   if (p === "/api/me" && m === "GET") return me(request, env);
   if (p === "/api/data" && m === "GET") return getData(request, env);
   if (p === "/api/data" && m === "PUT") return putData(request, env);
-  if (p === "/api/account" && m === "DELETE") return deleteAccount(request, env);
+  if (p === "/api/account" && m === "DELETE") return deleteAccount(request, env, url);
+  if (p === "/api/handover" && m === "GET") return handoverList(request, env);
+  if (p === "/api/handover/ack" && m === "POST") return handoverAck(request, env);
   if (p === "/api/billing/checkout" && m === "POST") return billingCheckout(request, env, url);
   if (p === "/api/offers" && m === "GET") return offers(env);
   if (p === "/api/team" && m === "GET") return teamInfo(request, env, url);
@@ -408,11 +410,55 @@ async function putData(request, env) {
 }
 
 /* ---------- Supprimer le compte et toutes les données ---------- */
-async function deleteAccount(request, env) {
+async function deleteAccount(request, env, url) {
   const u = await auth(request, env);
   const body = await readJson(request);
   if (String(body.confirm || "").trim().toUpperCase() !== "SUPPRIMER") throw new HttpError(400, "Tapez SUPPRIMER pour confirmer.");
+  let handed = 0;
+  // Choix de la personne : confier ses clients à sa ou son responsable d'équipe (jamais automatique, jamais à Recharge)
+  if (body.handover === "leader") {
+    if (body.consent !== true) throw new HttpError(400, "Confirmez que vous confiez vos clients à votre responsable d'équipe.");
+    const t = u.team_id ? await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first() : null;
+    if (!t || !t.owner_id || t.owner_id === u.id) throw new HttpError(400, "Vous n'avez pas de responsable d'équipe sur Recharge.");
+    const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(u.id).first();
+    if (b) {
+      const d = JSON.parse(await gunzip(b.data instanceof ArrayBuffer ? new Uint8Array(b.data) : new Uint8Array(b.data)));
+      const real = x => x && !x.example;
+      const clients = (d.clients || []).filter(real), ids = new Set(clients.map(c => c.id));
+      const pack = { clients, sales: (d.sales || []).filter(s => real(s) && ids.has(s.clientId)), prospects: (d.prospects || []).filter(real) };
+      handed = clients.length + pack.prospects.length;
+      if (handed) {
+        const label = String(body.fromName || "").trim().slice(0, 40) || u.email.split("@")[0];
+        await env.DB.prepare("INSERT INTO handovers (id, to_user, from_label, data, clients, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+          .bind(crypto.randomUUID(), t.owner_id, label, await gzip(JSON.stringify(pack)), clients.length, now(), now() + 90 * 864e5).run();
+        const lead = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(t.owner_id).first();
+        if (lead && env.RESEND_API_KEY) {
+          try {
+            const origin = sameOrigin(env, url), n = clients.length;
+            const text = `Bonjour,\n\n${label} arrête Recharge et vous confie le suivi de ${n} client${n > 1 ? "s" : ""}${pack.prospects.length ? ` et ${pack.prospects.length} prospect${pack.prospects.length > 1 ? "s" : ""}` : ""}.\nIls apparaîtront dans votre Recharge à votre prochaine ouverture de l'appli, avec la mention « Repris de ${label} ».\n\n${origin}/app/\n\nCette reprise reste disponible 90 jours.\n\nL'équipe Recharge`;
+            const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ from: env.EMAIL_FROM, to: [lead.email], reply_to: env.EMAIL_REPLY_TO || undefined, subject: `${label} vous confie ses clients`, text, html: text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>") }) });
+            if (!r.ok) console.error("reprise : Resend", r.status);
+          } catch (e) { console.error("reprise", e && e.message); }
+        }
+      }
+    }
+  }
   await deleteUserData(env, u);
+  return json({ ok: true, handed });
+}
+/* Reprise des clients confiés par une personne de l'équipe qui a fermé son compte */
+async function handoverList(request, env) {
+  const u = await auth(request, env);
+  await env.DB.prepare("DELETE FROM handovers WHERE expires_at < ?").bind(now()).run();
+  const rows = await env.DB.prepare("SELECT id, from_label, data FROM handovers WHERE to_user = ? ORDER BY created_at").bind(u.id).all();
+  const list = [];
+  for (const r of rows.results || []) list.push({ id: r.id, from: r.from_label, data: JSON.parse(await gunzip(r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : new Uint8Array(r.data))) });
+  return json({ handovers: list });
+}
+async function handoverAck(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  await env.DB.prepare("DELETE FROM handovers WHERE id = ? AND to_user = ?").bind(String(body.id || ""), u.id).run();
   return json({ ok: true });
 }
 /* Efface un compte et toutes ses données (utilisé aussi par le back-office) */
@@ -420,6 +466,7 @@ async function deleteUserData(env, u) {
   await cancelSub(env, u);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM backups WHERE user_id = ?").bind(u.id),
+    env.DB.prepare("DELETE FROM handovers WHERE to_user = ?").bind(u.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(u.id),
     env.DB.prepare("DELETE FROM login_tokens WHERE email = ?").bind(u.email),
     env.DB.prepare("DELETE FROM leads WHERE email = ?").bind(u.email),
