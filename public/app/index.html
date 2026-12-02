@@ -188,6 +188,7 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 24px}
   background:var(--ink);color:#fff;font:inherit;font-weight:800;font-size:.92rem;box-shadow:0 14px 30px -10px rgba(16,19,18,.55);cursor:pointer}
 .coachfab .cf-ring{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px rgba(16,19,18,.08);display:grid;place-items:center;color:#fff}.coachfab svg{width:24px;height:24px}
 .coachfab.hidden{display:none}
+.btn:disabled{opacity:.4;pointer-events:none}
 body.gated nav.tabs,body.gated #coachFab,body.gated .topbar .in>div:last-child{display:none!important}
 .gate{max-width:440px;margin:0 auto;padding:36px 20px 40px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .gate-mark{width:84px;height:84px;margin:0 auto 6px;border-radius:26px;background:#fff;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(16,19,18,.08),0 18px 40px -22px rgba(255,94,31,.7)}
@@ -1508,6 +1509,8 @@ function makeCsv() {
     "", "", "", "", "", "", "", whereL(x.where), x.contacts || 0, x.status === "open" ? x.next : ""]);
   return new Blob(["﻿" + rows.map(r => r.map(q).join(";")).join("\r\n")], { type: "text/csv" });
 }
+/* La liste a bien été gardée ou envoyée : la fermeture du compte devient possible */
+function delDone() { delSaved = true; const b = document.getElementById("delNextBtn"), h = document.getElementById("delNextHint"); if (b) b.disabled = false; if (h) h.hidden = true; }
 async function shareFile(blob, name, title) {
   const file = typeof File === "function" ? new File([blob], name, { type: blob.type }) : null;
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1517,21 +1520,23 @@ async function shareFile(blob, name, title) {
   return true;
 }
 /* ---------- Fermer son compte : d'abord « où vont vos clients ? » ---------- */
-let delTeam = null;
+let delTeam = null, delSaved = false;
 async function openDeleteAccount() {
   if (!hasRealData(S)) return openDeleteConfirm("delete");
-  delTeam = null; try { const r = await api("GET", "team"); delTeam = r.team || null; } catch (e) {}
+  delTeam = null; delSaved = false; try { const r = await api("GET", "team"); delTeam = r.team || null; } catch (e) {}
   const lead = delTeam && !delTeam.owner, n = realOnes(S.clients).length, np = realOnes(S.prospects).length;
   openSheet(`<div class="shead"><h3>Où vont vos clients ?</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">Avant de fermer votre compte, choisissez ce que deviennent vos ${n} client${n > 1 ? "s" : ""}${np ? ` et ${np} prospect${np > 1 ? "s" : ""}` : ""}. Ils sont à vous : Recharge ne les garde pas et ne les contacte jamais.</p>
     <button class="btn primary" style="margin-top:12px" data-act="delKeep">Les garder : liste en PDF ou Excel</button>
     ${lead ? `<button class="btn soft" style="margin-top:8px" data-act="delLeader">Les confier à ma ou mon responsable d'équipe</button>` : ""}
     <button class="btn soft" style="margin-top:8px" data-act="delSend">Les envoyer à la personne qui reprend mon suivi</button>
-    <button class="btn outline" style="margin-top:8px" data-act="delNone">Tout supprimer</button>`);
+    <p class="hint" style="margin-top:10px">Vos clients ne sont jamais perdus : vous les gardez, vous les transmettez, ou vous les confiez. Ensuite seulement, votre compte est fermé.</p>`);
 }
 function openDeleteConfirm(mode) {
+  if (mode === "delete" && hasRealData(S) && !delSaved) return openDeleteAccount();   // jamais de suppression sans avoir gardé ou transmis ses clients
   const msg = mode === "leader" ? `Vos clients et prospects seront confiés à votre responsable d'équipe${delTeam && delTeam.name ? ` (équipe « ${esc(delTeam.name)} »)` : ""}, avec la mention « Repris de ${esc(myName() || "vous")} ». Puis votre compte et vos données seront effacés.`
-    : "Votre compte, votre sauvegarde et toutes vos données seront <b>définitivement effacés</b>, sur nos serveurs et sur ce téléphone. Impossible de revenir en arrière.";
+    : hasRealData(S) ? "Vos clients sont dans la liste que vous avez gardée ou envoyée. Votre compte et sa sauvegarde seront ensuite effacés de Recharge, et de ce téléphone. Impossible de revenir en arrière."
+    : "Votre compte et sa sauvegarde seront <b>définitivement effacés</b>, sur nos serveurs et sur ce téléphone. Impossible de revenir en arrière.";
   openSheet(`<div class="shead"><h3>Supprimer mon compte</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">${msg}</p>
     ${mode === "leader" ? `<label class="legalchk"><input type="checkbox" id="delConsent"><span>Je confie mes clients et prospects à ma ou mon responsable d'équipe, qui reprend leur suivi.</span></label>` : ""}
@@ -1544,7 +1549,8 @@ function openDeleteFiles(send) {
     <p class="lede" style="margin-top:8px">${send ? "Envoyez la liste à la personne qui reprend votre suivi (votre marraine par exemple), par WhatsApp, email ou autre. Ne l'envoyez qu'à elle : la liste contient les coordonnées de vos clients." : "Enregistrez la liste de vos clients, prospects et achats : dans Fichiers, Google Drive, ou envoyez-la-vous par email."}</p>
     <button class="btn primary" style="margin-top:12px" data-act="dlPdf">Liste en PDF</button>
     <button class="btn soft" style="margin-top:8px" data-act="dlCsv">Liste Excel (CSV)</button>
-    <button class="btn outline" style="margin-top:14px" data-act="delNext">C'est fait : fermer mon compte</button>
+    <button class="btn outline" style="margin-top:14px" data-act="delNext" ${delSaved ? "" : "disabled"} id="delNextBtn">C'est fait : fermer mon compte</button>
+    <p class="hint" id="delNextHint" ${delSaved ? "hidden" : ""}>Téléchargez ou envoyez d'abord la liste : ce bouton s'active ensuite.</p>
     <button class="linkbtn" data-act="accDelete">Revenir au choix</button>`);
 }
 /* Clients confiés par une personne de l'équipe qui a fermé son compte : on les ajoute à ce compte */
@@ -5684,10 +5690,9 @@ const actions = {
   delKeep: () => openDeleteFiles(false),
   delSend: () => openDeleteFiles(true),
   delLeader: () => openDeleteConfirm("leader"),
-  delNone: () => openDeleteConfirm("delete"),
-  delNext: () => openDeleteConfirm("delete"),
-  dlPdf: () => shareFile(makePdf(clientLines()), `mes-clients-${today()}.pdf`, "Mes clients"),
-  dlCsv: () => shareFile(makeCsv(), `mes-clients-${today()}.csv`, "Mes clients"),
+  delNext: () => { if (!delSaved && hasRealData(S)) return toast("Gardez ou envoyez d'abord la liste de vos clients."); openDeleteConfirm("delete"); },
+  dlPdf: async () => { if (await shareFile(makePdf(clientLines()), `mes-clients-${today()}.pdf`, "Mes clients")) delDone(); },
+  dlCsv: async () => { if (await shareFile(makeCsv(), `mes-clients-${today()}.csv`, "Mes clients")) delDone(); },
   accDeleteGo: async el => {
     const v = document.getElementById("delConfirm").value.trim().toUpperCase();
     if (v !== "SUPPRIMER") { toast("Tapez SUPPRIMER pour confirmer."); return document.getElementById("delConfirm").focus(); }
