@@ -1432,20 +1432,42 @@ async function verifyCode(code) {
 }
 /* ---------- Liste des clients en PDF et en Excel (pour les garder, ou les transmettre à la personne qui reprend le suivi) ---------- */
 const realOnes = arr => (arr || []).filter(x => x && !x.example);
+const euros = v => (Math.round((+v || 0) * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " €";
+const whereL = k => (WHERE.find(w => w[0] === k) || [, k || ""])[1];
+const nameOf = id => { const c = S.clients.find(x => x.id === id) || (S.prospects || []).find(x => x.id === id); return c ? c.name : ""; };
+const saleStat = x => ({ open: "en cours", relance: "relancé", rachete: "racheté", recommande: "a recommandé", sanssuite: "sans suite", done: "terminé" })[x.status] || x.status || "";
+const cityTxt = c => !c ? "" : typeof c === "string" ? c : cityLabel(c);
+const prStat = x => x.status === "client" ? "devenu client" : x.status === "lost" ? "pas intéressé" : "en cours";
+/* Toutes les infos d'un client, ligne par ligne */
+function clientInfo(c) {
+  const sl = S.sales.filter(x => x.clientId === c.id && !x.example).sort((a, b) => b.date.localeCompare(a.date));
+  const tot = sl.reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0), sat = (c.satLog || []).slice(-1)[0];
+  return { sl, rows: [
+    ["Téléphone", c.phone], ["Email", c.email], ["Instagram", c.insta], ["Ville", cityTxt(c.city)],
+    ["Statut", CSTATUS[c.status] || "Client"], ["Client depuis", c.createdAt ? fmtLong(c.createdAt) : ""],
+    ["Recommandé par", nameOf(c.referredBy) || c.referredByName], ["Carte fidélité", c.cardNo ? "n° " + c.cardNo : ""],
+    ["Satisfaction", sat && SAT[sat.v] ? `${SAT[sat.v][1]} (${fmt(sat.date)}${sat.product ? ", " + sat.product : ""})` : ""],
+    ["Intéressé par", c.interest], ["Note", c.note], ["À ne pas contacter", c.noContact ? "oui" : ""],
+    ["Achats", sl.length ? `${sl.length} · total ${euros(tot)}` : "aucun"]].filter(r => r[1]) };
+}
 function clientLines() {
   const L = [], cl = realOnes(S.clients).sort((a, b) => (a.name || "").localeCompare(b.name || "", "fr")), pr = realOnes(S.prospects);
   L.push(["h1", "Mes clients · Recharge"]); L.push(["s", `${myName() || ""}${myName() ? " · " : ""}liste du ${fmtLong(today())} · ${cl.length} client${cl.length > 1 ? "s" : ""}, ${pr.length} prospect${pr.length > 1 ? "s" : ""}`]); L.push(["sp"]);
   for (const c of cl) {
-    const sl = S.sales.filter(x => x.clientId === c.id && !x.example).sort((a, b) => b.date.localeCompare(a.date));
+    const { sl, rows } = clientInfo(c);
     L.push(["b", c.name || "Sans nom"]);
-    const info = [c.phone, c.email, c.city].filter(Boolean).join(" · "); if (info) L.push(["t", info]);
-    for (const x of sl.slice(0, 6)) L.push(["t", `${x.product || "Produit"}${x.qty > 1 ? " ×" + x.qty : ""} · acheté le ${fmt(x.date)}${x.end ? ` · fini vers le ${fmt(x.end)}` : ""}`]);
-    if (sl.length > 6) L.push(["t", `+ ${sl.length - 6} achat${sl.length - 6 > 1 ? "s" : ""} plus ancien${sl.length - 6 > 1 ? "s" : ""}`]);
-    if (c.interest) L.push(["t", "Intéressée par : " + c.interest]); if (c.note) L.push(["t", "Note : " + c.note]);
+    for (const [k, v] of rows) L.push(["t", `${k} : ${v}`]);
+    for (const x of sl) L.push(["t", `   · ${x.product || "Produit"}${x.qty > 1 ? " ×" + x.qty : ""}${x.price ? " · " + euros((+x.price) * (+x.qty || 1)) : ""} · acheté le ${fmt(x.date)} ${x.date.slice(0, 4)}${x.end ? ` · fini vers le ${fmt(x.end)}` : ""}${x.relancedAt ? ` · relancé le ${fmt(String(x.relancedAt).slice(0, 10))}` : ""}${saleStat(x) ? " · " + saleStat(x) : ""}`]);
     L.push(["sp"]);
   }
   if (pr.length) { L.push(["h2", "Prospects"]);
-    for (const x of pr) { L.push(["b", `${x.name || "Sans nom"} · ${HEAT[pHeat(x)][1].toLowerCase()}`]); const info = [x.phone, x.interest].filter(Boolean).join(" · "); if (info) L.push(["t", info]); if (x.note) L.push(["t", "Note : " + x.note]); L.push(["sp"]); } }
+    for (const x of pr) {
+      L.push(["b", `${x.name || "Sans nom"} · ${HEAT[pHeat(x)][1].toLowerCase()}`]);
+      for (const [k, v] of [["Téléphone", x.phone], ["Email", x.email], ["Instagram", x.insta], ["Ville", cityTxt(x.city)], ["Rencontré", whereL(x.where)], ["Recommandé par", nameOf(x.referredBy)],
+        ["Intéressé par", x.interest], ["Note", x.note], ["Relances faites", x.contacts ? `${x.contacts}/${P_GOAL}` : ""], ["Prochaine relance", x.next && x.status === "open" ? fmtLong(x.next) : ""],
+        ["Suivi", prStat(x)], ["Noté le", x.createdAt ? fmtLong(x.createdAt) : ""]].filter(r => r[1])) L.push(["t", `${k} : ${v}`]);
+      L.push(["sp"]);
+    } }
   return L;
 }
 /* Petit PDF texte (police Helvetica intégrée aux lecteurs PDF) : aucune bibliothèque externe */
@@ -1473,13 +1495,17 @@ function makePdf(lines) {
 }
 function makeCsv() {
   const q = v => { const t = String(v == null ? "" : v); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const rows = [["Type", "Nom", "Téléphone", "Email", "Ville", "Produit", "Quantité", "Date d'achat", "Fin estimée", "Intérêt", "Note"]];
+  const H = ["Type", "Nom", "Téléphone", "Email", "Instagram", "Ville", "Statut", "Depuis le", "Recommandé par", "Carte fidélité", "Satisfaction", "Intéressé par", "Note", "À ne pas contacter",
+    "Produit", "Quantité", "Prix", "Date d'achat", "Fin estimée", "Relancé le", "État de l'achat", "Rencontré", "Relances faites", "Prochaine relance"];
+  const rows = [H];
   for (const c of realOnes(S.clients)) {
-    const sl = S.sales.filter(x => x.clientId === c.id && !x.example).sort((a, b) => b.date.localeCompare(a.date));
-    if (!sl.length) rows.push(["Client", c.name, c.phone, c.email, c.city, "", "", "", "", c.interest, c.note]);
-    for (const x of sl) rows.push(["Client", c.name, c.phone, c.email, c.city, x.product, x.qty, x.date, x.end, c.interest, c.note]);
+    const { sl } = clientInfo(c), sat = (c.satLog || []).slice(-1)[0];
+    const base = ["Client", c.name, c.phone, c.email, c.insta, c.city, CSTATUS[c.status] || "Client", c.createdAt, nameOf(c.referredBy) || c.referredByName, c.cardNo, sat && SAT[sat.v] ? SAT[sat.v][1] : "", c.interest, c.note, c.noContact ? "oui" : ""];
+    if (!sl.length) rows.push(base.concat(["", "", "", "", "", "", "", "", "", ""]));
+    for (const x of sl) rows.push(base.concat([x.product, x.qty, x.price ? String((+x.price) * (+x.qty || 1)).replace(".", ",") : "", x.date, x.end, x.relancedAt ? String(x.relancedAt).slice(0, 10) : "", saleStat(x), "", "", ""]));
   }
-  for (const x of realOnes(S.prospects)) rows.push(["Prospect " + HEAT[pHeat(x)][1].toLowerCase(), x.name, x.phone, "", "", "", "", "", "", x.interest, x.note]);
+  for (const x of realOnes(S.prospects)) rows.push(["Prospect " + HEAT[pHeat(x)][1].toLowerCase(), x.name, x.phone, x.email, x.insta, x.city, prStat(x), x.createdAt, nameOf(x.referredBy), "", "", x.interest, x.note, "",
+    "", "", "", "", "", "", "", whereL(x.where), x.contacts || 0, x.status === "open" ? x.next : ""]);
   return new Blob(["﻿" + rows.map(r => r.map(q).join(";")).join("\r\n")], { type: "text/csv" });
 }
 async function shareFile(blob, name, title) {
