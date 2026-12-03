@@ -15,7 +15,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://getrecharge.fr/app/">
 <meta property="og:title" content="Recharge : l'appli de relance réassort">
-<meta property="og:description" content="Ouvrez Recharge : vos clients à relancer aujourd'hui, avec le message WhatsApp déjà prêt. Sans compte, données dans votre téléphone.">
+<meta property="og:description" content="Ouvrez Recharge : vos clients à relancer aujourd'hui, avec le message WhatsApp déjà prêt. Gratuit jusqu'à 10 clients.">
 <meta property="og:image" content="https://getrecharge.fr/og-image.jpg?v=4">
 <meta property="og:image:secure_url" content="https://getrecharge.fr/og-image.jpg?v=4">
 <meta property="og:image:type" content="image/jpeg">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="Recharge, le coach des VDI : l'appli affichée sur un téléphone">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Recharge : l'appli de relance réassort">
-<meta name="twitter:description" content="Ouvrez Recharge : vos clients à relancer aujourd'hui, avec le message WhatsApp déjà prêt. Sans compte, données dans votre téléphone.">
+<meta name="twitter:description" content="Ouvrez Recharge : vos clients à relancer aujourd'hui, avec le message WhatsApp déjà prêt. Gratuit jusqu'à 10 clients.">
 <meta name="twitter:image" content="https://getrecharge.fr/og-image.jpg?v=4">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4">
 <link rel="icon" href="/favicon.ico?v=4" sizes="any">
@@ -1392,7 +1392,7 @@ async function openTeam() {
     <p class="lede" style="margin-top:8px">${t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
-  const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, moins de 10 € par mois, avec 7 jours gratuits pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
+  const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
   openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <div class="ofound" style="margin-top:10px"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="arc" stroke-dasharray="${(RC * Math.min(1, t.used / t.min)).toFixed(1)} ${RC.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>
       <span><b><span class="num">${t.used}</span> membre${t.used > 1 ? "s" : ""} actif${t.used > 1 ? "s" : ""}${t.missing ? ` · encore ${t.missing} pour atteindre ${t.min}` : " ✅"}</b>Code de l'équipe : <span class="num" style="font-weight:800;letter-spacing:.08em">${esc(t.code)}</span></span></div>
@@ -3298,7 +3298,7 @@ function viewSettings() {
     <div class="durs">${[["relance", "Relance"], ["suivi", "Suivi"], ["prospect", "Prospect"], ["reco", "Recommandation"], ["fid", "Fidélité"]].map(([k, l]) => `<label><span>${l}</span><input class="input num" inputmode="numeric" data-dur="${k}" value="${dur[k]}"></label>`).join("")}</div>
     <p class="hint" style="margin:10px 0 0">Ordre du plan : relances, prospects, recommandations, puis fidélité s'il reste du temps.</p></div>`;
   h += section("Coach IA") + `<div class="card pad">
-    <p style="margin:0;font-weight:650">${isPaidS() ? "✨ Illimité avec votre abonnement" : `🔒 Inclus dans l'essai gratuit de 7 jours`}</p>
+    <p style="margin:0;font-weight:650">${isPaidS() ? "✨ Illimité avec votre abonnement" : `🔒 Inclus dans le Pro · essayez-le 7 jours`}</p>
     <p class="hint" style="margin:6px 0 12px">Le coach répond à vos questions et analyse les captures de conversations. Rien n'est conservé.</p>
     <button class="btn soft" data-tab="coach">🧭 Ouvrir mon coach</button></div>`;
   const muted = Object.entries(S.mute || {}).filter(([, d]) => d > today()).map(([k, d]) => {
@@ -3382,7 +3382,7 @@ function viewSettings() {
   if (S.clients.some(c => c.example) || S.prospects.some(x => x.example)) {
     h += section("Exemples") + `<button class="btn danger" data-act="clearExamples">Effacer les clients d'exemple</button>`;
   }
-  h += `<p class="hint" style="text-align:center;margin-top:30px">Recharge · ${session ? "données sauvegardées sur votre compte (serveur sécurisé) et dans ce téléphone" : "connectez-vous pour sauvegarder vos données"}<br><a href="../mentions-legales/" style="color:inherit;text-decoration:underline">Mentions légales</a> · <a href="../cgv/" style="color:inherit;text-decoration:underline">CGV</a> · <a href="../cgu/" style="color:inherit;text-decoration:underline">CGU</a> · <a href="../confidentialite/" style="color:inherit;text-decoration:underline">Confidentialité</a></p>`;
+  h += `<p class="hint" style="text-align:center;margin-top:30px">Recharge · ${session ? "données sauvegardées sur votre compte (serveur sécurisé) et dans ce téléphone" : "connectez-vous pour sauvegarder vos données"}<br><a href="../mentions-legales/" style="color:inherit;text-decoration:underline">Mentions légales</a> · <a href="../cgv/" style="color:inherit;text-decoration:underline">CGV</a> · <a href="../confidentialite/" style="color:inherit;text-decoration:underline">Confidentialité</a> · <a href="../cgu/" style="color:inherit;text-decoration:underline">CGU</a><br>${session && session.paid ? `<a href="#" data-act="cancelOpen" style="color:inherit;text-decoration:underline">Résilier mon abonnement</a> · ` : `<a href="../cgv/#resiliation" style="color:inherit;text-decoration:underline">Résilier mon abonnement</a> · `}<a href="mailto:bonjour@getrecharge.fr" style="color:inherit;text-decoration:underline">bonjour@getrecharge.fr</a></p>`;
   return h;
 }
 
@@ -4368,7 +4368,7 @@ function viewCoach() {
   }
   const lastBot = msgs.filter(m => m.role === "assistant").slice(-1)[0];
   if (lastBot && lastBot.res && !lastBot.pending && !chatBusy) h += coachBonus();
-  h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans l'essai gratuit de 7 jours · <a href="#" data-act="accUpgrade">l'activer</a></p>` : ""}
+  h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans le Pro · <a href="#" data-act="accUpgrade">Essayer le Pro 7 jours</a></p>` : ""}
     <p class="chatpriv">🔒 Les captures sont oubliées après la réponse. Évitez les informations sensibles (santé, adresse…).</p>
     ${COACH_OK || DEMO ? "" : `<div class="miss">⏳ Le coach IA sera bientôt activé.</div>`}</section>`;
   const mem = memList();
@@ -4510,7 +4510,7 @@ async function sendChat() {
     chatImgs = []; render(); scrollChat(); return;
   }
   if (!COACH_OK) return toast("Le coach IA sera bientôt activé.");
-  if (!isPaidS() && !DEMO) { toast("Le coach IA est inclus dans l'essai gratuit de 7 jours."); return setTimeout(() => openUpgrade(), 500); }
+  if (!isPaidS() && !DEMO) { toast("Le coach IA est inclus dans le Pro. Essayez-le 7 jours."); return setTimeout(() => openUpgrade(), 500); }
   const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, m.res.message, m.res.conseil].filter(Boolean).join("\n") }));
   const local = isLocalAsk(q, imgs);
   chat.push({ role: "user", text: q, imgs }); const bot = { role: "assistant", pending: true, local }; chat.push(bot);
@@ -5781,7 +5781,7 @@ const actions = {
     if (!BILLING_OK) return toast("Le paiement en ligne s'ouvre très bientôt. Votre choix est noté : revenez ici dans quelques jours.");
     el.disabled = true; el.textContent = "Ouverture du paiement sécurisé…"; if (pwFlow) rcTrack("paywall_paiement");
     try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: session ? undefined : readRef() }); location.href = r.url; }
-    catch (e) { toast(e.message); el.disabled = false; el.textContent = "Commencer mes 7 jours gratuits"; }
+    catch (e) { toast(e.message); el.disabled = false; el.textContent = (OFFERS[upTier] && OFFERS[upTier].cta) || "Essayer le Pro 7 jours"; }
   },
   teamOpen: () => openTeam(),
   teamPay: el => { closeSheet(); upTier = "equipe"; upTeam = { ...upTeam, mode: "join", code: el.dataset.c }; openUpgrade(); },
