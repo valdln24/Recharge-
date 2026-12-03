@@ -195,6 +195,10 @@ body.gated nav.tabs,body.gated #coachFab,body.gated .topbar .in>div:last-child{d
 .gate-mark svg{width:56px;height:56px}
 .gate h1{font-size:2rem;line-height:1.05;letter-spacing:-.04em;margin:6px 0 2px}.gate h1 span{color:var(--orange,#F25E16)}
 .gate .lede{margin:0 0 8px}.gate .notice{text-align:left}
+.cplevels{display:grid;gap:10px;margin-top:14px}
+.cplevel{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;border:1.5px solid var(--line,#e6e2dc);background:#fff;font:inherit;text-align:left;cursor:pointer}
+.cplevel b{font-size:1.05rem}.cplevel span{font-size:.85rem;color:var(--ink-2,#5b5f5e)}
+.cplevel:first-child{border-color:#F25E16;background:#FFF5EE}
 .gate-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
 .coach button.cpill{border:0;color:#fff;font:inherit;font-size:.78rem;font-weight:750;cursor:pointer}
 .coachhero{margin-top:8px;display:flex;gap:14px;align-items:center;border-radius:32px;padding:20px;background:var(--grad);color:#fff;box-shadow:0 18px 40px -20px rgba(255,94,31,.75)}
@@ -4342,7 +4346,9 @@ function viewCoach() {
   /* Plus d'outils : la mémoire, les raccourcis et le développement, repliés pour garder le chat épuré (rien n'est supprimé) */
   h += `<details class="mfold coachmore" ${coachMoreOpen ? "open" : ""}><summary>Plus d'outils du coach</summary>`;
   { const c = cprof(), n = CP_ALL.filter(x => c.v[x[0]]).length;
-    h += section("Mon profil coach", n ? `${n}/${CP_ALL.length}` : null) + `<div class="card pad"><p class="hint" style="margin:0 0 10px">${n ? [cpLabel("cat"), cpLabel("since"), cpLabel("goal")].filter(Boolean).join(" · ") || "Profil commencé" : "Répondez à quelques questions : votre coach adaptera ses conseils et écrira dans votre style."}</p><button class="btn soft" data-act="cpOpen">${n ? "Voir et modifier" : "Compléter mon profil"}</button></div>`; }
+    const lv = cpLevel(), nx = CP_LEVELS.find(([t]) => t > n);
+    h += section("Mon profil coach", lv ? "Niveau " + lv : null) + `<div class="card pad"><p class="hint" style="margin:0 0 10px">${lv ? `Votre coach est au niveau <b>${lv}</b> (${n}/${CP_ALL.length} réponses).` : "Votre coach ne vous connaît pas encore."}${nx ? ` Encore ${nx[0] - n} réponse${nx[0] - n > 1 ? "s" : ""} pour le niveau ${nx[1]}.` : ""}</p>
+      ${nx ? `<button class="btn primary" style="margin-bottom:8px" data-act="cpLevelUp">Entraîner mon coach</button>` : ""}<button class="btn soft" data-act="cpOpen">Voir et modifier mes réponses</button></div>`; }
   h += section("La mémoire de mon coach", mem.length || null) + `<div class="card pad">
     <p class="hint" style="margin:0">Votre coach n'oublie pas : ce qu'il retient de vos échanges, et ce que vous lui apprenez, reste ici, dans vos données${session ? ", sauvegardées avec votre compte" : ""}. Vous gardez la main : modifiez ou effacez quand vous voulez.</p>
     ${mem.length ? `<ul class="memlist">${mem.slice().reverse().map(x => `<li><span>${esc(x.t)}<small>${x.src === "coach" ? "Retenu par le coach" : "Ajouté par vous"} · ${fmt(x.d)}</small></span><button data-act="memDel" data-id="${x.id}" aria-label="Effacer cette note">${I.x}</button></li>`).join("")}</ul>` : ""}
@@ -4390,7 +4396,19 @@ const CP_BONUS = [
   ["aise", "À l'aise pour écrire à quelqu'un que vous connaissez peu ?", [["tres", "Très à l'aise"], ["moyen", "Moyennement"], ["pas", "Pas du tout"]]],
   ["rythme", "Vous travaillez votre activité…", [["jour", "Tous les jours"], ["semaine", "Quelques fois par semaine"], ["quand", "Quand je peux"]]]
 ];
-const CP_ALL = CP_MAIN.concat(CP_BONUS);
+const CP_MORE = [
+  ["relance", "Quel type de relance vous réussit le mieux ?", [["ecrit", "Un message écrit"], ["vocal", "Un message vocal"], ["appel", "Un appel"], ["vrai", "En vrai"]]],
+  ["achat", "Vos clients achètent surtout…", [["soi", "Pour eux-mêmes"], ["offrir", "Pour offrir"], ["famille", "Pour la famille"], ["mix", "Un peu de tout"]]],
+  ["panier", "Une commande moyenne chez vous, c'est…", [["m30", "Moins de 30 €"], ["30a60", "30 à 60 €"], ["60a100", "60 à 100 €"], ["p100", "Plus de 100 €"]]],
+  ["reussite", "Votre plus belle réussite récente ?", [["vente", "Une belle vente"], ["fidele", "Une cliente fidèle"], ["recrue", "Une nouvelle recrue"], ["atelier", "Un atelier réussi"], ["avenir", "Elle arrive bientôt"]]],
+  ["aide", "Ce que vous attendez le plus de votre coach ?", [["messages", "Écrire mes messages"], ["idees", "Des idées"], ["motivation", "De la motivation"], ["orga", "M'organiser"], ["recruter", "Recruter"]]]
+];
+const CP_ALL = CP_MAIN.concat(CP_BONUS, CP_MORE);
+/* Niveau d'entraînement du coach : 5 réponses = Débutant, 10 = Expérimenté, 20 = Expert */
+const CP_LEVELS = [[5, "Débutant", "1 min"], [10, "Expérimenté", "2 min"], [20, "Expert", "4 min"]];
+const cpCount = () => CP_ALL.filter(x => cprof().v[x[0]]).length;
+const cpLevel = () => { const n = cpCount(); return n >= 20 ? "Expert" : n >= 10 ? "Expérimenté" : n >= 5 ? "Débutant" : ""; };
+let cpList = [];
 const cprof = () => (S.coachProfile = S.coachProfile || { v: {} });
 const cpLabel = k => { const q = CP_ALL.find(x => x[0] === k), v = cprof().v[k]; return q && v ? (q[2].find(o => o[0] === v) || [])[1] || "" : ""; };
 /* Le profil envoyé au coach, en clair (déclaré par la vendeuse) */
@@ -4399,19 +4417,26 @@ function coachProfileText() {
   for (const [k, q] of CP_ALL) if (v[k]) L.push(`${q} ${cpLabel(k)}.`);
   if (prof().brand) L.push(`Sa marque : ${prof().brand}.`);
   L.push(`Elle ${S.tone === "vous" ? "vouvoie" : "tutoie"} ses clients.`);
+  if (cpLevel()) L.push(`Niveau d'entraînement du coach : ${cpLevel()} (${cpCount()} réponses).`);
   return L.join(" ").slice(0, 900);
 }
 let cpAsked = false;
 function maybeCoachQuiz() {
   if (DEMO || !session || cpAsked || document.body.classList.contains("sheet-open")) return;
   const c = cprof(); if (c.done || c.skip) return;
-  cpAsked = true; setTimeout(() => openCoachQuiz(0), 400);
+  cpAsked = true; setTimeout(openCoachStart, 400);
+}
+/* Premier écran : la personne choisit jusqu'où entraîner son coach */
+function openCoachStart() {
+  const n = cpCount(), next = CP_LEVELS.filter(([t]) => t > n);
+  openSheet(`<div class="shead"><h3>Entraînez votre coach</h3><button class="linkbtn" style="width:auto;margin:0" data-act="cpSkip">Plus tard</button></div>
+    <p class="lede" style="margin-top:6px">Plus il vous connaît, plus ses conseils et ses messages vous ressemblent. Une réponse = un toucher.${n ? ` Déjà ${n} réponse${n > 1 ? "s" : ""}.` : ""}</p>
+    <div class="cplevels">${next.map(([t, l, d]) => `<button class="cplevel" data-act="cpGo" data-t="${t}"><b>${l}</b><span>${t - n} question${t - n > 1 ? "s" : ""} · ${Math.max(1, Math.round((t - n) / 5))} min</span></button>`).join("")}</div>`, true);
 }
 function openCoachQuiz(i) {
-  const c = cprof(), [k, q, opts] = CP_MAIN[i];
-  openSheet(`<div class="obbar"><span style="width:${Math.round((i + 1) / CP_MAIN.length * 100)}%"></span></div>
-    <div class="shead"><h3>${i === 0 ? "Faisons connaissance" : `Question ${i + 1} sur ${CP_MAIN.length}`}</h3><button class="linkbtn" style="width:auto;margin:0" data-act="cpSkip">Passer</button></div>
-    ${i === 0 ? `<p class="lede" style="margin-top:6px">5 questions, moins d'une minute : votre coach adapte ensuite ses conseils et écrit vos messages dans votre style.</p>` : ""}
+  const c = cprof(), [k, q, opts] = cpList[i];
+  openSheet(`<div class="obbar"><span style="width:${Math.round((i + 1) / cpList.length * 100)}%"></span></div>
+    <div class="shead"><h3>Question ${i + 1} sur ${cpList.length}</h3><button class="linkbtn" style="width:auto;margin:0" data-act="cpSkip">Plus tard</button></div>
     <p class="obq" style="margin-top:12px;font-weight:750">${q}</p>
     <div class="pchips obchips">${opts.map(([v, l]) => `<button type="button" class="pchip ${c.v[k] === v ? "on" : ""}" data-act="cpPick" data-i="${i}" data-k="${k}" data-v="${v}">${l}</button>`).join("")}</div>
     ${k === "vibe" ? `<p class="hint" style="margin-top:12px">Avec vos clients, vous les :</p><div class="pchips obchips"><button type="button" class="pchip ${S.tone !== "vous" ? "on" : ""}" data-act="cpTone" data-v="tu">Tutoyez</button><button type="button" class="pchip ${S.tone === "vous" ? "on" : ""}" data-act="cpTone" data-v="vous">Vouvoyez</button></div>` : ""}
@@ -4420,8 +4445,8 @@ function openCoachQuiz(i) {
 /* Une question bonus au plus par jour, sous une réponse du coach */
 function coachBonus() {
   const c = cprof(); if (DEMO || !c.done || c.bonusAt === today()) return "";
-  const q = CP_BONUS.find(x => !c.v[x[0]]); if (!q) return "";
-  return `<div class="card pad cpbonus"><p class="hint" style="margin:0 0 6px">Question bonus, pour mieux vous connaître</p><b style="display:block;margin-bottom:8px">${q[1]}</b>
+  const q = CP_ALL.find(x => !c.v[x[0]]); if (!q) return "";
+  return `<div class="card pad cpbonus"><p class="hint" style="margin:0 0 6px">Question bonus · entraîner mon coach${cpLevel() ? ` (niveau ${cpLevel()})` : ""}</p><b style="display:block;margin-bottom:8px">${q[1]}</b>
     <div class="pchips">${q[2].map(([v, l]) => `<button type="button" class="pchip" data-act="cpBonus" data-k="${q[0]}" data-v="${v}">${l}</button>`).join("")}</div></div>`;
 }
 function openCoachProfile() {
@@ -5841,11 +5866,13 @@ const actions = {
   },
   openBilan: () => openBilan(today().slice(0, 7)),
   obOpen: () => { ob = null; openOnboarding(0, true); },
+  cpGo: el => { const t = +el.dataset.t, c = cprof(); cpList = CP_ALL.filter(x => !c.v[x[0]]).slice(0, Math.max(0, t - cpCount())); if (!cpList.length) return closeSheet(); openCoachQuiz(0); },
   cpPick: el => { const c = cprof(), i = +el.dataset.i; c.v[el.dataset.k] = el.dataset.v; save();
-    if (i + 1 < CP_MAIN.length) return openCoachQuiz(i + 1);
-    c.done = today(); save(); closeSheet(); render(); toast("Merci ! Votre coach vous connaît mieux maintenant."); },
+    if (i + 1 < cpList.length) return openCoachQuiz(i + 1);
+    c.done = c.done || today(); save(); closeSheet(); render(); toast(`Votre coach est maintenant au niveau ${cpLevel()} ✅`); },
   cpBack: el => openCoachQuiz(Math.max(0, +el.dataset.i - 1)),
-  cpSkip: () => { cprof().skip = today(); save(); closeSheet(); toast("D'accord ! Vous pourrez répondre plus tard dans « Mon profil coach »."); },
+  cpSkip: () => { cprof().skip = today(); save(); closeSheet(); toast("D'accord ! Vous pourrez l'entraîner plus tard dans « Mon profil coach »."); },
+  cpLevelUp: () => openCoachStart(),
   cpTone: el => { S.tone = el.dataset.v === "vous" ? "vous" : "tu"; save(); el.parentElement.querySelectorAll(".pchip").forEach(b => b.classList.toggle("on", b === el)); },
   cpBonus: el => { const c = cprof(); c.v[el.dataset.k] = el.dataset.v; c.bonusAt = today(); save(); render(); toast("Merci, c'est noté !"); },
   cpOpen: () => openCoachProfile(),
