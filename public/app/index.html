@@ -1090,7 +1090,7 @@ const I = {
   up: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 9.5l5-5 5 5M5 20h14"/></svg>`
 };
 
-/* ---------- Données (stockées uniquement dans ce téléphone) ---------- */
+/* ---------- Données (dans ce téléphone, et sauvegardées sur le compte) ---------- */
 // Mode démo (?demo) : utilisé par le téléphone du site, il ne touche jamais aux vraies données
 const DEMO = new URLSearchParams(location.search).has("demo");
 const KEY = DEMO ? "recharge.demo" : "recharge.v1";
@@ -1263,14 +1263,18 @@ async function afterLogin(r) {
 }
 let pwFlow = false;   // parcours analyse → valeur → paywall → onboarding 2
 let loginEmail = "", upPeriod = (() => { try { const q = new URLSearchParams(location.search); if (q.get("mois") === "1") localStorage.setItem("recharge.periode", "month"); else if (q.get("from") === "analyse") localStorage.removeItem("recharge.periode"); return localStorage.getItem("recharge.periode") === "month" ? "month" : "year"; } catch (e) { return "year"; } })(), /* choix « au mois » venu de l'analyse */ upTier = (() => { const q = new URLSearchParams(location.search); if (q.get("equipe") === "1") return "equipe"; try { const an = JSON.parse(localStorage.getItem("recharge.analyse") || "null"); if (q.get("from") === "analyse" && an && an.team === 2) return "equipe"; } catch (e) {} return "pro"; })() /* 5 filleuls ou plus : offre Équipe en premier */, upTeam = { mode: "new", name: "", seats: 6, code: "" }, offersInfo = null;
-/* Les offres : les prix affichés ici sont indicatifs, le serveur fixe le vrai prix au paiement */
-const OFFERS = {
-  starter: { n: "Starter", m: 990, y: 9900, fm: 590, fy: 5900, pitch: "Pour bien démarrer", perks: ["Jusqu'à 50 clients", "Relances au bon moment, rythme réel de chaque client", "3 imports photo par mois"] },
-  pro: { n: "Pro", m: 1490, y: 14900, fm: 1190, fy: 11900, pitch: "Pour développer son activité", perks: ["Clients illimités", "Imports photo illimités", "Coach IA illimité", "Prospection, promos et recommandations"] },
-  equipe: { n: "Équipe", m: 990, y: 9900, fm: 790, fy: 7900, pp: true, pitch: "Pour toute une équipe, dès 5 personnes", perks: ["Prix par personne : chacun paie sa part", "Tout Pro pour chaque membre", "Dès 5 personnes : la tête de réseau partage un code", "La tête de réseau voit qui a rejoint"] }
-};
+/* Les offres : lues dans la SOURCE UNIQUE /pricing.json (montants TTC en centimes). Aucun prix écrit ici.
+   Le serveur relit le même fichier et fixe le vrai prix au paiement. */
+let PRICING = null, OFFERS = {};
+const pricingReady = fetch(new URL("../pricing.json", location.href)).then(r => r.json()).then(d => {
+  PRICING = d;
+  OFFERS = Object.fromEntries(Object.entries(d.tiers).map(([k, t]) => [k, { n: t.name, m: t.month, y: t.year, fm: t.founderMonth, fy: t.founderYear, pp: !!t.perPerson, pitch: t.pitch.replace(/\.$/, ""), perks: t.perks, cta: t.cta }]));
+  if (d.free && d.free.maxClients) FREE_MAX = d.free.maxClients;
+  if (d.legacyTiers && d.legacyTiers.starter) STARTER_MAX = d.legacyTiers.starter.maxClients;
+  return d;
+}).catch(() => null);
 const TEAM_MIN = 5;
-const EXTRA = { m: 790, y: 7900 };
+
 const eur = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
 const TIER_NAME = { starter: "Starter", pro: "Pro", equipe: "Équipe", recharge: "Recharge", fondatrice: "Recharge" };
 function offerPrice(k, founder) {
@@ -1282,6 +1286,7 @@ function offerPrice(k, founder) {
 const PW_KEY = "recharge.pw";
 function openValue() {
   const an = S.analyse || readAnalyse(); if (!an || !an.totalAn) return startOnboarding();
+  if (!PRICING) return pricingReady.then(d => d && openValue());
   pwFlow = true; try { localStorage.setItem(PW_KEY, today()); } catch (e) {}
   rcTrack("valeur_vue");
   const mois = Math.max(10, Math.round(an.totalAn / 12 / 10) * 10), pro = founderNow() ? OFFERS.pro.fy : OFFERS.pro.y;
@@ -1294,26 +1299,29 @@ function openValue() {
       <div class="pwrow"><b class="n num">~${an.dorm}</b><span>clients endormis à réveiller<small>Un message personnel pour chacun, en un appui.</small></span></div>
       <div class="pwrow"><b class="n num">${remb}</b><span>commande${remb > 1 ? "s" : ""} récupérée${remb > 1 ? "s" : ""} dans l'année<small>et Recharge Pro est remboursé (panier d'environ ${an.panier || 30} €).</small></span></div>
     </div>
-    <div class="pwvs"><div class="no">Ne rien changer<b class="num">0 €</b>et jusqu'à ~${an.totalAn.toLocaleString("fr-FR")} € de ventes par an qui risquent de partir ailleurs</div><div class="yes">Avec Recharge Pro<b class="num">${eur(pro)} / an</b>soit ${eur(Math.round(pro / 12))} par mois, pour aller les chercher</div></div>
+    <div class="pwvs"><div class="no">Ne rien changer<b class="num">0 €</b>et jusqu'à ~${an.totalAn.toLocaleString("fr-FR")} € de ventes par an qui risquent de partir ailleurs</div><div class="yes">Avec Recharge Pro<b class="num">${eur(pro)} / an</b>${founderNow() ? `prix fondateur, puis ${eur(OFFERS.pro.y)} par an` : "pour aller les chercher"}</div></div>
     <p class="hint">Estimation calculée à partir de vos réponses (nombre de clients, panier moyen, fréquence de rachat), pas une promesse : le résultat dépend de vos relances.</p>
-    <button class="btn orange" style="margin-top:10px" data-act="pwGo">Commencer mes 7 jours offerts</button>
+    <button class="btn orange" style="margin-top:10px" data-act="pwGo">${esc(OFFERS.pro.cta)}</button>
     <p class="hint" style="text-align:center;margin-top:6px">On installe d'abord votre espace avec vos clients. Sans engagement.</p>
     <button class="linkbtn" data-act="pwLater">Découvrir l'application d'abord</button></div>`);
   sheetEl.querySelector(".sheet-bg").removeAttribute("data-act");
 }
-const founderNow = () => { const l = offersInfo && Number.isFinite(offersInfo.founderLeft) ? offersInfo.founderLeft : null; return l === null || l > 0; };
+/* Offre fondateur ouverte : 100 premiers abonnés payants ET jusqu'à la date de fin (le serveur tranche) */
+const founderNow = () => offersInfo && typeof offersInfo.founderOpen === "boolean" ? offersInfo.founderOpen : !!(PRICING && Date.now() <= new Date(PRICING.founder.until + "T23:59:59").getTime());
 function pwAfter() { if (!pwFlow) return; pwFlow = false; if (!S.profile) setTimeout(startOnboarding, 250); }
 async function openUpgrade(tier) {
   if (tier) upTier = tier;
   if (!BILLING_OK && !API_OK) return toast("Le paiement en ligne arrive très bientôt.");
   if (!offersInfo && API_OK) { try { offersInfo = await api("GET", "offers"); } catch (e) { offersInfo = {}; } }
-  const left = offersInfo && Number.isFinite(offersInfo.founderLeft) ? offersInfo.founderLeft : null, founder = left === null || left > 0;
-  const total = (offersInfo && offersInfo.founderTotal) || 50, RC = 2 * Math.PI * 15;
+  if (!PRICING) await pricingReady;
+  if (!PRICING) return toast("Les offres ne se chargent pas. Vérifiez votre connexion.");
+  if (!OFFERS[upTier]) upTier = "pro";   // l'ancienne offre Starter n'est plus proposée
+  const founder = founderNow(), F = PRICING.founder, per = upPeriod === "year" ? "/an" : "/mois";
   const card = k => { const o = OFFERS[k], pr = offerPrice(k, founder), on = upTier === k;
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
       <span class="ofh"><b>${o.n}</b>${k === "pro" ? `<i>Le plus choisi</i>` : ""}<span class="ofdot"></span></span>
-      <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span>${founder ? `<s class="num">${eur(pr.totalNormal)}</s>` : ""}</span>
-      <small>${upPeriod === "year" ? `Soit ${eur(pr.perMonth)} par mois${founder ? " · prix fondateur" : ""}` : `Sans engagement${founder ? " · prix fondateur" : ""}`}</small>
+      <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
+      <small>${founder ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}</small>
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
   const team = upTier !== "equipe" ? "" : `<div class="ofteam">
       <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
@@ -1325,19 +1333,18 @@ async function openUpgrade(tier) {
   const nC = S.clients.filter(c => !c.example).length, nP = (S.prospects || []).filter(x => !x.example).length;
   const ready = pwFlow && nC + nP ? `<p class="lede" style="margin-top:8px">Votre espace est prêt : <b>${plural(nC, "client", "clients")}</b>${nP ? ` et <b>${plural(nP, "prospect", "prospects")}</b>` : ""}. Activez l'essai pour que Recharge vous prévienne au bon moment, avec le message prêt.</p>` : "";
   const html = `<div class="shead"><h3>${pwFlow ? "Activez vos 7 jours offerts" : "Choisir mon offre"}</h3>${closeBtn}</div>${ready}
-    ${(() => { const an = S.analyse || readAnalyse(); return an && an.totalAn && !join ? `<p class="devnet" style="margin-top:8px">${myName() ? esc(myName()) + ", votre" : "Votre"} estimation : jusqu'à <b>~${an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher.${an.team && upTier === "equipe" ? ` Avec vos filleuls : ${eur(founder ? OFFERS.equipe.fm : OFFERS.equipe.m)} par mois chacun.` : ""}</p>` : ""; })()}
-    <p class="lede" style="margin-top:8px"><b>7 jours gratuits</b>, puis sans engagement. Carte demandée, aucun prélèvement avant le 7e jour : vous annulez en 1 clic avant, et un email vous prévient la veille.</p>
-    ${founder ? `<div class="ofound"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="arc" stroke-dasharray="${left === null ? 0 : (RC * left / total).toFixed(1)} ${RC.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>
-      <span><b>Prix fondateur</b>${left === null ? `Réservé aux ${total} premiers abonnés, gardé tant que votre abonnement continue.` : `Encore <span class="num">${left}</span> place${left > 1 ? "s" : ""} sur ${total} · gardé tant que votre abonnement continue.`}</span></div>` : ""}
-    <div class="seg oftog"><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année <em>2 mois offerts</em></button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
-    <div class="ofrs">${["starter", "pro", "equipe"].map(card).join("")}</div>
+    ${(() => { const an = S.analyse || readAnalyse(); return an && an.totalAn && !join ? `<p class="devnet" style="margin-top:8px">${myName() ? esc(myName()) + ", votre" : "Votre"} estimation : jusqu'à <b>~${an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher.${an.team && upTier === "equipe" ? ` Avec vos filleuls : ${eur(founder ? OFFERS.equipe.fm : OFFERS.equipe.m)} par mois chacun${founder ? " (prix fondateur)" : ""}.` : ""}</p>` : ""; })()}
+    <p class="lede" style="margin-top:8px"><b>Essai gratuit de ${PRICING.trialDays} jours</b>, puis sans engagement. Carte demandée, aucun prélèvement avant la fin de l'essai : un email vous prévient la veille, et vous résiliez en ligne quand vous voulez.</p>
+    ${founder ? `<div class="ofound"><span><b>${esc(F.label)}</b>${esc(F.terms)}</span></div>` : ""}
+    <div class="seg oftog"><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
+    <div class="ofrs">${Object.keys(OFFERS).map(card).join("")}</div>
     ${team}
-    <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'ai lu et j'accepte les <a href="/cgv/" target="_blank" rel="noopener">conditions de vente</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.</span></label>
-    <button class="btn orange" style="margin-top:14px" data-act="upGo">${join ? "Rejoindre l'équipe · 7 jours gratuits" : "Commencer mes 7 jours gratuits"}</button>
+    <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.${founder ? " J'accepte d'être recontacté pour donner mon avis après " + F.feedbackAfterDays + " jours (contrepartie du prix fondateur)." : ""}</span></label>
+    <button class="btn orange" style="margin-top:14px" data-act="upGo">${join ? `Rejoindre l'équipe · essai ${PRICING.trialDays} jours` : upTier === "equipe" ? `Créer mon équipe · essai ${PRICING.trialDays} jours` : esc(OFFERS.pro.cta)}</button>
     <div class="pwpay" aria-label="Moyens de paiement"><span>Apple Pay</span><span>Google Pay</span><span>Carte bancaire</span></div>
     <p class="hint" style="text-align:center">Paiement sécurisé par Stripe : Recharge ne voit jamais votre carte. Aucun prélèvement avant la fin de l'essai.${BILLING_OK ? "" : " Le paiement en ligne s'ouvre très bientôt."}</p>
-    <ul class="pwtl"><li><b>Aujourd'hui</b>Tout Recharge est débloqué, avec vos clients.</li><li><b>La veille de la fin</b>Un email vous rappelle que l'essai se termine.</li><li><b>Après 7 jours</b>Premier paiement. Vous pouvez résilier avant, en un clic.</li></ul>
-    ${pwFlow ? `<button class="linkbtn" data-act="pwLater">Continuer en version gratuite</button>` : !session && API_OK ? `<button class="linkbtn" data-act="accFree">Commencer gratuitement · ${FREE_MAX} clients, sans carte</button>` : ""}
+    <ul class="pwtl"><li><b>Aujourd'hui</b>Tout Recharge est débloqué, avec vos clients.</li><li><b>La veille de la fin</b>Un email vous rappelle que l'essai se termine.</li><li><b>Après ${PRICING.trialDays} jours</b>Premier paiement. Vous pouvez résilier avant, en ligne.</li></ul>
+    ${pwFlow ? `<button class="linkbtn" data-act="pwLater">Continuer en version gratuite</button>` : !session && API_OK ? `<button class="linkbtn" data-act="accFree">${esc(PRICING.free.cta)} · sans carte</button>` : ""}
     ${!session && API_OK ? `<button class="linkbtn" data-act="accLogin">J'ai déjà un compte : me connecter</button>` : ""}`;
   const cur = sheetEl.querySelector(".sheet.offsheet");
   if (cur) { const y = cur.scrollTop; cur.innerHTML = `<div class="grab"></div>` + html; cur.scrollTop = y; requestAnimationFrame(() => initScrollers(cur)); }
@@ -1345,15 +1352,15 @@ async function openUpgrade(tier) {
 }
 /* Ancien choix du nombre de places (offre Équipe payée par une seule personne) : caché, plus utilisé */
 const seatScroller = v => `<div class="dscr" data-k="p"><div class="dscr-t">${dsTrack(v, "p")}</div><input type="hidden" id="upSeats" value="${v}"><p class="dscr-l">${seatLabel(v)}</p></div>`;
-const seatLabel = n => n <= 6 ? `${n} personnes · compris dans l'offre` : `${n} personnes · 6 comprises + ${n - 6} × 7,90 €`;
+const seatLabel = n => n <= 6 ? `${n} personnes · compris dans l'offre` : `${n} personnes · 6 comprises + ${n - 6} × ${eur(OFFERS.equipe ? OFFERS.equipe.m : 0)}`;
 function readUpTeam() { const n = document.getElementById("upTeamName"), c = document.getElementById("upTeamCode"); if (n) upTeam.name = n.value.trim(); if (c) upTeam.code = c.value.trim().toUpperCase(); }
 const TEAM_KEY = "recharge.rejoindre";
 /* Offre Starter : jusqu'à 50 clients ; promos et outils de prospection avec Pro */
-const STARTER_MAX = 50;
+let STARTER_MAX = 50;   /* ancienne offre Starter (abonnés déjà en cours) : relu dans /pricing.json */
 const isStarter = () => !!(session && session.paid && session.plan === "starter");
 const realClientCount = () => S.clients.filter(c => !c.example).length;
 /* Version gratuite (avec ou sans compte) : 10 clients. Au-delà, l'essai de 7 jours. */
-const FREE_MAX = 10;
+let FREE_MAX = 10;   /* relu dans /pricing.json (free.maxClients) */
 const clientCap = () => DEMO ? Infinity : isStarter() ? STARTER_MAX : isPaidS() ? Infinity : FREE_MAX;
 function starterRoom(add = 1) { return realClientCount() + add <= clientCap(); }
 function capHitMsg() {
@@ -1434,6 +1441,26 @@ async function sendLink() {
 async function verifyCode(code) {
   try { await afterLogin(await api("POST", "auth/verify", { email: loginEmail, code, ref: readRef() })); }
   catch (e) { toast(e.message); }
+}
+const dateFin = ms => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+/* Résiliation : récapitulatif (offre, prix, date de fin) avant la confirmation */
+async function openCancel() {
+  if (!session) return openAccountForm("login");
+  const head = t => `<div class="shead"><h3>${t}</h3>${closeBtn}</div>`;
+  openSheet(`${head("Résilier mon abonnement")}<p class="lede" style="margin-top:8px">Chargement de votre abonnement…</p>`);
+  let st; try { st = await api("GET", "billing/status"); } catch (e) { return openSheet(`${head("Résilier mon abonnement")}<p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
+  const sub = st && st.sub;
+  if (!sub || !sub.active) return openSheet(`${head("Résilier mon abonnement")}<p class="lede" style="margin-top:8px">Aucun abonnement payant en cours sur ce compte : il n'y a rien à résilier.</p>`);
+  const when = sub.endMs ? dateFin(sub.endMs) : "";
+  if (sub.cancelAtPeriodEnd) return openSheet(`${head("Abonnement déjà résilié")}<p class="lede" style="margin-top:8px">Votre abonnement ${esc(sub.tierName)} est déjà résilié. ${when ? `Accès complet jusqu'au <b>${esc(when)}</b>.` : ""} Aucun autre prélèvement ne sera fait.</p>`);
+  openSheet(`${head("Résilier mon abonnement")}
+    <div class="card pad" style="margin-top:10px"><b style="display:block">Récapitulatif</b>
+      <p class="hint" style="margin:6px 0 0">Offre : <b>${esc(sub.tierName)}</b>${sub.amount ? ` · ${eur(sub.amount)} ${sub.interval === "year" ? "par an" : "par mois"}` : ""}${sub.trialing ? " · essai gratuit en cours" : ""}</p>
+      <p class="hint" style="margin:6px 0 0">${sub.trialing ? "Fin de l'essai" : "Fin de la période payée"} : <b>${esc(when)}</b></p></div>
+    <p class="lede" style="margin-top:12px">Si vous confirmez : <b>aucun autre prélèvement</b>, vous gardez l'accès complet jusqu'au ${esc(when)}, puis votre compte passe en version gratuite. Vos clients restent sur votre compte. Gratuit, sans frais.</p>
+    <button class="btn danger" style="margin-top:12px" data-act="cancelGo">Confirmer la résiliation</button>
+    <button class="btn soft" style="margin-top:8px" data-act="close">Garder mon abonnement</button>
+    <button class="linkbtn" data-act="accPause">Plutôt faire une pause d'un mois</button>`);
 }
 /* ---------- Liste des clients en PDF et en Excel (pour les garder, ou les transmettre à la personne qui reprend le suivi) ---------- */
 const realOnes = arr => (arr || []).filter(x => x && !x.example);
@@ -1576,16 +1603,17 @@ function accountSection() {
     <b style="display:block">📱 Vos données sont dans ce téléphone</b><p class="hint" style="margin:4px 0 12px">☁️ La sauvegarde en ligne arrive bientôt. En attendant, gardez une copie de vos données dans un fichier, par exemple en vous l'envoyant par email.</p>
     <button class="btn soft" data-act="export">${I.down} Exporter mes données</button></div>`;
   if (!session) return section("Mon compte") + `<div class="card pad acc">
-    <b style="display:block">📱 Version gratuite</b><p class="hint" style="margin:4px 0 12px">Jusqu'à 10 clients, avec votre plan du jour, vos relances, vos recommandations et votre réseau. Pour l'instant, vos données sont uniquement dans ce téléphone : créez votre compte gratuit pour les sauvegarder.</p>
+    <b style="display:block">📱 Version gratuite</b><p class="hint" style="margin:4px 0 12px">Jusqu'à 10 clients, avec votre plan du jour, vos relances, vos recommandations et votre réseau. Pour sauvegarder vos clients sur un serveur sécurisé et les retrouver sur un autre appareil : créez votre compte gratuit pour les sauvegarder.</p>
     ${API_OK ? `<button class="btn soft" style="margin-bottom:8px" data-act="accFree">☁️ Créer mon compte gratuit · sans carte</button>` : ""}
-    <button class="btn orange" data-act="accUpgrade">Choisir mon offre · 7 jours gratuits</button>
+    <button class="btn orange" data-act="accUpgrade">${PRICING ? esc(PRICING.tiers.pro.cta) : "Essayer le Pro"}</button>
     ${API_OK ? `<button class="linkbtn" data-act="accLogin">J'ai déjà un compte : me connecter</button>` : ""}</div>`;
   return section("Mon compte") + `<div class="card pad acc">
     <b style="display:block">☁️ Compte : ${esc(session.email)}</b>
     <p class="plan-line">${session.plan === "offert" ? "Accès offert · toute l'appli, sans paiement" : session.paid ? `Offre ${TIER_NAME[session.plan] || "Recharge"} active${session.founder ? " · prix fondateur" : ""}` : `Version gratuite · ${FREE_MAX} clients sauvegardés`}</p>
     ${session.team || session.plan === "equipe" ? `<button class="btn soft" style="margin-bottom:8px" data-act="teamOpen">Mon équipe</button>` : ""}
-    ${session.billing ? `<button class="btn soft" style="margin-bottom:8px" data-act="accManage">💳 Gérer mon abonnement · factures, carte, résiliation</button>` : ""}
-    ${!session.paid ? `<button class="btn orange" style="margin-bottom:8px" data-act="accUpgrade">Choisir mon offre · 7 jours gratuits</button>` : session.plan === "starter" ? `<button class="btn soft" style="margin-bottom:8px" data-act="upPro">Passer à Pro</button>` : ""}
+    ${session.billing ? `<button class="btn soft" style="margin-bottom:8px" data-act="accManage">💳 Gérer mon abonnement · factures, carte</button>` : ""}
+    ${session.billing && session.paid && session.plan !== "offert" ? `<button class="linkbtn danger-link" style="margin:0 0 10px" data-act="cancelOpen">Résilier mon abonnement</button>` : ""}
+    ${!session.paid ? `<button class="btn orange" style="margin-bottom:8px" data-act="accUpgrade">${PRICING ? esc(PRICING.tiers.pro.cta) : "Essayer le Pro"}</button>` : session.plan === "starter" ? `<button class="btn soft" style="margin-bottom:8px" data-act="upPro">Passer à Pro</button>` : ""}
     <p class="hint" id="syncState" style="margin:4px 0 12px">${syncLabel()}</p>
     ${syncAllowed() ? `<button class="btn soft" data-act="accSyncNow">Sauvegarder maintenant</button>` : ""}
     <button class="btn outline" style="margin-top:8px" data-act="accLogout">Me déconnecter</button>
@@ -2419,7 +2447,8 @@ function progress(s) {
    - « prospect » : première commande d'un prospect devenu client
    - « reco » : première commande d'une personne recommandée
    Rien n'est estimé : une vente sans prix compte 0 € et l'écran le signale. */
-const PRICE_SOLO = 9.9; // prix de l'abonnement affiché sur le site (€/mois)
+/* Prix mensuel du Pro, lu dans /pricing.json : sert au ratio « X fois le prix de Recharge » de Mes résultats */
+const proMonthEur = () => PRICING ? PRICING.tiers.pro.month / 100 : 0;
 const WIN = 30;
 function saleReason(sl) {
   const c = client(sl.clientId); if (!c) return null;
@@ -3184,9 +3213,9 @@ function viewResults() {
   const st = stats(period);
   let h = `<h1 class="title">Mes résultats</h1><p class="lede">Ce que Recharge vous fait gagner.</p>`;
   h += `<div class="seg"><button class="${period === "month" ? "on" : ""}" data-act="period" data-p="month">Ce mois-ci</button><button class="${period === "all" ? "on" : ""}" data-act="period" data-p="all">Depuis le début</button></div>`;
-  const W = worth(period === "month" ? today().slice(0, 8) + "01" : "0000"), times = W.total / PRICE_SOLO;
+  const W = worth(period === "month" ? today().slice(0, 8) + "01" : "0000"), times = proMonthEur() ? W.total / proMonthEur() : 0;
   h += `<section class="kpi"><div class="lbl">Ce que Recharge vous a rapporté${period === "month" ? " ce mois-ci" : ""}</div><div class="val num" id="kpiCA">${euro(W.total)}</div>
-    ${period === "month" && W.total > 0 ? `<div class="worthx">${times >= 1 ? `C'est <b>${times >= 10 ? Math.round(times) : times.toFixed(1).replace(".", ",")} fois</b> le prix de Recharge (${PRICE_SOLO.toFixed(2).replace(".", ",")} € par mois)` : `Déjà ${Math.round(times * 100)} % du prix de Recharge ce mois-ci`}</div>` : ""}
+    ${period === "month" && W.total > 0 ? `<div class="worthx">${times >= 1 ? `C'est <b>${times >= 10 ? Math.round(times) : times.toFixed(1).replace(".", ",")} fois</b> le prix de Recharge (${proMonthEur().toFixed(2).replace(".", ",")} € par mois)` : `Déjà ${Math.round(times * 100)} % du prix de Recharge ce mois-ci`}</div>` : ""}
     <div class="split"><div><span>Relances</span><b class="num" id="kpiCaReco">${euro(W.relance)}</b></div><div><span>Prospects</span><b class="num" id="kpiCaPros">${euro(W.prospect)}</b></div><div><span>Recommandés</span><b class="num" id="kpiCaBao">${euro(W.reco)}</b></div></div></section>`;
   h += W.noPrice ? `<div class="miss" style="margin-top:10px">⚠️ ${plural(W.noPrice, "vente comptée sans prix", "ventes comptées sans prix")} : ajoutez vos prix dans Menu › Mes produits pour voir le vrai montant.</div>` : "";
   h += section("Ce que le coach a fait avec vous") + `<div class="card"><ul class="hist">
@@ -3344,7 +3373,7 @@ function viewSettings() {
     <div class="card pad" style="margin-top:10px"><span class="small">Exemple de message</span><p style="margin:6px 0 0;font-size:.92rem">${esc(msg("relance", "Marie Dupont", 0, { de: "de crème de jour", depuis: "il y a 4 semaines" }))}</p></div>`;
 
   h += section("Sauvegarder mes clients", S.lastExport ? "Dernière : " + fmt(S.lastExport) : "Jamais faite") + `<div class="card pad">
-    <div style="font-size:.9rem;color:var(--ink-2)">${session ? "Votre compte sauvegarde déjà vos données. Vous pouvez aussi en garder une copie dans un fichier." : "Vos données restent uniquement dans ce téléphone."} Exportez-les régulièrement (par exemple en vous envoyant le fichier par e-mail) pour ne rien perdre.</div>
+    <div style="font-size:.9rem;color:var(--ink-2)">${session ? "Votre compte sauvegarde déjà vos données. Vous pouvez aussi en garder une copie dans un fichier." : "Connectez-vous pour sauvegarder vos données sur votre compte."} Exportez-les régulièrement (par exemple en vous envoyant le fichier par e-mail) pour ne rien perdre.</div>
     <button class="btn primary" style="margin-top:14px" data-act="export">💾 Sauvegarder mes clients</button>
     <button class="btn outline" style="margin-top:8px" data-act="import">📂 Restaurer une sauvegarde</button>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn soft" style="flex:1" data-act="dlPdf">Liste en PDF</button><button class="btn soft" style="flex:1" data-act="dlCsv">Liste Excel</button></div>
@@ -3353,7 +3382,7 @@ function viewSettings() {
   if (S.clients.some(c => c.example) || S.prospects.some(x => x.example)) {
     h += section("Exemples") + `<button class="btn danger" data-act="clearExamples">Effacer les clients d'exemple</button>`;
   }
-  h += `<p class="hint" style="text-align:center;margin-top:30px">Recharge · ${session ? "données sauvegardées sur votre compte" : "données dans ce téléphone"}<br><a href="../mentions-legales/" style="color:inherit;text-decoration:underline">Mentions légales</a> · <a href="../cgv/" style="color:inherit;text-decoration:underline">CGV</a> · <a href="../cgu/" style="color:inherit;text-decoration:underline">CGU</a> · <a href="../confidentialite/" style="color:inherit;text-decoration:underline">Confidentialité</a></p>`;
+  h += `<p class="hint" style="text-align:center;margin-top:30px">Recharge · ${session ? "données sauvegardées sur votre compte (serveur sécurisé) et dans ce téléphone" : "connectez-vous pour sauvegarder vos données"}<br><a href="../mentions-legales/" style="color:inherit;text-decoration:underline">Mentions légales</a> · <a href="../cgv/" style="color:inherit;text-decoration:underline">CGV</a> · <a href="../cgu/" style="color:inherit;text-decoration:underline">CGU</a> · <a href="../confidentialite/" style="color:inherit;text-decoration:underline">Confidentialité</a></p>`;
   return h;
 }
 
@@ -5771,6 +5800,19 @@ const actions = {
     try { const r = await api("POST", "billing/pause", { confirm: true }); closeSheet(); toast(`Pause activée jusqu'au ${new Date(r.until).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Vos clients restent là.`); rcTrack("abonnement_pause"); }
     catch (e) { toast(e.message); }
   },
+  /* Résiliation en ligne : 1) « Résilier mon abonnement » 2) récapitulatif 3) « Confirmer la résiliation » → email avec la date de fin */
+  cancelOpen: () => openCancel(),
+  cancelGo: async el => {
+    el.disabled = true; el.textContent = "Résiliation en cours…";
+    try {
+      const r = await api("POST", "billing/cancel", { confirm: true });
+      const when = r.endMs ? dateFin(r.endMs) : "";
+      openSheet(`<div class="shead"><h3>Résiliation confirmée</h3>${closeBtn}</div>
+        <p class="lede" style="margin-top:8px">Votre abonnement ${esc(r.tierName || "")} est résilié. ${when ? `Vous gardez l'accès complet jusqu'au <b>${esc(when)}</b>, puis votre compte passe en version gratuite.` : ""} <b>Aucun autre prélèvement</b> ne sera fait.</p>
+        <p class="hint">${r.emailed ? "Un email de confirmation vient de vous être envoyé, avec la date de fin." : "Gardez cet écran : il vaut confirmation."} Vos clients restent sur votre compte.</p>
+        <button class="btn primary" style="margin-top:12px" data-act="close">J'ai compris</button>`);
+    } catch (e) { el.disabled = false; el.textContent = "Confirmer la résiliation"; toast(e.message); }
+  },
   accPortal: async () => { try { const r = await api("POST", "billing/portal"); location.href = r.url; } catch (e) { toast(e.message); } },
   accLogin: () => openAccountForm("login"),
   homeDone: () => { closeSheet(); if (!S.profile && !session) setTimeout(startOnboarding, 250); },
@@ -6351,6 +6393,7 @@ if (HASH_GO === "#connexion" || HASH_GO === "#installer") { history.replaceState
 // Lien « Gérer ou annuler mon abonnement » de l'email de rappel : ouvre l'espace Stripe (après connexion si besoin)
 if (HASH_GO === "#parrain") { history.replaceState(null, "", location.pathname); setTimeout(() => openParrain(), 600); }
 if (!DEMO && REF_LANDED && !session) setTimeout(() => toast("🎁 Invitation reçue : 1 mois offert en plus de vos 7 jours d'essai"), 1400);
+if (HASH_GO === "#resilier") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) openCancel(); else { toast("Connectez-vous avec votre email pour résilier votre abonnement."); openAccountForm("login"); } }, 500); }
 if (HASH_GO === "#gerer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) actions.accPortal(); else { toast("Connectez-vous avec votre email pour gérer votre abonnement."); openAccountForm("login"); } }, 500); }
 if (!DEMO && location.hash === "#abonnement") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (BILLING_OK || API_OK) openUpgrade(); else setTimeout(openUpgrade, 1200); }, 400); }
 if (!DEMO) {

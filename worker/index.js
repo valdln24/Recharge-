@@ -5,15 +5,15 @@
 // Aucun secret dans ce fichier : RESEND_API_KEY et ANTHROPIC_API_KEY sont des secrets Cloudflare (Variables et secrets).
 
 import { coach, CoachError, Quota, THEMES, PROMPT_VERSION } from "./coach.js";
-import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS } from "./billing.js";
+import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk } from "./billing.js";
 import { importDocs, ImportError } from "./importer.js";
 import { playbookSignup, playbookDownload, playbookUnsubscribe, adminProspects, PlaybookError } from "./playbook.js";
 import { Store, storeDb } from "./store.js";
 import { sameKey } from "./util.js";
-import { trialReminders, welcomeEmail } from "./reminders.js";
+import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
 import { adminRoute, isAdmin } from "./admin.js";
-import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError } from "./billing.js";
+import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError, stripe as stripeApi, netAmount as netAmountOf } from "./billing.js";
 export { Quota, Store };
 
 const LOGIN_TTL = 15 * 60 * 1000;              // un lien de connexion vaut 15 minutes
@@ -52,6 +52,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.DB && env.STORE) env = { ...env, DB: storeDb(env) };
     ctx.waitUntil(trialReminders(env).then(r => console.log("rappel J-1", JSON.stringify(r))).catch(e => console.error("rappel J-1", e && e.message)));
+    ctx.waitUntil(founderNotices(env).then(r => console.log("fin prix fondateur", JSON.stringify(r))).catch(e => console.error("fin prix fondateur", e && e.message)));
     ctx.waitUntil(morningDigest(env).then(r => r.sent && console.log("email du matin", JSON.stringify(r))).catch(e => console.error("email du matin", e && e.message)));
   }
 };
@@ -120,6 +121,8 @@ async function route(request, env, url, ctx) {
   if (p === "/api/billing/confirm" && m === "POST") return billingConfirm(request, env);
   if (p === "/api/billing/portal" && m === "POST") return billingPortal(request, env, url);
   if (p === "/api/billing/pause" && m === "POST") return billingPause(request, env);
+  if (p === "/api/billing/status" && m === "GET") return billingStatus(request, env);
+  if (p === "/api/billing/cancel" && m === "POST") return billingCancel(request, env, url);
   if (p === "/api/digest/off" && (m === "GET" || m === "POST")) return digestOff(request, env, url, sameKey);
   if (p === "/api/digest" && (m === "GET" || m === "POST")) return digestPref(request, env, m);
   throw new HttpError(404, "Introuvable.");
@@ -278,7 +281,7 @@ async function leadAnalyse(env, email) {
 }
 const publicUser = (u, env) => ({ email: u.email, plan: u.plan, paid: isPaid(u), billing: !!u.stripe_customer, founder: !!u.founder, team: !!u.team_id, createdAt: u.created_at ?? u.createdAt, canSync: true, freeMax: env.REQUIRE_PAID === "true" && !isPaid(u) ? FREE_MAX : 0 });
 /* Compte gratuit : sauvegarde jusqu'à 10 clients (au-delà, l'offre). Pas d'IA en gratuit (worker/coach.js, worker/importer.js). */
-const FREE_MAX = 10;
+const FREE_MAX = PRICING.free.maxClients;   // lu dans public/pricing.json
 
 async function logout(request, env) {
   const u = await auth(request, env);
@@ -501,7 +504,7 @@ async function billingCheckout(request, env, url) {
     teamName = t.name;
   } else if (tier === "equipe" && teamName.length < 2) throw new HttpError(400, "Donnez un nom à votre équipe.");
   if (u && u.team_id && tier !== "equipe") throw new HttpError(400, "Vous faites partie d'une équipe : choisissez l'offre Équipe pour payer votre part.");
-  const founder = (await founderLeft(env)) > 0;
+  const founder = (await founderLeft(env)) > 0 && founderDateOk();   // 100 premiers abonnés payants ET jusqu'au 31 janvier inclus
   // Version des CGV/CGU acceptée (case cochée dans l'appli juste avant le paiement), gardée comme preuve dans Stripe
   const cgv = String(body.cgv || "").replace(/[^0-9a-z.-]/gi, "").slice(0, 20);
   /* Invitée qui s'abonne sans compte (parcours « Créer un compte ») : son code d'invitation voyage avec le paiement,
@@ -520,7 +523,8 @@ async function founderLeft(env) {
   catch { return 0; }
 }
 async function offers(env) {
-  return json({ founderLeft: await founderLeft(env), founderTotal: FOUNDER_SLOTS, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY });
+  const left = await founderLeft(env);
+  return json({ founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY });
 }
 /* ---------- Équipe ----------
    La tête de réseau crée l'équipe (son nom) en payant sa part, et reçoit un code à partager.
@@ -629,7 +633,10 @@ async function billingConfirm(request, env) {
   }
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET plan = ?, tier = ?, founder = ?, stripe_customer = ?, stripe_sub = ?, plan_checked_at = ?, ref_pending = MAX(0, ref_pending - ?), trial_end = ?, trial_reminded_at = NULL WHERE id = ?").bind(c.tier, c.tier, c.founder ? 1 : 0, c.customer, c.sub, now(), c.refMonths || 0, c.trialEnd || null, user.id),
-    env.DB.prepare("INSERT INTO checkout_used (id, used_at) VALUES (?, ?)").bind(id, now())
+    env.DB.prepare("INSERT INTO checkout_used (id, used_at) VALUES (?, ?)").bind(id, now()),
+    // Prix fondateur : garanti 12 mois à partir de la souscription (email d'information 30 jours avant la fin)
+    env.DB.prepare("UPDATE users SET founder_since = CASE WHEN ? = 1 THEN COALESCE(founder_since, ?) ELSE founder_since END, founder_period = CASE WHEN ? = 1 THEN ? ELSE founder_period END, cancel_requested_at = NULL, cancel_effective_at = NULL WHERE id = ?")
+      .bind(c.founder ? 1 : 0, now(), c.founder ? 1 : 0, c.interval || "month", user.id)
   ]);
   let teamId = null;
   if (c.tier === "equipe" && c.teamCode) {
@@ -661,6 +668,41 @@ async function digestPref(request, env, m) {
   if (m === "POST") { const body = await readJson(request); await env.DB.prepare("UPDATE users SET digest_off = ? WHERE id = ?").bind(body.on ? null : 1, u.id).run(); }
   const r = await env.DB.prepare("SELECT digest_off FROM users WHERE id = ?").bind(u.id).first();
   return json({ on: !(r && r.digest_off) });
+}
+/* ---------- Résiliation en ligne (obligation légale) : récapitulatif, confirmation, email avec la date de fin ---------- */
+async function subInfo(env, u) {
+  if (!u.stripe_sub || !env.STRIPE_SECRET_KEY) return null;
+  const sub = await stripeApi(env, "GET", `subscriptions/${u.stripe_sub}`);
+  const price = sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].price;
+  const trialing = sub.status === "trialing";
+  const endMs = (trialing && sub.trial_end ? sub.trial_end : sub.current_period_end || sub.cancel_at || 0) * 1000;
+  return { sub, tierName: (TIERS[u.tier] || TIERS.pro).name, amount: netAmountOf(sub, price), interval: price && price.recurring ? price.recurring.interval : "month",
+    status: sub.status, trialing, endMs, cancelAtPeriodEnd: !!(sub.cancel_at_period_end || sub.cancel_at), active: ["active", "trialing", "past_due"].includes(sub.status) };
+}
+async function billingStatus(request, env) {
+  const u = await auth(request, env);
+  const i = await subInfo(env, u);
+  if (!i) return json({ sub: null, plan: u.plan });
+  const { sub, ...pub } = i;
+  return json({ sub: pub, plan: u.plan });
+}
+async function billingCancel(request, env, url) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (body.confirm !== true) throw new HttpError(400, "Confirmation manquante.");
+  const i = await subInfo(env, u);
+  if (!i || !i.active) throw new HttpError(400, "Aucun abonnement en cours sur ce compte.");
+  // Fin à la date d'échéance (ou à la fin de l'essai) : aucun autre prélèvement, l'accès reste ouvert jusque-là
+  if (!i.cancelAtPeriodEnd) await stripeApi(env, "POST", `subscriptions/${u.stripe_sub}`, { cancel_at_period_end: "true" });
+  await env.DB.prepare("UPDATE users SET cancel_requested_at = ?, cancel_effective_at = ?, plan_checked_at = NULL WHERE id = ?").bind(now(), i.endMs || null, u.id).run();
+  if (env.RESEND_API_KEY) {
+    try {
+      const mail = cancelEmail({ tierName: i.tierName, endMs: i.endMs, origin: sameOrigin(env, url) });
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: env.EMAIL_FROM, to: [u.email], reply_to: env.EMAIL_REPLY_TO || undefined, subject: mail.subject, html: mail.html, text: mail.text }) });
+      if (!r.ok) console.error("résiliation : Resend", r.status);
+    } catch (e) { console.error("résiliation", e && e.message); }
+  }
+  return json({ ok: true, endMs: i.endMs, tierName: i.tierName, emailed: !!env.RESEND_API_KEY });
 }
 async function billingPortal(request, env, url) {
   const u = await auth(request, env);

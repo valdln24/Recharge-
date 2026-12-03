@@ -46,8 +46,10 @@ function countUp(el) {
   requestAnimationFrame(step);
 }
 
-/* Offre Équipe : dès 5 personnes, chacun paie sa part (même prix pour tous, tête de réseau comprise). */
-const TEAM_PER = 9.9;
+/* Offre Équipe : dès 5 personnes, chacun paie sa part (même prix pour tous, tête de réseau comprise).
+   Prix lus dans la source unique /pricing.json : rien n'est écrit ici. */
+let TEAM_PER = 0, PRO_M = 0;
+const pricingLoaded = fetch("/pricing.json").then(r => r.json()).then(d => { TEAM_PER = d.tiers.equipe.month / 100; PRO_M = d.tiers.pro.month / 100; return d; }).catch(() => null);
 const teamTotal = n => Math.round(n * TEAM_PER * 100) / 100;
 const teamSize = $("teamSize");
 const eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -62,7 +64,7 @@ if (teamSize) {
     if (animate && priceEl) { priceEl.classList.remove("bump"); void priceEl.offsetWidth; priceEl.classList.add("bump"); }
   };
   teamSize.addEventListener("input", () => updateTeam(true));
-  updateTeam(false);
+  pricingLoaded.then(() => updateTeam(false));
 }
 
 /* Simulateur : panier 50 €, 1 client sur 4 non relancé, Recharge en récupère la moitié */
@@ -75,11 +77,11 @@ if (simN) {
     $("simNOut").textContent = n;
     $("sLostM").textContent = "≈ " + fmtE(r5(lostM));
     $("sGainM").textContent = "≈ " + fmtE(r10(gainM));
-    $("sGainX").textContent = `${Math.max(1, Math.round(gainM * .25 / 9.9))} fois son prix`;
+    if (PRO_M) $("sGainX").textContent = `${Math.max(1, Math.round(gainM * .25 / PRO_M))} fois son prix`;
     simN.style.setProperty("--p", ((n - 10) / 70 * 100) + "%");
   };
   simN.addEventListener("input", updateSim);
-  updateSim();
+  pricingLoaded.then(updateSim);
 }
 
 /* Téléphone : points sous les cartes à faire glisser */

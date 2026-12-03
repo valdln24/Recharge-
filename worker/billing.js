@@ -1,27 +1,30 @@
 // Recharge · l'abonnement (Stripe).
 // - Paiement sur la page sécurisée de Stripe (Checkout) : Recharge ne voit jamais la carte bancaire.
 // - Après le paiement, la vendeuse est connectée directement (son compte = l'email donné à Stripe).
-// - « Gérer mon abonnement » ouvre l'espace client Stripe (changer de carte, factures, résilier).
+// - « Gérer mon abonnement » ouvre l'espace client Stripe (changer de carte, factures) ;
+//   « Résilier mon abonnement » se fait dans l'appli en 2 étapes (récapitulatif, confirmation) et envoie un email.
+// - Prix fondateur : prix normal + une réduction Stripe limitée à 12 mois. Au 13e mois, Stripe facture
+//   tout seul le prix en vigueur (email d'information 30 jours avant, worker/reminders.js).
 // - Le statut est revérifié chez Stripe au plus toutes les 12 h : pas de webhook à configurer.
 // Aucun secret ici : STRIPE_SECRET_KEY est un secret Cloudflare (Variables et secrets).
 
-/* Les offres (prix en centimes). Annuel = −25 % par rapport au mensuel.
-   Prix fondateur : réservé aux 50 premiers abonnés, gardé tant que l'abonnement continue. */
-export const TIERS = {
-  // À l'année : 10 mois payés, 2 mois offerts. Prix fondateur : -20 % environ, gardé tant que l'abonnement continue.
-  starter: { name: "Starter", month: 990, year: 9900, founderMonth: 590, founderYear: 5900 },
-  pro: { name: "Pro", month: 1490, year: 14900, founderMonth: 1190, founderYear: 11900 },
-  // Équipe : prix PAR PERSONNE. Une tête de réseau crée l'équipe et paie sa part ; chaque filleul rejoint avec le code
-  // de l'équipe et paie la sienne. Prévue à partir de 5 personnes (règle affichée, personne n'est bloqué en dessous).
-  equipe: { name: "Équipe", month: 990, year: 9900, founderMonth: 790, founderYear: 7900, perPerson: true, minSeats: 5 }
-};
-/* Ancienne offre Équipe (cachée, jamais vendue : le paiement n'était pas encore branché) :
-   39,90 €/mois pour 6 personnes payées par une seule, puis 7,90 € par personne. */
-export const EXTRA_SEAT = { month: 790, year: 7900 };
-export const FOUNDER_SLOTS = 50;
+/* Les offres : lues dans la SOURCE UNIQUE public/pricing.json (montants TTC en centimes). Aucun prix écrit ici. */
+import PRICING from "../public/pricing.json";
+export { PRICING };
+export const TIERS = Object.fromEntries(Object.entries(PRICING.tiers).map(([k, t]) => [k, {
+  name: t.name, month: t.month, year: t.year, founderMonth: t.founderMonth, founderYear: t.founderYear,
+  perPerson: !!t.perPerson, minSeats: t.minSeats || undefined
+}]));
+/* Offres plus vendues (Starter) : reconnues pour les abonnés déjà en cours, jamais proposées aux nouveaux */
+export const LEGACY_TIERS = Object.fromEntries(Object.entries(PRICING.legacyTiers || {}).filter(([k]) => !k.startsWith("_")));
+export const EXTRA_SEAT = { month: TIERS.equipe.month, year: TIERS.equipe.year };
+export const FOUNDER_SLOTS = PRICING.founder.slots;
+/* L'offre fondateur s'arrête à la première limite atteinte : les N premiers abonnés payants, ou la date de fin (incluse, heure de Paris) */
+export const FOUNDER_UNTIL_MS = Date.parse(PRICING.founder.until + "T23:59:59+01:00");
+export const founderDateOk = (now = Date.now()) => now <= FOUNDER_UNTIL_MS;
 export const MAX_SEATS = 60;
 export const TIER_KEYS = Object.keys(TIERS);
-const TRIAL_DAYS = 7;
+const TRIAL_DAYS = PRICING.trialDays;
 const RECHECK = 12 * 3600 * 1000;
 const ACTIVE = ["active", "trialing", "past_due"];
 
@@ -55,7 +58,8 @@ export async function stripe(env, method, path, params) {
 export async function checkout(env, origin, offer, user, ref = {}) {
   const t = TIERS[offer.tier], period = offer.period === "year" ? "year" : "month";
   if (!t) throw new BillingError(400, "Offre inconnue.");
-  const amount = offer.founder ? t[period === "year" ? "founderYear" : "founderMonth"] : t[period];
+  const amount = t[period];   // toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
+  const coupon = offer.founder ? await founderCoupon(env, offer.tier, period) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
   const label = `Recharge ${t.name}${team}${offer.founder ? " · prix fondateur" : ""}`;
   const items = { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: amount, recurring: { interval: period }, product_data: { name: label } } } };
@@ -69,7 +73,9 @@ export async function checkout(env, origin, offer, user, ref = {}) {
     line_items: items,
     subscription_data: { trial_period_days: user && user.stripe_sub ? undefined : TRIAL_DAYS + bonus, metadata: { ref_months: ref.refMonths || 0, ...meta } },
     metadata: meta,
-    allow_promotion_codes: "true",
+    // Stripe n'accepte pas une réduction et des codes promo dans le même paiement : le prix fondateur passe avant
+    discounts: coupon ? { 0: { coupon } } : undefined,
+    allow_promotion_codes: coupon ? undefined : "true",
     customer: user && user.stripe_customer ? user.stripe_customer : undefined,
     customer_email: user && !user.stripe_customer ? user.email : undefined,
     client_reference_id: user ? user.id : undefined,
@@ -77,6 +83,28 @@ export async function checkout(env, origin, offer, user, ref = {}) {
     cancel_url: `${origin}/app/#abonnement`
   });
   return s.url;
+}
+
+/* Montant réellement prélevé : prix de l'offre moins la réduction en cours (prix fondateur) */
+export function netAmount(sub, price) {
+  const base = price && price.unit_amount || 0;
+  const disc = (sub && sub.discount) || (sub && Array.isArray(sub.discounts) && typeof sub.discounts[0] === "object" ? sub.discounts[0] : null);
+  const off = disc && disc.coupon ? (disc.coupon.amount_off || Math.round(base * (disc.coupon.percent_off || 0) / 100)) : 0;
+  return Math.max(0, base - off);
+}
+
+/* La réduction « prix fondateur » d'une offre : créée une seule fois chez Stripe (identifiant fixe), puis réutilisée.
+   Au mois : réduction répétée 12 mois. À l'année : réduction sur la première année seulement. */
+async function founderCoupon(env, tier, period) {
+  const t = TIERS[tier], off = t[period] - t[period === "year" ? "founderYear" : "founderMonth"];
+  if (!(off > 0)) return null;
+  const id = `recharge_fondateur_${tier}_${period}_${off}`;
+  try { await stripe(env, "GET", `coupons/${id}`); return id; } catch (e) { /* pas encore créée */ }
+  await stripe(env, "POST", "coupons", {
+    id, currency: "eur", amount_off: off, name: `Prix fondateur ${t.name}`,
+    ...(period === "year" ? { duration: "once" } : { duration: "repeating", duration_in_months: PRICING.founder.guaranteeMonths })
+  });
+  return id;
 }
 
 /* 2. Au retour du paiement : vérifier chez Stripe, puis créer ou mettre à jour le compte */
@@ -91,7 +119,8 @@ export async function confirm(env, id) {
   if (!email) throw new BillingError(400, "Email introuvable sur ce paiement.");
   const md = sub.metadata || {}, tier = TIERS[md.tier] ? md.tier : "pro";
   const it = sub.items && sub.items.data && sub.items.data[0], pr = it && it.price;
-  const amount = pr && pr.unit_amount || 0, interval = pr && pr.recurring && pr.recurring.interval || "month";
+  const interval = pr && pr.recurring && pr.recurring.interval || "month";
+  const amount = netAmount(sub, pr);   // après la réduction « prix fondateur », s'il y en a une
   return { amount, interval, email, customer: typeof s.customer === "string" ? s.customer : s.customer && s.customer.id, sub: sub.id, userId: s.client_reference_id || null, refMonths: Math.max(0, +(md.ref_months || 0)),
     trialEnd: sub.trial_end ? sub.trial_end * 1000 : null, tier, founder: md.founder === "1" || md.founder === 1, teamName: String(md.team_name || "").slice(0, 60), teamCode: String(md.team_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), refCode: String(md.ref_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) };
 }

@@ -52,16 +52,20 @@
     var mcu = function () { var past = ac.getBoundingClientRect().bottom < 0, end = fin.getBoundingClientRect().top < innerHeight * .9; mc.classList.toggle("show", past && !end); };
     addEventListener("scroll", mcu, { passive: true }); mcu();
   }
-  /* 6. Tarifs : l'annuel par défaut, prix fondateur tant qu'il reste des places (compteur réel du serveur) */
-  var P = { starter: [990, 9900, 590, 5900], pro: [1490, 14900, 1190, 11900], equipe: [990, 9900, 790, 7900] }, year = true, founder = true;
-  var eur = function (c) { return (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €"; };
+  /* 6. Tarifs : tous les montants viennent de /pricing.json (assets/prix.js). Prix fondateur tant que l'offre est ouverte
+     (100 premiers abonnés et jusqu'à la date de fin) : « Prix fondateur : X. Prix normal ensuite : Y. » Jamais de prix barré. */
+  var year = false, founder = true, D = null;
   function prices() {
+    if (!D || !window.RechargePrix) return;
+    var eur = window.RechargePrix.eur;
     document.querySelectorAll(".p3 .pc").forEach(function (c) {
-      var p = P[c.dataset.t]; if (!p) return;
-      var n = year ? p[1] : p[0], f = year ? p[3] : p[2], v = founder ? f : n;
-      c.querySelector(".pv").textContent = eur(year ? Math.round(v / 12) : v);
-      var s = c.querySelector(".pn"); s.textContent = founder ? eur(year ? Math.round(n / 12) : n) : ""; s.style.display = founder ? "" : "none";
-      c.querySelector(".pb").textContent = year ? "Facturé " + eur(v) + " par an" + (founder ? " au lieu de " + eur(n) : "") : "Sans engagement" + (founder ? " · au lieu de " + eur(n) : "");
+      var t = D.tiers[c.dataset.t]; if (!t) return;
+      var per = t.perPerson ? " par personne" : "", n = year ? t.year : t.month, f = year ? t.founderYear : t.founderMonth, u = year ? "/ an" : "/ mois";
+      c.querySelector(".pv").textContent = eur(founder ? f : n);
+      c.querySelector(".pu").textContent = u + (t.perPerson ? " / pers." : "");
+      c.querySelector(".pb").textContent = founder
+        ? "Prix fondateur : " + eur(f) + (year ? "/an" : "/mois") + per + ". Prix normal ensuite : " + eur(n) + (year ? "/an" : "/mois") + per + "."
+        : (year ? "Facturé une fois par an" : "Sans engagement") + per + ".";
     });
   }
   var tog = document.querySelector(".tog");
@@ -70,12 +74,9 @@
     tog.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
     year = b.dataset.p === "year"; prices();
   });
-  fetch("/api/offers").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!j || typeof j.founderLeft !== "number") return;
-    var fnd = document.getElementById("fnd"), t = j.founderTotal || 50;
-    if (j.founderLeft <= 0) { founder = false; if (fnd) fnd.style.display = "none"; prices(); return; }
-    document.getElementById("fndTxt").textContent = "Encore " + j.founderLeft + " place" + (j.founderLeft > 1 ? "s" : "") + " sur " + t + " · gardé tant que l'abonnement continue.";
-    document.getElementById("fndArc").setAttribute("stroke-dasharray", (94.2 * j.founderLeft / t).toFixed(1) + " 94.2");
-  }).catch(function () {});
+  if (window.RechargePrix) window.RechargePrix.ready.then(function (d) {
+    D = d; founder = Date.now() <= new Date(d.founder.until + "T23:59:59").getTime(); prices();
+    fetch("/api/offers").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && typeof j.founderOpen === "boolean") { founder = j.founderOpen; prices(); } }).catch(function () {});
+  });
   prices();
 })();

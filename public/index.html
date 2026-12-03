@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/site.css?v=20">
 
 <link rel="stylesheet" href="/assets/home.css?v=14">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://getrecharge.fr/#org", "name": "Recharge", "url": "https://getrecharge.fr/", "logo": "https://getrecharge.fr/apple-touch-icon.png"}, {"@type": "WebSite", "@id": "https://getrecharge.fr/#site", "url": "https://getrecharge.fr/", "name": "Recharge", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}}, {"@type": "SoftwareApplication", "name": "Recharge", "url": "https://getrecharge.fr/app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web (téléphone, ordinateur)", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}, "description": "Appli pour les vendeuses et vendeurs en vente directe : calcule quand chaque client arrive au bout de son produit et prépare le message de relance WhatsApp.", "offers": [{"@type": "Offer", "name": "Gratuit", "price": "0", "priceCurrency": "EUR", "url": "https://getrecharge.fr/app/", "description": "Jusqu'à 10 clients, sans compte"}, {"@type": "Offer", "name": "Starter", "price": "9.90", "priceCurrency": "EUR", "url": "https://getrecharge.fr/app/", "description": "Par mois, jusqu'à 50 clients"}, {"@type": "Offer", "name": "Pro", "price": "14.90", "priceCurrency": "EUR", "url": "https://getrecharge.fr/app/", "description": "Par mois, clients illimités et coach IA"}, {"@type": "Offer", "name": "Équipe", "price": "9.90", "priceCurrency": "EUR", "url": "https://getrecharge.fr/app/", "description": "Par mois et par personne, à partir de 5 personnes"}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://getrecharge.fr/#org", "name": "Recharge", "url": "https://getrecharge.fr/", "logo": "https://getrecharge.fr/apple-touch-icon.png"}, {"@type": "WebSite", "@id": "https://getrecharge.fr/#site", "url": "https://getrecharge.fr/", "name": "Recharge", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}}, {"@type": "SoftwareApplication", "name": "Recharge", "url": "https://getrecharge.fr/app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web (téléphone, ordinateur)", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}, "description": "Appli pour les vendeuses et vendeurs en vente directe : calcule quand chaque client arrive au bout de son produit et prépare le message de relance WhatsApp."}]}</script>
 </head>
 <body class="home">
 
@@ -128,7 +128,7 @@
     <article class="bx rv d1"><h3>La carte fidélité</h3><p>Un tampon par commande, une récompense au bout : une raison de racheter chez vous.</p><a class="go" href="/fidelite/">La carte fidélité</a>
       <div class="vis"><div class="lcard3"><small>Carte fidélité · N° 0042</small><b>Julie Martin</b><div class="st"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div></div></article>
     <article class="bx ink rv wide"><h3>Ce que vous gagnez</h3><p>Chaque mois, le chiffre d'affaires que vos relances vous ont rapporté.</p><a class="go" href="/clients/">Suivre mes clients</a>
-      <div class="vis res3"><small>Rapporté ce mois-ci (exemple)</small><b>258 €</b><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:85%"></i></div></div></article>
+      <div class="vis res3"><small>Rapporté ce mois-ci (exemple)</small><b data-prix="example.monthGain">168 €</b><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:85%"></i></div></div></article>
   </div>
   <div class="swdots" aria-hidden="true"></div>
 </div></section>
@@ -149,21 +149,20 @@
   </div>
 </div></section>
 
-<!-- ---------- Tarifs ---------- -->
+<!-- ---------- Tarifs (prix lus dans /pricing.json par assets/prix.js : aucun prix écrit ici) ---------- -->
 <section class="s3" id="tarifs" style="padding-top:0"><div class="wrap" style="text-align:center">
-  <div class="hd rv"><span class="k">Tarifs</span><h2>7 jours pour essayer.</h2><p>Sans engagement : vous résiliez en un clic. Aucun prélèvement avant la fin de l'essai.</p></div>
-  <div class="fnd rv" id="fnd"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="arc" id="fndArc" stroke-dasharray="0 94.2" transform="rotate(-90 18 18)"/></svg>
-    <span><b>Prix fondateur</b><span id="fndTxt">Réservé aux 50 premiers abonnés, gardé tant que l'abonnement continue.</span></span></div>
-  <div class="tog rv" role="group" aria-label="Période"><button type="button" class="on" data-p="year">À l'année <em>2 mois offerts</em></button><button type="button" data-p="month">Au mois</button></div>
+  <div class="hd rv"><span class="k">Tarifs</span><h2>Simple, sans engagement.</h2><p>Aucun prélèvement avant la fin de l'essai. Résiliable en ligne, à tout moment.</p></div>
+  <div class="fnd rv" data-fondateur><span><b>Prix fondateur</b><span data-prix="founder.label"></span> · <span data-prix="founder.terms"></span></span></div>
+  <div class="tog rv" role="group" aria-label="Période"><button type="button" data-p="month" class="on">Au mois</button><button type="button" data-p="year">À l'année</button></div>
   <div class="price3 p3" style="text-align:left">
-    <div class="pc rv" data-t="starter"><h3>Starter</h3><p class="ps">Pour bien démarrer.</p><div class="pr"><b class="pv">4,92 €</b><span>/ mois</span><s class="pn">8,25 €</s></div><p class="pb">Facturé 59 € par an au lieu de 99 €</p>
-      <ul><li>Jusqu'à 50 clients</li><li>Relances au bon moment, rythme réel de chaque client</li><li>3 imports photo par mois</li></ul><a class="btn ghost" href="/app/#abonnement">Essayer 7 jours</a></div>
-    <div class="pc hot rv d1" data-t="pro"><span class="badge3">Le plus choisi</span><h3>Pro</h3><p class="ps">Pour développer son activité.</p><div class="pr"><b class="pv">9,92 €</b><span>/ mois</span><s class="pn">12,42 €</s></div><p class="pb">Facturé 119 € par an au lieu de 149 €</p>
-      <ul><li>Clients illimités</li><li>Imports photo illimités : carnet, Excel, back-office</li><li>Coach IA illimité</li><li>Prospection, promos et recommandations</li></ul><a class="btn orange" href="/app/#abonnement">Essayer 7 jours</a></div>
-    <div class="pc rv d2" data-t="equipe"><h3>Équipe</h3><p class="ps">Dès 5 personnes, chacun paie sa part.</p><div class="pr"><b class="pv">6,58 €</b><span>/ mois / pers.</span><s class="pn">8,25 €</s></div><p class="pb">Facturé 79 € par an au lieu de 99 €</p>
-      <ul><li>Prix par personne, dès 5 personnes</li><li>La tête de réseau partage un code, chacun paie sa part</li><li>Tout Pro pour chaque membre</li><li>La tête de réseau voit qui a rejoint</li><li>1 mois offert à chaque nouveau membre, et 1 mois pour qui l'a fait venir</li></ul><a class="btn ghost" href="/app/#equipe">Créer mon équipe</a></div>
+    <div class="pc rv" data-t="free"><h3>Gratuit</h3><p class="ps">Pour commencer.</p><div class="pr"><b class="pv">0 €</b></div><p class="pb">Pour toujours, sans carte bancaire.</p>
+      <ul><li>Jusqu'à <span data-prix="free.maxClients"></span> clients</li><li>Relances au bon moment</li><li>Messages prêts à envoyer</li><li>Sans coach IA</li></ul><a class="btn ghost" href="/app/" data-prix="free.cta"></a></div>
+    <div class="pc hot rv d1" data-t="pro"><span class="badge3">Le plus choisi</span><h3>Pro</h3><p class="ps" data-prix="pro.pitch"></p><div class="pr"><b class="pv"></b><span class="pu"></span></div><p class="pb"></p>
+      <ul><li>Clients illimités</li><li>Imports photo illimités : carnet, Excel, back-office</li><li>Coach IA</li><li>Prospects, promos et recommandations</li><li>Carte fidélité</li></ul><a class="btn orange" href="/app/#abonnement" data-prix="pro.cta"></a></div>
+    <div class="pc rv d2" data-t="equipe"><h3>Équipe</h3><p class="ps" data-prix="equipe.pitch"></p><div class="pr"><b class="pv"></b><span class="pu"></span></div><p class="pb"></p>
+      <ul><li>Prix par personne, dès 5 personnes</li><li>Tout le Pro pour chacun</li><li>La tête de réseau partage un code, chacun paie sa part</li><li>La tête de réseau voit qui a rejoint et les résultats de l'équipe</li></ul><a class="btn ghost" href="/app/#equipe" data-prix="equipe.cta"></a></div>
   </div>
-  <div class="pfoot rv"><span>Paiement sécurisé par Stripe.</span><span>Parrainage : 1 mois offert pour vous et pour chaque collègue invitée qui s'abonne. Cumulable avec l'offre Équipe.</span><span><a href="/equipe/">En savoir plus sur l'offre Équipe</a></span></div>
+  <div class="pfoot rv"><span>Prix TTC. Paiement sécurisé par Stripe.</span><span>Parrainage : <span data-prix="referral.label"></span>. Cumulable avec l'offre Équipe.</span><span><a href="/equipe/">En savoir plus sur l'offre Équipe</a></span></div>
 </div></section>
 
 <!-- ---------- Parrainage : une seule idée, en grand ---------- -->
@@ -221,7 +220,8 @@
   <span>© <span id="year"></span> Recharge</span>
 </div></footer>
 
-<script src="/assets/site.js?v=20" defer></script>
-<script src="/assets/home.js?v=3" defer></script>
+<script src="/assets/site.js?v=21" defer></script>
+<script src="/assets/prix.js?v=1"></script>
+<script src="/assets/home.js?v=4" defer></script>
 </body>
 </html>

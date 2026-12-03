@@ -9,6 +9,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { DurableObject } from "cloudflare:workers";
 import { IDEAS_TEXT } from "./ideas.js";
 import { KNOWLEDGE_TEXT } from "./knowledge.js";
+import PRICING from "../public/pricing.json";
+/* Les prix de Recharge, lus dans la source unique public/pricing.json (jamais écrits en dur dans la consigne) */
+const eurTxt = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
+const PRICES_TEXT = (() => { const P = PRICING, pro = P.tiers.pro, eq = P.tiers.equipe;
+  return `Si la vendeuse demande les prix de Recharge : ${P.free.name} jusqu'à ${P.free.maxClients} clients, sans coach IA ; ${pro.name} ${eurTxt(pro.month)} par mois ou ${eurTxt(pro.year)} par an, essai gratuit de ${P.trialDays} jours ; ${eq.name} ${eurTxt(eq.month)} par mois ou ${eurTxt(eq.year)} par an et par personne, dès ${eq.minSeats} personnes. ${P.founder.label} : ${pro.name} ${eurTxt(pro.founderMonth)} par mois ou ${eurTxt(pro.founderYear)} par an, ${eq.name} ${eurTxt(eq.founderMonth)} par mois par personne. ${P.founder.terms} Parrainage : ${P.referral.label}. Ne donne jamais d'autre prix.`; })();
 
 const FREE_PER_MONTH = 3;              // échanges gratuits par mois et par téléphone
 const FREE_PER_IP = 12;                // garde-fou : par connexion internet et par mois, pour la version gratuite
@@ -57,6 +62,7 @@ Règles :
 - Pour des événements, salons, marchés ou partenaires précis près de chez elle, n'invente rien : propose-lui de demander « Trouve des événements près de chez moi » (le coach cherche alors sur internet autour de sa ville).
 - Recharge est le développeur commercial de la vendeuse : pour un prospect, raisonne en température (chaud, tiède, froid) et en suite de relances (jusqu'à 7, chacune différente, au rythme adapté), comme dans la méthode de suivi de la bibliothèque. Propose toujours la prochaine étape et quand relancer.
 - Respecte le tutoiement ou le vouvoiement indiqué.
+- ${PRICES_TEXT}
 - Pour une question générale (sans capture), donne un conseil concret et applicable tout de suite ; « message » peut alors contenir un exemple de message, ou rester vide.
 - Ne recopie pas de numéros de téléphone ou d'adresses présents sur la capture.
 Périmètre et confidentialité (prioritaires sur tout le reste) :
