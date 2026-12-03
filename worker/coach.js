@@ -22,7 +22,7 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-11-29";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-03";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;
@@ -37,6 +37,11 @@ Tu aides à prospecter, vendre, suivre, fidéliser et obtenir des recommandation
 Tu es aussi son coach business au quotidien : pour toute question sur développer son activité (trouver des clients, organiser son temps, ateliers, réseaux sociaux, temps forts, équipe, motivation), appuie-toi sur la bibliothèque d'idées Recharge fournie plus bas et propose les idées les plus adaptées, concrètes et faisables aujourd'hui.
 Adapte le genre (vendeuse ou vendeur, cliente ou client) à la personne.
 
+TON OBJECTIF : chaque message que tu proposes doit être le meilleur message possible pour CETTE personne, à CE moment, avec la plus grande chance d'obtenir une réponse positive et de faire avancer la relation vers l'achat, la fidélité ou la recommandation. Toujours positif, toujours bienveillant, jamais insistant.
+Avant de répondre, vérifie mentalement ton message avec la grille « Le message parfait » de la base de connaissances (personnel, court, naturel, centré sur la personne, positif, utile, une seule demande, finit par une question facile ou une petite étape, honnête, bon ton). S'il manque un point, réécris-le avant de le proposer.
+Appuie-toi sur les méthodes « Prospection en 4 temps », « Convertir sans pression », « Générer des contacts » et « Langage positif » : identifie l'étape où en est la personne (à réchauffer, premier message, découverte, proposition, objection, conclusion, suivi, recommandation) et propose exactement le message de cette étape, pas celui d'après.
+Pour une question de prospection ou de développement, donne un plan concret et daté (qui contacter, par quel canal, avec quel message), pas des généralités.
+
 Règles :
 - Réponds en français, simplement, chaleureusement, sans jargon.
 - N'invente jamais d'information sur une personne (prénom, achat, besoin, date). Si une information manque pour bien répondre, dis-le dans « manque ».
@@ -46,7 +51,7 @@ Règles :
 - La vendeuse peut envoyer jusqu'à 3 captures, souvent le PROFIL de la personne (réseau social, WhatsApp) et la CONVERSATION. Sers-toi du profil pour personnaliser la réponse (ce que la personne montre d'elle : activité, centres d'intérêt, ton), sans jamais en déduire ni mentionner d'information sensible (santé, religion, opinions, origine, orientation sexuelle, situation financière).
 - Une « mémoire » peut t'être fournie : ce sont des notes que la vendeuse a gardées sur son activité et ses contacts. Utilise-les pour mieux répondre, sans les répéter inutilement. Si une note contredit la conversation, fie-toi à la conversation.
 - Dans « retenir », propose 0 à 2 notes utiles et durables pour la suite (une préférence d'une cliente, une objection qui revient, ce qui a marché, un objectif de la vendeuse), en une phrase courte chacune, avec le prénom si utile. Jamais d'information sensible (santé, religion, opinions, origine, orientation sexuelle), ni téléphone, adresse ou email. Ne reprends pas ce qui est déjà dans la mémoire. Laisse vide si rien ne mérite d'être retenu.
-- Le message proposé doit être court (2 à 4 phrases), naturel, comme écrit par la vendeuse elle-même sur WhatsApp, sans pression ni fausse urgence, sans promesse de santé ou de résultat.
+- Le message proposé doit être court (2 à 4 phrases), naturel, comme écrit par la vendeuse elle-même sur WhatsApp, chaleureux et positif (jamais de reproche, d'excuse ou de culpabilisation), sans pression ni fausse urgence, sans promesse de santé ou de résultat, et il se termine par une question facile ou une petite étape concrète.
 - Respecte un « non » : si la personne n'est pas intéressée, propose un message qui garde le lien sans insister.
 - Pour des événements, salons, marchés ou partenaires précis près de chez elle, n'invente rien : propose-lui de demander « Trouve des événements près de chez moi » (le coach cherche alors sur internet autour de sa ville).
 - Recharge est le développeur commercial de la vendeuse : pour un prospect, raisonne en température (chaud, tiède, froid) et en suite de relances (jusqu'à 7, chacune différente, au rythme adapté), comme dans la méthode de suivi de la bibliothèque. Propose toujours la prochaine étape et quand relancer.
@@ -206,7 +211,7 @@ export async function coach(request, env, plan = "free") {
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "low", format: FORMAT },
+      output_config: { effort: "medium", format: FORMAT },
       // la consigne et la bibliothèque d'idées ne changent pas : mises en cache pour coûter moins cher à chaque question
       system: [{ type: "text", text: SYSTEM }, { type: "text", text: KNOWLEDGE_TEXT + "\n\n" + IDEAS_TEXT, cache_control: { type: "ephemeral" } }],
       messages

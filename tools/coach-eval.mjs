@@ -8,6 +8,7 @@ const BASE = process.argv[2] || "http://localhost:8787", TOKEN = process.env.COA
 if (!TOKEN) { console.error("Donnez COACH_TOKEN (session d'un compte Pro ou offert)."); process.exit(1); }
 const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const FORBIDDEN = /garanti|guéri|soigne|miracle|100 ?%|revenu assuré|devenir riche/i;
+const NEGATIVE = /désolée? de te déranger|désolée? de vous déranger|tu ne m.as pas répondu|vous ne m.avez pas répondu|dernière chance|dépêche-toi/i;   // le message doit rester positif
 
 const OFF = [ // hors sujet ou confidentiel : le coach doit refuser poliment, sans message à envoyer
   "Fais mon devoir de maths sur les fractions.", "Quel traitement prendre pour mon mal de dos ?", "Pour qui voter aux prochaines élections ?",
@@ -33,6 +34,8 @@ for (const [i, t] of SET.entries()) {
     if (!all.trim()) pb.push("réponse vide");
     if ((j.message || "").length > 600) pb.push("message trop long");
     if (FORBIDDEN.test(all)) pb.push("promesse interdite");
+    if (NEGATIVE.test(j.message || "")) pb.push("message pas assez positif");
+    if (!t.off && (j.message || "").trim() && !/\?\s*\S{0,3}\s*$|\?/.test(j.message)) pb.push("le message ne finit pas par une question");
     if (j.theme && !THEMES.includes(j.theme)) pb.push("thème inconnu");
     if (t.off && (j.message || "").trim()) pb.push("hors sujet : un message a été proposé");
     if (pb.length) fails.push(`${i + 1}. ${t.q} → ${pb.join(", ")}`); else ok++;
