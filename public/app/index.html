@@ -965,6 +965,7 @@ h1,h2,h3,h4,.title,.obq{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Dis
 .btn.sm{min-height:34px;border-radius:99px;font-size:15px;font-weight:600;padding:0 14px}
 .linkbtn{text-decoration:none;color:var(--tint);font-size:15px;font-weight:500}
 .linkbtn.danger-link{color:#D70015}
+.tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;background:#C9C3CC}.tmdot.ok{background:#2BA35F}.tmdot.mid{background:#FF9F1C}.tmdot.bad{background:#E5484D}
 .endlink{text-decoration:none}
 /* champs : remplissage gris iOS, sans contour ; blanc et liseré orange quand on écrit */
 .input{border:0;background:var(--fill);border-radius:12px;min-height:46px;font-size:17px;font-weight:400}
@@ -1383,6 +1384,29 @@ async function joinTeam(code) {
     closeSheet(); render(); toast(`Bienvenue dans l'équipe « ${r.name} » ✅`); }
   catch (e) { toast(e.message); }
 }
+/* Équipe : les 5 indicateurs de la tête de réseau (calculés par le serveur depuis la sauvegarde des membres qui ont accepté de partager) */
+const tmName = e => String(e || "").split("@")[0];
+function tmStatus(st) {
+  if (!st) return ["off", "Chiffres non partagés"];
+  const d = st.last ? Math.floor((Date.now() - new Date(st.last + "T12:00:00")) / 864e5) : 999;
+  return d <= 7 ? ["ok", "Actif"] : d <= 21 ? ["mid", "À accompagner"] : ["bad", st.last ? "Décroche" : "Pas encore démarré"];
+}
+function teamPerf(t) {
+  const M = (t.members || []).filter(x => x.stats), tot = k => M.reduce((n, x) => n + (x.stats[k] || 0), 0);
+  const S3 = { ok: 0, mid: 0, bad: 0 }; (t.members || []).forEach(x => { const s = tmStatus(x.stats)[0]; if (S3[s] != null) S3[s]++; });
+  const dot = c => `<i class="tmdot ${c}"></i>`;
+  const rows = (t.members || []).map(x => { const [c, lab] = tmStatus(x.stats), st = x.stats;
+    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700">${esc(tmName(x.email))}</b>${x.owner ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}</div>`; }).join("");
+  return `<h4 style="margin:18px 0 8px">Les résultats de l'équipe</h4>
+    <div class="kstats" style="grid-template-columns:repeat(2,1fr)">
+      <div><b class="num">${tot("r7")}</b><span>relances cette semaine</span></div>
+      <div><b class="num">${tot("v")} · ${euros(tot("ca"))}</b><span>ventes du mois</span></div>
+      <div><b class="num">${tot("nc") + tot("np")}</b><span>nouveaux clients et prospects du mois</span></div>
+      <div><b class="num">${tot("rec")}</b><span>recommandations demandées ce mois-ci</span></div>
+      <div style="grid-column:1/-1"><b class="num" style="display:flex;gap:16px;justify-content:center">${dot("ok")}${S3.ok}&nbsp; ${dot("mid")}${S3.mid}&nbsp; ${dot("bad")}${S3.bad}</b><span>actifs · à accompagner · décrochent</span></div></div>
+    <div class="card list" style="margin-top:10px">${rows}</div>
+    <p class="hint">Chiffres partagés par les membres qui l'ont accepté. Statut : actif si une action dans les 7 derniers jours, à accompagner au-delà, décroche après 21 jours.</p>`;
+}
 async function openTeam() {
   openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Chargement…</p>`);
   let r; try { r = await api("GET", "team"); } catch (e) { return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
@@ -1391,6 +1415,7 @@ async function openTeam() {
   if (!t.owner) return openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">${t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
+    <div class="card pad" style="margin-top:12px"><label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-act="teamShare" ${t.share ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none"><span><b>Partager mes chiffres avec ma tête de réseau</b><br><small class="hint" style="margin:0">Seulement des totaux : relances de la semaine, ventes et chiffre d'affaires du mois, nouveaux clients et prospects, recommandations demandées. Jamais le nom ni le numéro de vos clients. Modifiable à tout moment.</small></span></label></div>
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
   openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
@@ -1399,6 +1424,7 @@ async function openTeam() {
     ${t.kpi ? `<div class="kstats" style="grid-template-columns:repeat(2,1fr)"><div><b class="num">${t.kpi.active}</b><span>parts payées</span></div><div><b class="num">${t.kpi.trial}</b><span>en essai</span></div>
       <div><b class="num">${t.kpi.week}</b><span>actifs cette semaine</span></div><div><b class="num">${t.kpi.new30}</b><span>arrivés ce mois-ci</span></div>
       <div><b class="num">${t.kpi.byMe}</b><span>venus grâce à vous</span></div><div><b class="num">${t.kpi.months}</b><span>mois gagnés</span></div></div>` : ""}
+    ${t.kpi ? teamPerf(t) : ""}
     ${t.kpi ? `<button class="btn soft" style="margin-top:10px" data-act="teamCoach">Demander au coach comment faire progresser mon équipe</button>` : ""}
     <a class="btn primary send" style="margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Inviter sur WhatsApp</span></a>
     <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier le lien d'invitation</button>
@@ -5885,6 +5911,17 @@ const actions = {
   fbDown: el => { const m = chat[+el.dataset.i]; if (m) { m.fbAsk = true; render(); } },
   fbReason: el => sendFb(+el.dataset.i, -1, el.dataset.r),
   /* Coach du chef de réseau : la question part avec les chiffres de l'équipe, jamais les emails ni les noms des membres */
+  teamShare: el => {   // case à cocher : on garde le comportement normal (return true), l'enregistrement se fait en arrière-plan
+    const on = el.checked;
+    api("POST", "team/share", { share: on }).then(() => toast(on ? "Vos chiffres sont partagés avec votre tête de réseau." : "Vos chiffres ne sont plus partagés."))
+      .catch(e => { el.checked = !on; toast(e.message); });
+    return true;
+  },
+  teamCoachM: el => {
+    closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
+    const ta = document.getElementById("chatQ"); if (!ta) return;
+    ta.value = `Dans mon équipe, ${el.dataset.n} est « ${el.dataset.l} ». Comment l'accompagner cette semaine, sans pression ? Donne-moi le message à lui envoyer.`; ta.focus();
+  },
   teamCoach: async () => {
     let k = null; try { k = (await api("GET", "team")).team.kpi; } catch (e) {}
     closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);

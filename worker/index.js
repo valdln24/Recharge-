@@ -116,6 +116,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/offers" && m === "GET") return offers(env);
   if (p === "/api/team" && m === "GET") return teamInfo(request, env, url);
   if (p === "/api/team/join" && m === "POST") return teamJoin(request, env);
+  if (p === "/api/team/share" && m === "POST") return teamShare(request, env);
   if (p === "/api/team/leave" && m === "POST") return teamLeave(request, env);
   if (p === "/api/team/remove" && m === "POST") return teamRemove(request, env);
   if (p === "/api/billing/confirm" && m === "POST") return billingConfirm(request, env);
@@ -163,7 +164,7 @@ async function auth(request, env) {
   const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
   if (!token || token.length > 200) throw new HttpError(401, "Connexion nécessaire.");
   const row = await env.DB.prepare(
-    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
+    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until, u.team_share FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(token)).first();
   if (!row || row.expires_at < now()) throw new HttpError(401, "Votre connexion a expiré. Reconnectez-vous.");
   // Prolonge la session et note la dernière activité (au plus une fois par heure)
@@ -557,7 +558,7 @@ async function teamInfo(request, env, url) {
   const t = await env.DB.prepare("SELECT id, name, owner_id, code FROM teams WHERE id = ?").bind(u.team_id).first();
   if (!t) return json({ team: null });
   const owner = t.owner_id === u.id, min = TIERS.equipe.minSeats;
-  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
+  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
     trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at }));
@@ -567,10 +568,39 @@ async function teamInfo(request, env, url) {
     const m30 = T - 30 * 864e5, rew = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE referred_by = ? AND ref_rewarded_at IS NOT NULL").bind(u.id).first();
     kpi = { members: list.length, active: list.filter(x => x.active).length, trial: list.filter(x => x.trial).length, week: list.filter(x => x.week).length,
       new30: list.filter(x => x.joined && x.joined > m30).length, byMe: list.filter(x => x.byMe).length, months: (rew && rew.n) || 0 };
+    // Chiffres commerciaux : calculés à la volée depuis la sauvegarde de chaque membre qui a donné son accord (rien de plus n'est stocké)
+    const rows = members.results || [];
+    for (let i = 0; i < rows.length; i++) {
+      const x = rows[i]; if (!(x.team_share || x.id === u.id)) continue;
+      const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
+      let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
+      list[i].stats = memberStats(data, T);
+    }
   }
   const paying = list.filter(x => x.active).length;
-  return json({ team: { name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe",
+  return json({ team: { share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe",
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, kpi } });
+}
+/* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
+   recommandations demandées, dernière activité (pour le statut actif / à accompagner / décroche). Aucun nom de client n'en sort. */
+const OUT_TYPES = ["gen", "care", "relance", "pcontact", "suivi", "bouche", "news", "promo", "hint", "wake", "gift", "occasion"];
+function memberStats(raw, T) {
+  let d; try { d = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { d = null; }
+  const day = ms => new Date(ms).toISOString().slice(0, 10), w7 = day(T - 7 * 864e5), m0 = day(T).slice(0, 8) + "01";
+  if (!d) return { r7: 0, v: 0, ca: 0, nc: 0, np: 0, rec: 0, last: null };
+  const real = a => (Array.isArray(a) ? a : []).filter(x => x && !x.example);
+  const ev = real(d.events).filter(e => !e.skip), sales = real(d.sales), month = sales.filter(x => (x.date || "") >= m0);
+  const dates = ev.filter(e => OUT_TYPES.includes(e.type)).map(e => e.date).concat(sales.map(x => x.date), real(d.clients).map(c => c.createdAt), real(d.prospects).map(c => c.createdAt)).filter(Boolean).sort();
+  return { r7: ev.filter(e => OUT_TYPES.includes(e.type) && (e.date || "") >= w7).length, v: month.length,
+    ca: Math.round(month.reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0)),
+    nc: real(d.clients).filter(c => (c.createdAt || "") >= m0).length, np: real(d.prospects).filter(c => (c.createdAt || "") >= m0).length,
+    rec: ev.filter(e => e.type === "bouche" && (e.date || "") >= m0).length, last: dates.length ? dates[dates.length - 1] : null };
+}
+/* Le membre choisit de partager (ou non) ses chiffres avec sa tête de réseau */
+async function teamShare(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  await env.DB.prepare("UPDATE users SET team_share = ? WHERE id = ?").bind(body.share === true ? 1 : 0, u.id).run();
+  return json({ ok: true, share: body.share === true });
 }
 /* Rejoindre avec un code : il faut payer sa part. Seul un compte qui a déjà une part Équipe active (sans équipe) est rattaché directement. */
 async function teamJoin(request, env) {
