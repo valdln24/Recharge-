@@ -1,41 +1,62 @@
 {
   "_lisezmoi": "SOURCE UNIQUE des offres et des prix de Recharge (montants TTC, en centimes). Le serveur (worker/billing.js), l'appli, les pages du site (assets/prix.js) et le coach lisent ce fichier. Ne jamais écrire un prix ailleurs.",
-  "version": "2026-12-03",
+  "version": "2026-12-04",
   "currency": "EUR",
   "trialDays": 7,
   "free": {
     "name": "Gratuit",
     "maxClients": 10,
     "cta": "Gratuit jusqu'à 10 clients",
-    "perks": ["Jusqu'à 10 clients", "Relances au bon moment", "Messages prêts à envoyer", "Sans coach IA"]
+    "perks": [
+      "Jusqu'à 10 clients",
+      "Relances au bon moment",
+      "Messages prêts à envoyer",
+      "Sans coach IA"
+    ]
   },
   "tiers": {
     "pro": {
       "name": "Pro",
-      "month": 1290,
-      "year": 11900,
-      "founderMonth": 490,
-      "founderYear": 4900,
+      "month": 1490,
+      "year": 14900,
+      "founderMonth": 890,
+      "founderYear": 8900,
       "pitch": "Pour développer son activité.",
       "cta": "Essayer le Pro 7 jours",
-      "perks": ["Clients illimités", "Imports photo illimités : carnet, Excel, back-office", "Coach IA", "Prospects, promos et recommandations", "Carte fidélité"]
+      "perks": [
+        "Clients illimités",
+        "Imports photo illimités : carnet, Excel, back-office",
+        "Coach IA",
+        "Prospects, promos et recommandations",
+        "Carte fidélité"
+      ]
     },
     "equipe": {
       "name": "Équipe",
-      "month": 890,
-      "year": 8900,
-      "founderMonth": 390,
-      "founderYear": 3900,
+      "month": 1190,
+      "year": 11900,
+      "founderMonth": 790,
+      "founderYear": 7900,
       "perPerson": true,
       "minSeats": 5,
       "pitch": "Dès 5 personnes, chacun paie sa part.",
       "cta": "Créer mon équipe",
-      "perks": ["Prix par personne, dès 5 personnes", "Tout le Pro pour chacun", "La tête de réseau partage un code, chacun paie sa part", "La tête de réseau voit qui a rejoint et les résultats de l'équipe"]
+      "perks": [
+        "Prix par personne, dès 5 personnes",
+        "Tout le Pro pour chacun",
+        "La tête de réseau partage un code, chacun paie sa part",
+        "La tête de réseau voit qui a rejoint et les résultats de l'équipe"
+      ]
     }
   },
   "legacyTiers": {
     "_note": "Offres plus vendues, gardées pour les abonnés déjà en cours (aucun changement pour eux).",
-    "starter": { "name": "Starter", "maxClients": 50, "photoImportsPerMonth": 3, "coachPerMonth": 3 }
+    "starter": {
+      "name": "Starter",
+      "maxClients": 50,
+      "photoImportsPerMonth": 3,
+      "coachPerMonth": 3
+    }
   },
   "founder": {
     "slots": 100,
@@ -46,6 +67,12 @@
     "label": "Prix fondateur pour les 100 premiers, jusqu'au 31 janvier",
     "terms": "Prix garanti 12 mois à partir de la souscription, puis passage au prix en vigueur, avec un email d'information au moins 30 jours avant. En échange, vous acceptez d'être recontacté pour donner votre avis après 30 jours."
   },
-  "referral": { "monthsEach": 1, "label": "1 mois offert au parrain et au filleul quand le filleul s'abonne" },
-  "example": { "_note": "Un seul jeu de chiffres d'exemple pour tout le site (toujours présenté comme un exemple).", "monthGain": 16800 }
+  "referral": {
+    "monthsEach": 1,
+    "label": "1 mois offert au parrain et au filleul quand le filleul s'abonne"
+  },
+  "example": {
+    "_note": "Un seul jeu de chiffres d'exemple pour tout le site (toujours présenté comme un exemple).",
+    "monthGain": 16800
+  }
 }
