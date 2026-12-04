@@ -58,10 +58,11 @@ export async function stripe(env, method, path, params) {
 export async function checkout(env, origin, offer, user, ref = {}) {
   const t = TIERS[offer.tier], period = offer.period === "year" ? "year" : "month";
   if (!t) throw new BillingError(400, "Offre inconnue.");
-  const amount = t[period];   // toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
+  const sp = offer.special && offer.special[period];   // prix spécial d'équipe (back-office)
+  const amount = sp || t[period];   // sinon toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
   const coupon = offer.founder ? await founderCoupon(env, offer.tier, period) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
-  const label = `Recharge ${t.name}${team}${offer.founder ? " · prix fondateur" : ""}`;
+  const label = `Recharge ${t.name}${team}${sp ? " · prix spécial équipe" : offer.founder ? " · prix fondateur" : ""}`;
   const items = { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: amount, recurring: { interval: period }, product_data: { name: label } } } };
   // team_code : l'équipe à rejoindre (filleul) ; team_name seul : l'équipe à créer (tête de réseau)
   const meta = { tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "" };

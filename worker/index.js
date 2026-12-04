@@ -494,18 +494,20 @@ async function billingCheckout(request, env, url) {
     try { const r = await env.DB.prepare("SELECT referred_by, ref_pending FROM users WHERE id = ?").bind(u.id).first(); invited = !!(r && r.referred_by); refMonths = Math.min(23, (r && r.ref_pending) || 0); } catch { /* colonnes absentes : pas de parrainage */ }
   }
   const tier = TIERS[body.tier] ? body.tier : "pro";
+  let special = null;   // prix spécial de l'équipe rejointe (back-office), à la place du prix fondateur
   let teamName = String(body.teamName || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
   const teamCode = String(body.teamCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   if (tier === "equipe" && teamCode) {
     // Un filleul paie sa part pour rejoindre une équipe existante
-    const t = await env.DB.prepare("SELECT id, name, owner_id FROM teams WHERE code = ?").bind(teamCode).first();
+    const t = await env.DB.prepare("SELECT id, name, owner_id, price_month, price_year FROM teams WHERE code = ?").bind(teamCode).first();
     if (!t) throw new HttpError(404, "Ce code d'équipe n'existe pas. Vérifiez-le avec votre tête de réseau.");
+    if (t.price_month || t.price_year) special = { month: t.price_month || null, year: t.price_year || null };
     if (u && u.team_id && u.team_id !== t.id) throw new HttpError(409, "Vous faites déjà partie d'une autre équipe.");
     if (u && t.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe : partagez ce code avec vos filleuls.");
     teamName = t.name;
   } else if (tier === "equipe" && teamName.length < 2) throw new HttpError(400, "Donnez un nom à votre équipe.");
   if (u && u.team_id && tier !== "equipe") throw new HttpError(400, "Vous faites partie d'une équipe : choisissez l'offre Équipe pour payer votre part.");
-  const founder = (await founderLeft(env)) > 0 && founderDateOk();   // 100 premiers abonnés payants ET jusqu'au 31 janvier inclus
+  const founder = !special && (await founderLeft(env)) > 0 && founderDateOk();   // 100 premiers abonnés payants ET jusqu'au 31 janvier inclus
   // Version des CGV/CGU acceptée (case cochée dans l'appli juste avant le paiement), gardée comme preuve dans Stripe
   const cgv = String(body.cgv || "").replace(/[^0-9a-z.-]/gi, "").slice(0, 20);
   /* Invitée qui s'abonne sans compte (parcours « Créer un compte ») : son code d'invitation voyage avec le paiement,
@@ -515,7 +517,7 @@ async function billingCheckout(request, env, url) {
     try { const r = await env.DB.prepare("SELECT id FROM users WHERE ref_code = ?").bind(cleanRef(body.ref)).first(); if (r) { refCode = cleanRef(body.ref); invited = true; } } catch { /* pas de parrainage */ }
   }
   if (!u && tier === "equipe" && teamCode) invited = true;   // nouveau membre d'une équipe : 1 mois offert aussi (sa marraine est rattachée à la création du compte)
-  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder, cgv, refCode };
+  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder, cgv, refCode, special };
   return json({ url: await checkout(env, sameOrigin(env, url), offer, u, { invited, refMonths }) });
 }
 /* Prix fondateur : les 100 premiers comptes abonnés (pricing.json), jusqu’au 31/01/2027 (un abonnement arrêté libère la place) */

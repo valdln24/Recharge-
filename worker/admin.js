@@ -97,11 +97,22 @@ export async function adminRoute(p, m, request, env, url, h) {
   }
   if (p === "/api/admin/teams" && m === "GET") {
     const rows = (await env.DB.prepare(
-      "SELECT t.id, t.name, t.code, t.created_at, o.email AS owner, o.plan AS owner_plan, " +
+      "SELECT t.id, t.name, t.code, t.created_at, t.price_month, t.price_year, o.email AS owner, o.plan AS owner_plan, " +
       "(SELECT COUNT(*) FROM users x WHERE x.team_id = t.id) AS members, (SELECT COUNT(*) FROM users x WHERE x.team_id = t.id AND x.plan IN ('equipe','offert')) AS active " +
       "FROM teams t LEFT JOIN users o ON o.id = t.owner_id ORDER BY t.created_at DESC LIMIT 300").all()).results || [];
     const origin = env.APP_ORIGIN || url.origin;
     return json({ teams: rows.map(r => ({ ...r, link: `${origin}/app/?rejoindre=${r.code}` })) });
+  }
+  /* Prix spécial d'une équipe (ex. 4,90 €/mois par personne) : s'applique aux nouveaux membres qui paient leur part avec le code */
+  if (p === "/api/admin/team-price" && m === "POST") {
+    needConfirm();
+    const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    const c = v => { const x = Math.round(parseFloat(String(v == null ? "" : v).replace(",", ".")) * 100); return x >= 100 && x <= 100000 ? x : null; };
+    const pm = c(body.month), py = c(body.year);
+    const r = await env.DB.prepare("UPDATE teams SET price_month = ?, price_year = ? WHERE code = ?").bind(pm, py, code).run();
+    if (!r.meta || !r.meta.changes) throw new HttpError(404, "Équipe introuvable.");
+    await log("prix équipe", code, pm || py ? `${pm ? pm / 100 + " €/mois" : "–"} · ${py ? py / 100 + " €/an" : "–"}` : "prix normal");
+    return json({ ok: true, month: pm, year: py });
   }
   if (p === "/api/admin/team" && m === "POST") {
     needConfirm();

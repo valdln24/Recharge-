@@ -181,11 +181,18 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
       var t = j.teams || [];
       $("tt").innerHTML = t.length ? t.map(function (x) {
         return "<tr><td><b>" + esc(x.name) + "</b></td><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.owner || "–") + "</td><td>" + n(x.active) + " / " + n(x.members) + "</td><td>" + d(x.created_at) +
-          "</td><td><button class='lk' data-l='" + esc(x.link) + "'>Copier le lien</button></td></tr>";
+          "</td><td><button class='lk' data-l='" + esc(x.link) + "'>Copier le lien</button> <button class='lk' data-p='" + esc(x.code) + "'>" + (x.price_month || x.price_year ? "Prix spécial : " + (x.price_month ? (x.price_month / 100).toFixed(2).replace(".", ",") + " €/mois" : "") + (x.price_year ? " · " + (x.price_year / 100).toFixed(2).replace(".", ",") + " €/an" : "") : "Prix spécial") + "</button></td></tr>";
       }).join("") : "<tr><td colspan='6' class='muted'>Aucune équipe pour l'instant.</td></tr>";
     }).catch(function (x) { $("tMsg").className = "err"; $("tMsg").textContent = x.message; });
   }
   $("tt").addEventListener("click", function (e) {
+    var pb = e.target.closest("[data-p]");
+    if (pb) {
+      var mo = prompt("Prix spécial par personne, par mois, en euros TTC (vide = prix normal) :", ""); if (mo === null) return;
+      var an = prompt("Prix spécial par personne, par an, en euros TTC (vide = pas d'offre à l'année spéciale) :", ""); if (an === null) return;
+      api("POST", "admin/team-price", { code: pb.dataset.p, month: mo, year: an, confirm: true }).then(teams).catch(function (x) { alert(x.message); });
+      return;
+    }
     var b = e.target.closest("[data-l]"); if (!b) return;
     (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.l) : Promise.reject()).then(function () { b.textContent = "Copié ✓"; }).catch(function () { prompt("Lien de l'équipe :", b.dataset.l); });
   });
