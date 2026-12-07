@@ -1,2 +1,4 @@
 /collaborateurs/* /equipe/ 301
 /collaborateurs /equipe/ 301
+/demo /app/?demo=visite 302
+/demo/ /app/?demo=visite 302
