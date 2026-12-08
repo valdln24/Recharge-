@@ -625,17 +625,19 @@ async function teamInfo(request, env, url) {
   }
   const paying = list.filter(x => x.active).length;
   /* Podium de la semaine : plans du jour terminés puis actions de prospection (jamais le chiffre d'affaires) */
-  const ranked = list.filter(x => x.stats).map(x => ({ name: x.group && !x.owner ? x.group : x.email.split("@")[0], plans: x.stats.full7, dev: x.stats.dev7, me: x.me }))
+  const scope = owner ? list : (sub || list.filter(x => x.me));   // anti-crossline : on ne se compare qu'à sa propre lignée
+  const ranked = scope.filter(x => x.stats).map(x => ({ name: x.group && !x.owner ? x.group : x.email.split("@")[0], plans: x.stats.full7, dev: x.stats.dev7, me: x.me }))
     .sort((a, b) => b.plans - a.plans || b.dev - a.dev);
   const myRank = ranked.findIndex(x => x.me) + 1;
   const podium = ranked.slice(0, 5).map(x => ({ name: x.name, plans: x.plans, dev: x.dev, me: x.me || undefined }));
   let challenge = null;
   const tc = await env.DB.prepare("SELECT challenge FROM teams WHERE id = ?").bind(t.id).first();
-  if (tc && tc.challenge) { try { const ch = JSON.parse(tc.challenge), vals = rows0.map((x, i) => chalValue(datas[i], ch, T));
-    const n = vals.length || 1, done = vals.filter(v => v >= ch.target).length, me = vals[rows0.findIndex(x => x.id === u.id)] || 0;
+  if (tc && tc.challenge) { try { const ch = JSON.parse(tc.challenge), inScope = new Set(scope), vals = rows0.map((x, i) => inScope.has(list[i]) ? chalValue(datas[i], ch, T) : null).filter(v => v !== null);   // la progression de sa propre lignée seulement
+    const n = vals.length || 1, done = vals.filter(v => v >= ch.target).length, me = chalValue(datas[rows0.findIndex(x => x.id === u.id)], ch, T);
     challenge = { ...ch, n, done, pct: Math.round(100 * vals.reduce((a, v) => a + Math.min(v, ch.target), 0) / (ch.target * n)), mine: me, over: day0(T) > ch.end };
   } catch (e) { challenge = null; } }
-  return json({ team: { podium, myRank, challenge, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  const meRow = rows0.find(x => x.id === u.id) || {}, upRow = byId.get(meRow.referred_by);
+  return json({ team: { podium, myRank, challenge, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,

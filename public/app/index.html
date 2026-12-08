@@ -968,6 +968,42 @@ h1,h2,h3,h4,.title,.obq{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Dis
 .btn.sm{min-height:34px;border-radius:99px;font-size:15px;font-weight:600;padding:0 14px}
 .linkbtn{text-decoration:none;color:var(--tint);font-size:15px;font-weight:500}
 .linkbtn.danger-link{color:#D70015}
+/* Cockpit d'équipe : un niveau à la fois, jamais de crossline */
+.tcsheet .shead{margin-bottom:6px}
+.tc-crumbs{display:flex;gap:6px;overflow-x:auto;margin:2px 0 10px;scrollbar-width:none}.tc-crumbs::-webkit-scrollbar{display:none}
+.tc-crumbs button{flex:none;border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:6px 11px;font:inherit;font-size:.78rem;font-weight:750;color:var(--ink-2);cursor:pointer}
+.tc-crumbs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tc-hero{position:relative;overflow:hidden;background:var(--ink);color:#fff;border-radius:28px;padding:18px 18px 16px}
+.tc-hero::after{content:"";position:absolute;right:-60px;top:-70px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,106,42,.55),rgba(255,106,42,0) 70%);pointer-events:none}
+.tc-hero small{position:relative;display:block;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#c9cdcb}
+.tc-hero h2{position:relative;margin:4px 0 2px;font-size:1.55rem;line-height:1.15;letter-spacing:-.01em}
+.tc-hero p{position:relative;margin:0;color:#c9cdcb;font-size:.85rem;font-weight:650}
+.tc-hs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.tc-hs div{background:rgba(255,255,255,.08);border-radius:16px;padding:10px 10px 9px}.tc-hs b{display:block;font-size:1.12rem;font-weight:800}.tc-hs span{display:block;font-size:.68rem;line-height:1.25;color:#c9cdcb;font-weight:700;margin-top:2px}
+.tc-bar{position:relative;height:6px;border-radius:9px;background:rgba(255,255,255,.14);margin-top:12px;overflow:hidden}.tc-bar span{display:block;height:100%;border-radius:9px;background:var(--grad)}
+.tc-seg{position:sticky;top:-1px;z-index:3;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:18px;background:var(--surface-2);margin:14px 0 4px;box-shadow:0 8px 16px -12px rgba(16,19,18,.2)}
+.tc-seg button{border:0;background:transparent;border-radius:14px;padding:10px 2px;font:inherit;font-size:.8rem;font-weight:750;color:var(--ink-2);cursor:pointer}
+.tc-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 4px 12px rgba(16,19,18,.08)}
+.tc-h{display:flex;justify-content:space-between;align-items:baseline;font-size:.74rem;font-weight:800;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;margin:18px 4px 8px}.tc-h em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:700}
+.tc-c{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--surface);border-radius:20px;padding:12px 14px;margin:0 0 8px;font:inherit;color:inherit;text-align:left;box-shadow:var(--shadow);cursor:pointer}
+.tc-av{position:relative;flex:none;width:44px;height:44px;border-radius:15px;display:grid;place-items:center;font-weight:800;font-size:1.02rem;color:#fff;background:var(--grad)}
+.tc-av.p{border-radius:50%;background:var(--surface-2);color:var(--ink)}
+.tc-av i{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2.5px solid var(--surface);background:#C9C3CC}.tc-av i.ok{background:#2BA35F}.tc-av i.mid{background:#FF9F1C}.tc-av i.bad{background:#E5484D}
+.tc-b{flex:1;min-width:0}.tc-b b{display:block;font-weight:780;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tc-b small{display:block;color:var(--ink-3);font-weight:650;font-size:.78rem;line-height:1.35}
+.tc-b small.k{color:var(--ink-2)}
+.tc-mini{height:5px;border-radius:9px;background:var(--line);margin-top:7px;overflow:hidden}.tc-mini span{display:block;height:100%;border-radius:9px;background:var(--o1)}
+.tc-go{flex:none;color:var(--ink-3);font-size:1.4rem;line-height:1}
+.tc-tag{flex:none;font-size:.72rem;font-weight:800;border-radius:99px;padding:5px 9px;background:var(--surface-2);color:var(--ink-2)}.tc-tag.ok{background:#e4f5ea;color:#1f7a46}
+.tc-k{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tc-k div{background:var(--surface);border-radius:18px;padding:12px 12px 11px;box-shadow:var(--shadow)}.tc-k b{display:block;font-size:1.22rem;font-weight:800}.tc-k span{display:block;font-size:.74rem;line-height:1.3;color:var(--ink-2);font-weight:650;margin-top:2px}
+.tc-k .w{grid-column:1/-1;background:var(--o-soft)}.tc-k .w b{color:var(--o-text);font-size:1.5rem}
+.tc-chal{background:var(--o-soft);border-radius:22px;padding:14px 16px;margin-top:12px}.tc-chal b{font-size:.95rem}.tc-chal p{margin:3px 0 10px;font-size:.85rem;color:var(--ink-2)}
+.tc-chal .tc-bar{background:#fff}.tc-chal small{display:block;margin-top:7px;font-size:.78rem;font-weight:700;color:var(--ink-2)}
+.tc-pod{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}.tc-pod:last-child{border-bottom:0}
+.tc-pod em{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;background:var(--surface-2)}
+.tc-pod:nth-child(1) em{background:#ffd76a}.tc-pod:nth-child(2) em{background:#e3e6ea}.tc-pod:nth-child(3) em{background:#f3c9a6}
+.tc-acts{display:flex;gap:6px;flex:none}
+.tc-note{font-size:.78rem;color:var(--ink-3);font-weight:650;line-height:1.45;margin:10px 4px 0}
 .tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;background:#C9C3CC}.tmdot.ok{background:#2BA35F}.tmdot.mid{background:#FF9F1C}.tmdot.bad{background:#E5484D}
 .endlink{text-decoration:none}
 /* champs : remplissage gris iOS, sans contour ; blanc et liseré orange quand on écrit */
@@ -1491,7 +1527,7 @@ function openTmDetail(e) {
     ${(() => { const H = tmHelp(st); return H.length ? `<div class="card pad" style="margin-top:10px"><b>À aider</b>${H.map(h => `<p style="margin:6px 0 0">${esc(h)}</p>`).join("")}<button class="btn orange" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Préparer mon accompagnement avec le coach</button></div>` : ""; })()}
     ${B.length ? `<div class="card pad" style="margin-top:10px"><b>À féliciter</b>${B.map(b => `<p style="margin:6px 0 0">${esc(b)}</p>`).join("")}<a class="btn primary send" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, B[0]))}" target="_blank" rel="noopener">${I.wa}<span class="sl">Le féliciter sur WhatsApp</span></a><button class="btn soft" style="margin-top:8px" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, B[0]))}">Lui envoyer un bravo dans l'appli</button></div>` : ""}
     <button class="btn soft" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Demander au coach comment l'accompagner</button>
-    <button class="btn soft" style="margin-top:8px" data-act="teamOpen">Retour au réseau</button>
+    <button class="btn soft" style="margin-top:8px" data-act="tcBack">Retour</button>
     <p class="hint">Seulement des totaux : aucun nom de client ne sort de son téléphone.</p>`);
 }
 function teamPerf(t, title = "Les résultats de l'équipe", manage = false, rowsOf = null) {
@@ -1636,8 +1672,104 @@ function nodeHTML(t, e) {
 }
 function openNode(e) {
   const t = spiderTeam; if (!t) return;
+  tcView.e = e; tcView.tab = "today"; if (t.owner ? (t.members || []).length > 1 : !!t.sub) { const sh = sheetEl.querySelector(".sheet.tcsheet"); tcRender(); if (sh) sh.scrollTop = 0; return; }
   const T = teamTree(t); if (e === T.root) return openTeam();
   openSheet(`<div class="shead"><h3>${esc(T.name(e))}</h3>${closeBtn}</div>${nodeHTML(t, e)}<button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour à mon équipe</button>`);
+}
+/* ---------- Cockpit d'équipe ----------
+   Un niveau à la fois : en haut, l'équipe qu'on regarde ; dessous, seulement ses équipes directes et ses partenaires directs.
+   On descend d'un appui, le fil d'Ariane remonte. Chacun ne voit que sa propre lignée (jamais de crossline). */
+let tcView = { e: null, tab: "today" };
+const tcAct = x => { const d = (x.stats && x.stats.tod) || {}; return (d.done || 0) + (d.dev || 0) + (d.rel || 0) + (d.nc || 0) + (d.rec || 0) > 0; };
+const tcIni = n => esc((String(n || "?").replace(/^team\s+/i, "").trim()[0] || "?").toUpperCase());
+function tcTodayLine(x) {
+  const d = (x.stats && x.stats.tod) || {}, bits = [];
+  if (d.tot) bits.push(d.done >= d.tot ? "plan terminé" : `plan ${d.done}/${d.tot}`);
+  if (d.dev) bits.push(`${d.dev} prospection${d.dev > 1 ? "s" : ""}`); if (d.hot) bits.push(`${d.hot} chaud${d.hot > 1 ? "s" : ""}`);
+  if (d.rel) bits.push(`${d.rel} relance${d.rel > 1 ? "s" : ""}`); if (d.nc) bits.push(`${d.nc} contact${d.nc > 1 ? "s" : ""}`); if (d.rec) bits.push(`${d.rec} reco.`);
+  return bits.length ? bits.join(" · ") : "pas encore démarré aujourd'hui";
+}
+function tcTeamCard(T, x) {
+  const sub = [x, ...T.under(x.email)], on = sub.filter(tcAct).length, inner = sub.filter(m => m.email !== x.email && T.isTeam(m.email)).length;
+  const rap = sub.reduce((n, m) => n + ((m.stats && m.stats.rap) || 0), 0), help = sub.filter(m => tmHelp(m.stats).length).length;
+  return `<button class="tc-c" data-act="tcGo" data-e="${esc(x.email)}"><span class="tc-av">${tcIni(T.name(x.email))}</span><span class="tc-b"><b>${esc(T.name(x.email))}</b>
+    <small>${esc(tmName(x.email))} · ${sub.length} pers.${inner ? ` · ${inner} équipe${inner > 1 ? "s" : ""} dedans` : ""}</small>
+    <small class="k">${on}/${sub.length} actifs aujourd'hui · ${euros(rap)} rapportés${help ? ` · <b style="display:inline;font-size:inherit">${help} à aider</b>` : ""}</small>
+    <span class="tc-mini" style="display:block"><span style="width:${Math.round(100 * on / sub.length)}%"></span></span></span><span class="tc-go" aria-hidden="true">›</span></button>`;
+}
+function tcPersonCard(x, me) {
+  const [c] = tmStatus(x.stats), d = (x.stats && x.stats.tod) || {}, full = d.tot && d.done >= d.tot;
+  return `<button class="tc-c" data-act="tmDetail" data-e="${esc(x.email)}"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="${c}"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}${x.email === me ? " (vous)" : ""}</b><small class="k">${esc(tcTodayLine(x))}</small></span>${full ? `<span class="tc-tag ok">Plan fait</span>` : `<span class="tc-go" aria-hidden="true">›</span>`}</button>`;
+}
+function tcPodium(list) {
+  const R = list.filter(x => x.stats).map(x => ({ x, p: x.stats.full7 || 0, d: x.stats.dev7 || 0 })).sort((a, b) => b.p - a.p || b.d - a.d).slice(0, 5);
+  if (R.length < 2) return "";
+  return `<div class="tc-h">Podium de la semaine</div><div class="card pad" style="padding:4px 14px">${R.map((r, i) => `<div class="tc-pod"><em>${i + 1}</em><span class="tc-b"><b>${esc(tmName(r.x.email))}</b><small>${r.p} jour${r.p > 1 ? "s" : ""} de plan terminé · ${r.d} prospection${r.d > 1 ? "s" : ""}</small></span></div>`).join("")}</div>`;
+}
+function tcChallenge(t) {
+  const c = t.challenge;
+  if (!c) return t.owner ? `<button class="btn soft" style="margin-top:12px" data-act="chalNew">Lancer un défi d'équipe</button>` : "";
+  return `<div class="tc-chal"><b>Défi d'équipe${c.over ? " · terminé" : ""}</b><p>Chacun : ${esc(chalLabel(c))}, jusqu'au ${fmtLong(c.end)}.</p>
+    <div class="tc-bar"><span style="width:${Math.min(100, c.pct)}%"></span></div><small>${c.pct} % de l'objectif commun · ${c.done}/${c.n} l'ont réussi · vous ${Math.min(c.mine, c.target)}/${c.target}</small>
+    ${t.owner ? `<div style="display:flex;gap:14px;margin-top:6px"><button class="linkbtn" style="margin:0" data-act="chalNew">${c.over ? "Nouveau défi" : "Changer"}</button><button class="linkbtn danger-link" style="margin:0" data-act="chalStop">Arrêter</button></div>` : ""}</div>`;
+}
+function tcRender() {
+  const t = spiderTeam; if (!t) return;
+  const T = teamTree(t), e = tcView.e && T.by.has(tcView.e) ? tcView.e : T.root, tab = tcView.tab, isRoot = e === T.root;
+  const node = T.by.get(e) || {}, all = [node, ...T.under(e)], kids = T.kids.get(e) || [];
+  const teams = kids.filter(x => T.isTeam(x.email)), solo = kids.filter(x => !T.isTeam(x.email));
+  const on = all.filter(tcAct).length, sum = f => all.reduce((n, m) => n + ((m.stats && m.stats[f]) || 0), 0);
+  const nT = all.filter(x => x.email !== e && T.isTeam(x.email)).length, me = (T.L.find(x => x.me) || {}).email;
+  const crumbs = T.path(e);
+  const head = `<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div>
+    ${crumbs.length > 1 ? `<div class="tc-crumbs">${crumbs.map((c, i) => `<button class="${i === crumbs.length - 1 ? "on" : ""}" data-act="tcGo" data-e="${esc(c)}">${esc(T.name(c))}</button>`).join("")}</div>` : ""}
+    <div class="tc-hero"><small>${isRoot && t.owner ? "Mon réseau" : isRoot ? "Mon équipe" : "Équipe"}</small><h2>${esc(T.name(e))}</h2>
+      <p>${isRoot ? (t.owner ? "Vous êtes la tête de réseau" : `Vous êtes responsable · dans « ${esc(t.name)} »`) : `Responsable : ${esc(tmName(e))}`} · ${all.length} pers.${nT ? ` · ${nT} équipe${nT > 1 ? "s" : ""}` : ""}</p>
+      <div class="tc-hs"><div><b>${on}/${all.length}</b><span>actifs aujourd'hui</span></div><div><b>${sum("full7")}</b><span>plans terminés (7 j)</span></div><div><b>${euros(sum("rap"))}</b><span>rapportés ce mois</span></div></div>
+      <div class="tc-bar"><span style="width:${Math.round(100 * on / Math.max(1, all.length))}%"></span></div></div>
+    ${isRoot ? tcChallenge(t) : ""}
+    <div class="tc-seg">${[["today", "Aujourd'hui"], ["teams", "Équipes"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
+  let body = "";
+  if (tab === "today") {
+    const M = kids.filter(x => x.stats);   // seulement le niveau juste en dessous : les équipes plus bas sont résumées dans leur carte
+    const cheer = M.map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]), help = M.map(x => [x, tmHelp(x.stats)[0]]).filter(y => y[1]);
+    body = `${cheer.length ? `<div class="tc-h">À féliciter <em>${cheer.length}</em></div>${cheer.slice(0, 4).map(([x, b]) => `<div class="tc-c" style="cursor:default"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="ok"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(b)}</small></span><span class="tc-acts"><button class="chip" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button><a class="chip" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a></span></div>`).join("")}` : ""}
+      ${help.length ? `<div class="tc-h">À aider <em>${help.length}</em></div>${help.slice(0, 4).map(([x, h]) => `<button class="tc-c" data-act="tmDetail" data-e="${esc(x.email)}"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="${tmStatus(x.stats)[0]}"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(h)}</small></span><span class="tc-go">›</span></button>`).join("")}` : ""}
+      ${teams.length ? `<div class="tc-h">Les équipes <em>${teams.length}</em></div>${teams.map(x => tcTeamCard(T, x)).join("")}` : ""}
+      <div class="tc-h">${teams.length ? "Partenaires directs" : "Partenaires"} <em>${solo.length + 1}</em></div>${[node, ...solo].map(x => tcPersonCard(x, me)).join("")}`;
+  } else if (tab === "teams") {
+    body = `${isRoot && t.owner ? teamSpider({ ...t, members: t.members }) : ""}
+      <div class="tc-h">Équipes directes <em>${teams.length}</em></div>${teams.length ? teams.map(x => tcTeamCard(T, x)).join("") : `<p class="tc-note">Pas encore d'équipe sous ${isRoot ? "vous" : esc(tmName(e))}. Dès qu'un partenaire fait venir quelqu'un avec son lien, son équipe apparaît ici.</p>`}
+      <div class="tc-h">Partenaires sans équipe <em>${solo.length}</em></div>${solo.length ? solo.map(x => tcPersonCard(x, me)).join("") : `<p class="tc-note">Personne pour l'instant.</p>`}
+      <p class="tc-note">Chaque niveau ne montre que ce qui est juste en dessous. Appuyez sur une équipe pour descendre, sur le fil en haut pour remonter.</p>`;
+  } else if (tab === "res") {
+    const M = all.filter(x => x.stats), k = (v, l, w) => `<div${w ? ' class="w"' : ""}><b class="num">${v}</b><span>${l}</span></div>`;
+    const S3 = { ok: 0, mid: 0, bad: 0 }; all.forEach(x => { const c = tmStatus(x.stats)[0]; if (S3[c] != null) S3[c]++; });
+    body = `<div class="tc-h">Ce mois-ci</div><div class="tc-k">${k(euros(sum("rap")), "rapportés par Recharge : relances, prospects devenus clients, recommandations", 1)}${k(`${sum("v")} · ${euros(sum("ca"))}`, "ventes et chiffre d'affaires")}${k(sum("nc") + sum("np"), "nouveaux clients et prospects")}${k(sum("rec"), "recommandations demandées")}${k(sum("cl"), "clients suivis au total")}</div>
+      <div class="tc-h">Activité</div><div class="tc-k">${k(`${M.filter(x => x.stats.dayTot && x.stats.dayDone >= x.stats.dayTot).length}/${M.length}`, "plans du jour terminés aujourd'hui")}${k(sum("full7"), "plans terminés cette semaine")}${k(sum("r7"), "relances cette semaine")}${k(`${S3.ok} · ${S3.mid} · ${S3.bad}`, "actifs · à accompagner · décrochent")}</div>
+      <div class="tc-h">Prospection</div><div class="tc-k">${k(sum("dev7"), "actions de prospection (7 j)")}${k(sum("hot7"), "contacts chauds écrits (7 j)")}${k(`${sum("hot")} · ${sum("warm")} · ${sum("cold")}`, "prospects chauds · tièdes · froids")}${k(sum("list"), "contacts dans les listes de noms")}</div>
+      <div class="tc-h">Clients et coach</div><div class="tc-k">${k(`${sum("satOk")} · ${sum("satKo")}`, "clients satisfaits · mitigés ou déçus (7 j)")}${k(sum("care7"), "clients recontactés après un avis mitigé")}${k(sum("ai7"), "questions au coach IA (7 j)")}${k(sum("aiP7"), "dont pour prospecter")}</div>
+      ${tcPodium(all)}
+      <p class="tc-note">Podium : jours de plan terminé, puis prospection, jamais le chiffre d'affaires. Seulement les personnes de cette équipe.<br>Des totaux seulement : aucun nom de client ne sort du téléphone de vos partenaires.</p>`;
+  } else {
+    const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Rejoins-nous avec ce lien : ${t.link}`;
+    body = `<div class="tc-h">Faire grandir ${isRoot ? "mon équipe" : "cette équipe"}</div>
+      <a class="btn primary send" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Inviter sur WhatsApp</span></a>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn soft" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Mon lien</button><button class="btn soft" data-act="invMail">Par email</button></div>
+      <p class="tc-note">Votre lien place chaque personne sous vous. Une équipe déjà sur Recharge peut vous rejoindre telle quelle, si elle l'accepte.</p>
+      <div class="tc-h">Organiser</div>
+      <button class="btn soft" data-act="tcRename" data-e="${esc(e)}">${T.by.get(e) && T.by.get(e).group ? "Renommer cette équipe" : "Donner un nom à cette équipe"}</button>
+      ${kids.length ? `<div class="card list" style="margin-top:8px">${kids.map(x => `<div class="row" style="align-items:center"><span style="min-width:0"><b style="font-weight:700">${esc(tmName(x.email))}</b>${T.isTeam(x.email) && T.name(x.email) !== tmName(x.email) ? ` <small>· ${esc(T.name(x.email))}</small>` : T.isTeam(x.email) ? ` <small>· son équipe</small>` : ""}</span><button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button></div>`).join("")}</div>` : ""}
+      <button class="btn soft" style="margin-top:8px" data-act="teamCoach">Demander au coach comment faire progresser ${isRoot ? "mon équipe" : "cette équipe"}</button>
+      ${isRoot && t.owner ? `<div class="tc-h">Abonnements <em>${t.used} part${t.used > 1 ? "s" : ""} active${t.used > 1 ? "s" : ""}${t.missing ? ` · encore ${t.missing} pour ${t.min}` : ""}</em></div>
+        <div class="card list">${t.members.map(x => `<div class="row"><span style="min-width:0"><b style="font-weight:650">${esc(x.email)}</b><br><small>${x.owner ? "vous gérez le réseau" : `${x.trial ? "en essai" : x.active ? "part active" : "part pas encore payée"}${x.byMe ? " · venu grâce à vous" : ""}`}</small></span>${x.owner ? "" : `<button class="x" data-act="teamRemove" data-e="${esc(x.email)}" aria-label="Retirer ${esc(x.email)}">${I.x}</button>`}</div>`).join("")}</div>
+        <p class="tc-note">Code du réseau : <b>${esc(t.code)}</b>. Retirer quelqu'un arrête sa part Équipe ; un abonnement à son nom continue.</p>` : ""}
+      ${isRoot && !t.owner ? `<p class="tc-note">Vos chiffres d'activité (des totaux) sont visibles par les responsables au-dessus de vous. Vos clients, jamais.</p><button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>` : ""}`;
+  }
+  const html = head + `<div style="padding-bottom:8px">${body}</div>`;
+  const cur = sheetEl.querySelector(".sheet.tcsheet");
+  if (cur) { cur.innerHTML = `<div class="grab"></div>` + html; }
+  else { openSheet(html); const sh = sheetEl.querySelector(".sheet"); if (sh) sh.classList.add("tcsheet"); }
 }
 /* Équipe toute neuve : 3 étapes, rien d'autre à comprendre */
 function teamStart(t, msgTxt) {
@@ -1649,20 +1781,27 @@ function teamStart(t, msgTxt) {
     ${st(3, "Voir les résultats", "Rien à régler : dès que vos partenaires utilisent Recharge, leurs chiffres apparaissent ici. Les clients, jamais.")}`;
 }
 async function openTeam() {
-  openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Chargement…</p>`);
+  if (!sheetEl.querySelector(".sheet.tcsheet")) openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Chargement…</p>`);
   let r; try { r = await api("GET", "team"); } catch (e) { return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
+  const t = r.team; spiderTeam = t;
+  if (t && (t.owner ? (t.members || []).length > 1 : !!t.sub)) { tcView.e = tcView.e && teamTree(t).by.has(tcView.e) ? tcView.e : null; return tcRender(); }
+  return openTeamOld(r);
+}
+async function openTeamOld(pre) {
+  let r = pre; if (!r) try { r = await api("GET", "team"); } catch (e) { return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
   const t = r.team; if (!t) return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Vous n'êtes dans aucune équipe pour l'instant.</p>
     <div class="card pad" style="margin-top:12px"><b>On vous a envoyé un lien d'équipe ?</b><p class="hint" style="margin:4px 0 8px">Collez-le ici : vous arrivez directement au bon endroit, sous la personne qui vous l'a envoyé.</p>
       <input class="input" id="teamPaste" placeholder="Lien ou code d'équipe" autocomplete="off"><button class="btn primary" style="margin-top:8px" data-act="teamPasteGo">Rejoindre</button></div>
     <button class="btn soft" style="margin-top:12px" data-act="upTeamOpen">Créer mon équipe</button>`);
   const RC = 2 * Math.PI * 15;
   spiderTeam = t;
-  if (!t.owner) return openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
-    <p class="lede" style="margin-top:8px">${t.ownSub ? "Vous faites partie de cette équipe et vous gardez votre abonnement actuel." : t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
+  if (!t.owner) return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div>
+    <div class="tc-hero"><small>Mon équipe</small><h2>${esc(t.name)}</h2><p>${t.upName ? `Votre responsable : ${esc(t.upName)}` : "Vous faites partie du réseau"}</p></div>
+    <p class="lede" style="margin-top:12px">${t.ownSub ? "Vous faites partie de cette équipe et vous gardez votre abonnement actuel." : t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <p class="hint" style="margin-top:12px">Dans une équipe, vos chiffres d'activité (des totaux : relances, ventes, prospects, plan du jour) sont visibles par les responsables au-dessus de vous. Vos clients, jamais : ni nom, ni numéro.</p>
     ${t.sub ? `<h4 style="margin:18px 0 0">${esc(t.group || "Mon équipe dans le réseau")}</h4>` + nodeHTML(t, (t.sub.find(x => x.me) || {}).email) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
-    ${challengeHTML(t)}${podiumHTML(t)}
+    ${t.sub ? "" : tcChallenge(t)}${t.sub ? challengeHTML(t) + podiumHTML(t) : ""}
     ${t.active ? `<button class="btn soft" style="margin-top:12px" data-act="invMail">Inviter par email</button>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
@@ -6064,6 +6203,11 @@ const actions = {
   upTeamOpen: () => { upTier = "equipe"; openUpgrade(); },
   tmKudo: async el => { try { await api("POST", "team/bravo", { email: el.dataset.e, text: el.dataset.t, fromName: myName() || "" }); toast("Bravo envoyé : il s'affichera à sa prochaine ouverture de Recharge."); } catch (e) { toast(e.message); } },
   chalNew: () => openChallenge(),
+  tcGo: el => { tcView.e = el.dataset.e; const sh = sheetEl.querySelector(".sheet.tcsheet"); tcRender(); if (sh) sh.scrollTop = 0; },
+  tcTab: el => { tcView.tab = el.dataset.k; const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0, hero = sh && sh.querySelector(".tc-seg"); tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2 && hero) s2.scrollTop = Math.min(y, hero.offsetTop - 8); },
+  tcBack: () => tcRender(),
+  tcRename: async el => { const T = spiderTeam && teamTree(spiderTeam), x = T && T.by.get(el.dataset.e); const n = prompt("Nom de cette équipe (ex. Team Aura)", (x && x.group) || ""); if (n == null) return;
+    try { await api("POST", "team/place", { email: el.dataset.e, group: n.trim() }); toast("C'est noté."); openTeam(); } catch (e) { toast(e.message); } },
   chalGo: async el => { try { await api("POST", "team/challenge", { kind: el.dataset.k, target: +el.dataset.n, days: +el.dataset.d }); toast("Défi lancé : toute l'équipe le voit dans son appli."); openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
   chalStop: async () => { if (!confirm("Arrêter le défi pour toute l'équipe ?")) return; try { await api("POST", "team/challenge", { stop: true }); teamCache = teamCache && { ...teamCache, challenge: null }; openTeam(); render(); } catch (e) { toast(e.message); } },
   invMail: () => openInviteMail(),
