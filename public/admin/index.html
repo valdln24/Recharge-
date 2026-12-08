@@ -94,6 +94,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
         <div class="row" style="margin-top:10px"><button class="btnx or" type="submit">Placer dans l'équipe</button></div>
         <p id="pMsg"></p>
       </form>
+      <div id="tmS" style="margin-top:10px"></div>
       <div id="tmL" style="margin-top:10px"></div>
     </div>
   </div>
@@ -227,10 +228,26 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
           "<button class='lk' data-pe='" + esc(m.email) + "'>Modifier</button> <button class='lk' data-il='" + esc(m.link) + "'>Copier son invitation</button> <button class='lk' data-ie='" + esc(m.link) + "' data-ig='" + esc(m.group || j.team.name) + "'>Inviter par email</button></div>";
         kids(m.email).forEach(function (k) { draw(k, lvl + 1); }); };
       kids(null).forEach(function (m) { draw(m, 0); });
+      // Vue araignée : le réseau au centre, une bulle par groupe (personne placée directement sous la tête de réseau)
+      var ownerE = (j.members.filter(function (o) { return o.owner; })[0] || {}).email, byE = {};
+      j.members.forEach(function (m) { byE[m.email] = m; });
+      var G = {}, order = [];
+      j.members.forEach(function (m) { if (m.owner) return; var c = m;
+        for (var n = 0; n < 50; n++) { var pa = byE[c.under]; if (!pa || pa.email === ownerE) break; c = pa; }
+        if (!G[c.email]) { G[c.email] = { k: c.email, name: c.group || c.email.split("@")[0], n: 0 }; order.push(c.email); } G[c.email].n++; });
+      var N = order.length, W = 320, cc = W / 2, R = N === 1 ? 0 : 108, r = Math.max(22, Math.min(34, 150 / Math.max(N, 3) + 8)), cut = function (x) { return x.length > 11 ? x.slice(0, 10) + "…" : x; }, ls = "", sv = "";
+      order.forEach(function (k, i) { var g = G[k], a = -Math.PI / 2 + i * 2 * Math.PI / N, x = cc + R * Math.cos(a), y = N === 1 ? cc + 100 : cc + R * Math.sin(a);
+        ls += "<line x1='" + cc + "' y1='" + cc + "' x2='" + x.toFixed(1) + "' y2='" + y.toFixed(1) + "' stroke='#e6ddd2' stroke-width='2'/>";
+        sv += "<g data-sg='" + esc(k) + "' style='cursor:pointer'><circle cx='" + x.toFixed(1) + "' cy='" + y.toFixed(1) + "' r='" + r + "' fill='#fff' stroke='#ff5e1f' stroke-width='2.5'/><text x='" + x.toFixed(1) + "' y='" + (y - 2).toFixed(1) + "' text-anchor='middle' font-size='10.5' font-weight='700'>" + esc(cut(g.name)) + "</text><text x='" + x.toFixed(1) + "' y='" + (y + 11).toFixed(1) + "' text-anchor='middle' font-size='10' fill='#6b706e'>" + g.n + " pers.</text></g>"; });
+      $("tmS").innerHTML = N ? "<svg viewBox='0 0 " + W + " " + (N === 1 ? W - 20 : W) + "' style='width:100%;max-width:380px;display:block;margin:0 auto'>" + ls + "<circle cx='" + cc + "' cy='" + cc + "' r='40' fill='#ff5e1f'/><text x='" + cc + "' y='" + (cc + 4) + "' text-anchor='middle' font-size='10.5' font-weight='800' fill='#fff'>" + esc(j.team.name.length > 14 ? j.team.name.slice(0, 13) + "…" : j.team.name) + "</text>" + sv + "</svg><p class='muted' style='text-align:center;margin:4px 0 0'>Touchez un groupe pour aller à ses partenaires.</p>" : "";
       j.members.forEach(function (m) { if (!seen[m.email]) draw(m, 1); });
       $("tmL").innerHTML = html || "<p class='muted'>Personne dans l'équipe pour l'instant.</p>";
     }).catch(function (x) { alert(x.message); });
   }
+  $("tmS").addEventListener("click", function (e) {
+    var g = e.target.closest("[data-sg]"); if (!g) return;
+    var row = $("tmL").querySelector("[data-pe='" + g.dataset.sg.replace(/'/g, "") + "']"); if (row) { row.parentNode.scrollIntoView({ behavior: "smooth", block: "center" }); row.parentNode.style.background = "#fff4ec"; setTimeout(function () { row.parentNode.style.background = ""; }, 1600); }
+  });
   $("tmL").addEventListener("click", function (e) {
     var pe = e.target.closest("[data-pe]");
     if (pe) { var m = curMembers.filter(function (x) { return x.email === pe.dataset.pe; })[0]; $("pEmail").value = m.email; $("pUnder").value = m.under || ""; $("pGroup").value = m.group || ""; $("pEmail").focus(); return; }

@@ -587,7 +587,11 @@ async function teamInfo(request, env, url) {
     const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
     let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
     list[i].stats = memberStats(data, T); };
-  rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l && l.id !== t.owner_id) list[i].lead = l.group_name || l.email; });   // pour la tête de réseau : qui est dans quel groupe
+  rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l && l.id !== t.owner_id) list[i].lead = l.group_name || l.email; });
+  // Vue araignée : chaque membre appartient au groupe de la personne placée directement sous la tête de réseau
+  rows0.forEach((x, i) => { if (x.id === t.owner_id) return; let c = x;
+    for (let n = 0; n < 50; n++) { const pa = byId.get(c.referred_by); if (!pa || pa.id === t.owner_id) break; c = pa; }
+    list[i].top = c.email; list[i].topName = c.group_name || c.email.split("@")[0]; });   // pour la tête de réseau : qui est dans quel groupe
   let sub;
   if (!owner) {
     const idx = rows0.map((x, i) => under(x, u.id) ? i : -1).filter(i => i >= 0);

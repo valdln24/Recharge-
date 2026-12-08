@@ -1452,6 +1452,38 @@ function teamPerf(t, title = "Les résultats de l'équipe") {
     <div class="card list" style="margin-top:10px">${rows}</div>
     <p class="hint">Chiffres partagés par les membres qui l'ont accepté. Statut : actif si une action dans les 7 derniers jours, à accompagner au-delà, décroche après 21 jours.</p>`;
 }
+/* Vue araignée de la tête de réseau : le réseau au centre, une bulle par groupe ; un appui ouvre les partenaires du groupe */
+let spiderTeam = null;
+function spiderGroups(members) {
+  const G = new Map();
+  (members || []).forEach(x => { if (x.owner) return; const k = x.top || x.email; if (!G.has(k)) G.set(k, { k, name: x.topName || tmName(k), list: [] }); G.get(k).list.push(x); });
+  return [...G.values()].sort((a, b) => b.list.length - a.list.length);
+}
+function teamSpider(t) {
+  const gs = spiderGroups(t.members); if (!gs.length) return "";
+  const N = gs.length, W = 320, c = W / 2, R = N === 1 ? 0 : N <= 6 ? 104 : 116, r = Math.max(22, Math.min(34, 150 / Math.max(N, 3) + 8));
+  const col = { ok: "#2BA35F", mid: "#FF9F1C", bad: "#E5364B", off: "#C9C3CC" };
+  const st = g => { const s = g.list.map(x => tmStatus(x.stats)[0]).filter(x => x !== "off"); if (!s.length) return "off";
+    const ok = s.filter(x => x === "ok").length; return ok * 2 >= s.length ? "ok" : s.some(x => x !== "bad") ? "mid" : "bad"; };
+  const cut = s => s.length > 11 ? s.slice(0, 10) + "…" : s;
+  let lines = "", nodes = "";
+  gs.forEach((g, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / N, x = c + R * Math.cos(a), y = (N === 1 ? c + 100 : c + R * Math.sin(a));
+    lines += `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line-2,#ddd)" stroke-width="2"/>`;
+    nodes += `<g data-act="spiderG" data-k="${esc(g.k)}" style="cursor:pointer"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="var(--surface,#fff)" stroke="${col[st(g)]}" stroke-width="3"/>
+      <text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">${esc(cut(g.name))}</text>
+      <text x="${x.toFixed(1)}" y="${(y + 11).toFixed(1)}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">${g.list.length} pers.</text></g>`; });
+  return `<h4 style="margin:18px 0 8px">Mon réseau</h4>
+    <svg viewBox="0 0 ${W} ${N === 1 ? W - 20 : W}" style="width:100%;max-width:360px;display:block;margin:0 auto" role="img" aria-label="Vue du réseau par groupe">${lines}
+      <circle cx="${c}" cy="${c}" r="38" fill="url(#gO)"/><text x="${c}" y="${c + 4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${esc(t.name.length > 14 ? t.name.slice(0, 13) + "…" : t.name)}</text>${nodes}</svg>
+    <p class="hint" style="text-align:center">Appuyez sur un groupe pour voir ses partenaires. Contour vert : groupe actif · orange : à accompagner · rouge : décroche.</p>`;
+}
+function openSpiderGroup(k) {
+  const t = spiderTeam, g = t && spiderGroups(t.members).find(x => x.k === k); if (!g) return;
+  openSheet(`<div class="shead"><h3>${esc(g.name)}</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">${plural(g.list.length, "personne", "personnes")} dans ce groupe de « ${esc(t.name)} ».</p>
+    ${teamPerf({ members: g.list }, "Les résultats du groupe")}
+    <button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
+}
 async function openTeam() {
   openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Chargement…</p>`);
   let r; try { r = await api("GET", "team"); } catch (e) { return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
@@ -1463,6 +1495,7 @@ async function openTeam() {
     <div class="card pad" style="margin-top:12px"><label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-act="teamShare" ${t.share ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none"><span><b>Partager mes chiffres avec ma tête de réseau</b><br><small class="hint" style="margin:0">et avec la personne qui m'a fait entrer dans l'équipe</small><br><small class="hint" style="margin:0">Seulement des totaux : relances de la semaine, ventes et chiffre d'affaires du mois, nouveaux clients et prospects, recommandations demandées. Jamais le nom ni le numéro de vos clients. Modifiable à tout moment.</small></span></label></div>
     ${t.sub ? teamPerf({ members: t.sub }, `${t.group || "Ma sous-équipe"} · ${t.sub.length - 1} personne${t.sub.length > 2 ? "s" : ""}`) + `<p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
+  spiderTeam = t;
   const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
   openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <div class="ofound" style="margin-top:10px"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="arc" stroke-dasharray="${(RC * Math.min(1, t.used / t.min)).toFixed(1)} ${RC.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>
@@ -1470,7 +1503,7 @@ async function openTeam() {
     ${t.kpi ? `<div class="kstats" style="grid-template-columns:repeat(2,1fr)"><div><b class="num">${t.kpi.active}</b><span>parts payées</span></div><div><b class="num">${t.kpi.trial}</b><span>en essai</span></div>
       <div><b class="num">${t.kpi.week}</b><span>actifs cette semaine</span></div><div><b class="num">${t.kpi.new30}</b><span>arrivés ce mois-ci</span></div>
       <div><b class="num">${t.kpi.byMe}</b><span>venus grâce à vous</span></div><div><b class="num">${t.kpi.months}</b><span>mois gagnés</span></div></div>` : ""}
-    ${t.kpi ? teamPerf(t) : ""}
+    ${t.kpi ? teamSpider(t) + teamPerf(t) : ""}
     ${t.kpi ? `<button class="btn soft" style="margin-top:10px" data-act="teamCoach">Demander au coach comment faire progresser mon équipe</button>` : ""}
     <a class="btn primary send" style="margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Inviter sur WhatsApp</span></a>
     <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier le lien d'invitation</button>
@@ -5967,6 +6000,7 @@ const actions = {
       .catch(e => { el.checked = !on; toast(e.message); });
     return true;
   },
+  spiderG: el => openSpiderGroup(el.dataset.k),
   teamCoachM: el => {
     closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
     const ta = document.getElementById("chatQ"); if (!ta) return;
