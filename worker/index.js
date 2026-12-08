@@ -580,6 +580,19 @@ async function teamInfo(request, env, url) {
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
     trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at }));
+  /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
+  const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
+  const under = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
+  const stats = async i => { const x = rows0[i]; if (!(x.team_share || x.id === u.id)) return;
+    const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
+    let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
+    list[i].stats = memberStats(data, T); };
+  rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l && l.id !== t.owner_id) list[i].lead = l.email; });   // pour la tête de réseau : qui est dans quel groupe
+  let sub;
+  if (!owner) {
+    const idx = rows0.map((x, i) => under(x, u.id) ? i : -1).filter(i => i >= 0);
+    if (idx.length) { const me = rows0.findIndex(x => x.id === u.id); for (const i of [me, ...idx]) if (i >= 0) await stats(i); sub = [me, ...idx].filter(i => i >= 0).map(i => list[i]); }
+  }
   // Tableau de bord du chef de réseau : réservé au propriétaire de l'équipe
   let kpi;
   if (owner) {
@@ -587,17 +600,11 @@ async function teamInfo(request, env, url) {
     kpi = { members: list.length, active: list.filter(x => x.active).length, trial: list.filter(x => x.trial).length, week: list.filter(x => x.week).length,
       new30: list.filter(x => x.joined && x.joined > m30).length, byMe: list.filter(x => x.byMe).length, months: (rew && rew.n) || 0 };
     // Chiffres commerciaux : calculés à la volée depuis la sauvegarde de chaque membre qui a donné son accord (rien de plus n'est stocké)
-    const rows = members.results || [];
-    for (let i = 0; i < rows.length; i++) {
-      const x = rows[i]; if (!(x.team_share || x.id === u.id)) continue;
-      const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
-      let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
-      list[i].stats = memberStats(data, T);
-    }
+    for (let i = 0; i < rows0.length; i++) await stats(i);
   }
   const paying = list.filter(x => x.active).length;
   return json({ team: { share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe",
-    code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, kpi } });
+    code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
    recommandations demandées, dernière activité (pour le statut actif / à accompagner / décroche). Aucun nom de client n'en sort. */

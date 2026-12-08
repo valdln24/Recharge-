@@ -1436,13 +1436,13 @@ function tmStatus(st) {
   const d = st.last ? Math.floor((Date.now() - new Date(st.last + "T12:00:00")) / 864e5) : 999;
   return d <= 7 ? ["ok", "Actif"] : d <= 21 ? ["mid", "À accompagner"] : ["bad", st.last ? "Décroche" : "Pas encore démarré"];
 }
-function teamPerf(t) {
+function teamPerf(t, title = "Les résultats de l'équipe") {
   const M = (t.members || []).filter(x => x.stats), tot = k => M.reduce((n, x) => n + (x.stats[k] || 0), 0);
   const S3 = { ok: 0, mid: 0, bad: 0 }; (t.members || []).forEach(x => { const s = tmStatus(x.stats)[0]; if (S3[s] != null) S3[s]++; });
   const dot = c => `<i class="tmdot ${c}"></i>`;
   const rows = (t.members || []).map(x => { const [c, lab] = tmStatus(x.stats), st = x.stats;
-    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700">${esc(tmName(x.email))}</b>${x.owner ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}</div>`; }).join("");
-  return `<h4 style="margin:18px 0 8px">Les résultats de l'équipe</h4>
+    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700">${esc(tmName(x.email))}</b>${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}</div>`; }).join("");
+  return `<h4 style="margin:18px 0 8px">${esc(title)}</h4>
     <div class="kstats" style="grid-template-columns:repeat(2,1fr)">
       <div><b class="num">${tot("r7")}</b><span>relances cette semaine</span></div>
       <div><b class="num">${tot("v")} · ${euros(tot("ca"))}</b><span>ventes du mois</span></div>
@@ -1460,7 +1460,8 @@ async function openTeam() {
   if (!t.owner) return openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">${t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
-    <div class="card pad" style="margin-top:12px"><label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-act="teamShare" ${t.share ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none"><span><b>Partager mes chiffres avec ma tête de réseau</b><br><small class="hint" style="margin:0">Seulement des totaux : relances de la semaine, ventes et chiffre d'affaires du mois, nouveaux clients et prospects, recommandations demandées. Jamais le nom ni le numéro de vos clients. Modifiable à tout moment.</small></span></label></div>
+    <div class="card pad" style="margin-top:12px"><label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-act="teamShare" ${t.share ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none"><span><b>Partager mes chiffres avec ma tête de réseau</b><br><small class="hint" style="margin:0">et avec la personne qui m'a fait entrer dans l'équipe</small><br><small class="hint" style="margin:0">Seulement des totaux : relances de la semaine, ventes et chiffre d'affaires du mois, nouveaux clients et prospects, recommandations demandées. Jamais le nom ni le numéro de vos clients. Modifiable à tout moment.</small></span></label></div>
+    ${t.sub ? teamPerf({ members: t.sub }, `Ma sous-équipe · ${t.sub.length - 1} personne${t.sub.length > 2 ? "s" : ""}`) + `<p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
   openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
