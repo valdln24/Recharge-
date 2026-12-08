@@ -131,6 +131,18 @@ export async function adminRoute(p, m, request, env, url, h) {
     await log("code privé", code, `${label} · ${pm ? pm / 100 + " €/mois" : "–"} · ${py ? py / 100 + " €/an" : "–"} · ${max ? max + " max" : "sans limite"}`);
     return json({ ok: true, code, link: `${env.APP_ORIGIN || url.origin}/app/?code=${code}` });
   }
+  if (p === "/api/admin/code-send" && m === "POST") {
+    needConfirm();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new HttpError(400, "Cette adresse email ne semble pas valide.");
+    const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+    const pc = await env.DB.prepare("SELECT code, price_month, price_year FROM private_codes WHERE code = ? AND active = 1").bind(code).first();
+    if (!pc) throw new HttpError(404, "Code introuvable ou désactivé.");
+    if (!env.RESEND_API_KEY) throw new HttpError(503, "L'envoi d'emails n'est pas configuré.");
+    const ok = await sendCodeMail(env, email, pc, `${env.APP_ORIGIN || url.origin}/app/?code=${pc.code}`);
+    if (!ok) throw new HttpError(502, "L'email n'est pas parti. Réessayez dans un instant.");
+    await log("code privé envoyé", email, pc.code);
+    return json({ ok: true });
+  }
   if (p === "/api/admin/code-active" && m === "POST") {
     needConfirm();
     const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
@@ -202,6 +214,27 @@ async function giftEmail(env, url, email, until) {
     const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: env.EMAIL_FROM, to: [email], reply_to: env.EMAIL_REPLY_TO || undefined, subject: "Un accès à Recharge vous est offert", html, text }) });
     if (!r.ok) { console.error("admin: email offert", r.status); return false; }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* Code privé envoyé par email depuis le back-office */
+async function sendCodeMail(env, email, pc, link) {
+  const eu = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
+  const price = [pc.price_month ? eu(pc.price_month) + " par mois" : "", pc.price_year ? eu(pc.price_year) + " par an" : ""].filter(Boolean).join(" ou ");
+  const html = `<!doctype html><html><body style="margin:0;background:#f7f5f2"><div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1c1a22">
+    <p style="font-size:20px;font-weight:bold;margin:0 0 14px">Un tarif réservé pour vous</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Valentin, le fondateur de Recharge, vous offre le <b>tarif bêta fondateur</b> : l'offre Pro à <b>${price}</b>, au lieu du prix normal.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Recharge vous dit chaque jour quels clients relancer, au bon moment, avec le message prêt à envoyer.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 22px">7 jours d'essai gratuit, sans engagement, résiliable en ligne. Votre code : <b>${pc.code}</b></p>
+    <p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#ff5e1f;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 26px;border-radius:999px">Profiter du tarif</a></p>
+    <p style="font-size:13px;color:#6b706e;line-height:1.5;margin:0">Ce tarif est personnel : merci de ne pas le partager. Vous n'attendiez pas cet email ? Ignorez-le simplement.</p>
+  </div></body></html>`;
+  const text = `Valentin, le fondateur de Recharge, vous offre le tarif bêta fondateur : l'offre Pro à ${price}.\n7 jours d'essai gratuit, sans engagement.\nVotre code : ${pc.code}\nPour en profiter : ${link}`;
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [email], reply_to: env.EMAIL_REPLY_TO || undefined, subject: "Votre tarif bêta fondateur Recharge", html, text }) });
+    if (!r.ok) { console.error("admin: email code privé", r.status); return false; }
     return true;
   } catch (e) { return false; }
 }

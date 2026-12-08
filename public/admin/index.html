@@ -234,11 +234,15 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
       var t = j.codes || [], eu = function (v) { return (v / 100).toFixed(2).replace(".", ",") + " €"; };
       $("ct").innerHTML = t.length ? t.map(function (x) {
         return "<tr" + (x.active ? "" : " style='opacity:.5'") + "><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.label || "–") + "</td><td>" + [x.price_month ? eu(x.price_month) + "/mois" : "", x.price_year ? eu(x.price_year) + "/an" : ""].filter(Boolean).join(" · ") +
-          "</td><td>" + n(x.uses) + (x.max_uses ? " / " + n(x.max_uses) : "") + "</td><td>" + d(x.created_at) + "</td><td><button class='lk' data-cl='" + esc(location.origin + "/app/?code=" + x.code) + "'>Copier le lien</button> <button class='lk' data-ca='" + esc(x.code) + "' data-on='" + (x.active ? 0 : 1) + "'>" + (x.active ? "Désactiver" : "Réactiver") + "</button></td></tr>";
+          "</td><td>" + n(x.uses) + (x.max_uses ? " / " + n(x.max_uses) : "") + "</td><td>" + d(x.created_at) + "</td><td><button class='lk' data-cl='" + esc(location.origin + "/app/?code=" + x.code) + "'>Copier le lien</button> <button class='lk' data-cs='" + esc(x.code) + "'>Envoyer par email</button> <button class='lk' data-ca='" + esc(x.code) + "' data-on='" + (x.active ? 0 : 1) + "'>" + (x.active ? "Désactiver" : "Réactiver") + "</button></td></tr>";
       }).join("") : "<tr><td colspan='6' class='muted'>Aucun code pour l'instant.</td></tr>";
     }).catch(function (x) { $("cMsg").className = "err"; $("cMsg").textContent = x.message; });
   }
   $("ct").addEventListener("click", function (e) {
+    var se = e.target.closest("[data-cs]");
+    if (se) { var em = prompt("Email de la personne à qui offrir le code " + se.dataset.cs + " :", ""); if (!em || !em.trim()) return;
+      if (!confirm("Envoyer le code " + se.dataset.cs + " à " + em.trim() + " ?")) return;
+      api("POST", "admin/code-send", { code: se.dataset.cs, email: em.trim(), confirm: true }).then(function () { done($("cMsg"), "Code " + se.dataset.cs + " envoyé à " + em.trim() + "."); codes(); }).catch(function (x) { alert(x.message); }); return; }
     var a = e.target.closest("[data-ca]");
     if (a) { var on = a.dataset.on === "1"; if (!confirm((on ? "Réactiver" : "Désactiver") + " le code " + a.dataset.ca + " ?" + (on ? "" : "\nLes abonnements déjà pris gardent leur prix."))) return;
       api("POST", "admin/code-active", { code: a.dataset.ca, active: on, confirm: true }).then(codes).catch(function (x) { alert(x.message); }); return; }
