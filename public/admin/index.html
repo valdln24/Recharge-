@@ -231,12 +231,12 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
       $("tmT").textContent = "Pyramide · " + j.team.name + (j.team.price ? " · prix spécial " + (j.team.price / 100).toFixed(2).replace(".", ",") + " €/mois" : "");
       $("pUnder").innerHTML = "<option value=''>Sous la tête de réseau</option>" + j.members.map(function (m) { return "<option value='" + esc(m.email) + "'>Sous " + esc(m.group ? m.group + " (" + m.email + ")" : m.email) + "</option>"; }).join("");
       var kids = function (em) { return j.members.filter(function (m) { return em === null ? m.owner : !m.owner && (m.under === em || (!m.under && em === (j.members.filter(function (o) { return o.owner; })[0] || {}).email)); }); };
-      var seen = {}, html = "";
-      var draw = function (m, lvl) { if (seen[m.email]) return; seen[m.email] = 1;
-        html += "<div style='padding:8px 0 8px " + (lvl * 18) + "px;border-bottom:1px solid #eee'>" + (lvl ? "└ " : "") + "<b>" + esc(m.email) + "</b>" + (m.group ? " <code>" + esc(m.group) + "</code>" : "") + " <span class='muted'>" + esc(m.plan) + (m.owner ? " · tête de réseau" : "") + "</span><br>" +
-          "<button class='lk' data-pe='" + esc(m.email) + "'>Modifier</button> <button class='lk' data-il='" + esc(m.link) + "'>Copier son invitation</button> <button class='lk' data-ie='" + esc(m.link) + "' data-ig='" + esc(m.group || j.team.name) + "'>Inviter par email</button></div>";
-        kids(m.email).forEach(function (k) { draw(k, lvl + 1); }); };
-      kids(null).forEach(function (m) { draw(m, 0); });
+      var cntUnder = function (em) { var n = 0, st = kids(em).slice(); while (st.length) { var x = st.pop(); n++; st = st.concat(kids(x.email)); } return n; };
+      var teamsIn = function (em) { var n = 0, st = kids(em).slice(); while (st.length) { var x = st.pop(); if (kids(x.email).length) n++; st = st.concat(kids(x.email)); } return n; };
+      var row = function (m, lvl) { var k = kids(m.email).length;
+        return "<div style='padding:8px 0 8px " + (lvl * 18) + "px;border-bottom:1px solid #eee'>" + (lvl ? "└ " : "") + "<b>" + esc(m.email) + "</b>" + (m.group ? " <code>" + esc(m.group) + "</code>" : "") + (k ? " <span class='muted'>· équipe de " + cntUnder(m.email) + " pers.</span>" : "") + " <span class='muted'>" + esc(m.plan) + (m.owner ? " · tête de réseau" : "") + "</span><br>" +
+          "<button class='lk' data-pe='" + esc(m.email) + "'>Modifier</button> <button class='lk' data-il='" + esc(m.link) + "'>Copier son invitation</button> <button class='lk' data-ie='" + esc(m.link) + "' data-ig='" + esc(m.group || j.team.name) + "'>Inviter par email</button></div>"; };
+      var tree = function (m, lvl) { return row(m, lvl) + kids(m.email).map(function (k) { return tree(k, lvl + 1); }).join(""); };
       // Vue araignée : le réseau au centre, une bulle par groupe (personne placée directement sous la tête de réseau)
       var ownerE = (j.members.filter(function (o) { return o.owner; })[0] || {}).email, byE = {};
       j.members.forEach(function (m) { byE[m.email] = m; });
@@ -249,12 +249,18 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
         ls += "<line x1='" + cc + "' y1='" + cc + "' x2='" + x.toFixed(1) + "' y2='" + y.toFixed(1) + "' stroke='#e6ddd2' stroke-width='2'/>";
         sv += "<g data-sg='" + esc(k) + "' style='cursor:pointer'><circle cx='" + x.toFixed(1) + "' cy='" + y.toFixed(1) + "' r='" + r + "' fill='#fff' stroke='#ff5e1f' stroke-width='2.5'/><text x='" + x.toFixed(1) + "' y='" + (y - 2).toFixed(1) + "' text-anchor='middle' font-size='10.5' font-weight='700'>" + esc(cut(g.name)) + "</text><text x='" + x.toFixed(1) + "' y='" + (y + 11).toFixed(1) + "' text-anchor='middle' font-size='10' fill='#6b706e'>" + g.n + " pers.</text></g>"; });
       $("tmS").innerHTML = N ? "<svg viewBox='0 0 " + W + " " + (N === 1 ? W - 20 : W) + "' style='width:100%;max-width:380px;display:block;margin:0 auto'>" + ls + "<circle cx='" + cc + "' cy='" + cc + "' r='40' fill='#ff5e1f'/><text x='" + cc + "' y='" + (cc + 4) + "' text-anchor='middle' font-size='10.5' font-weight='800' fill='#fff'>" + esc(j.team.name.length > 14 ? j.team.name.slice(0, 13) + "…" : j.team.name) + "</text>" + sv + "</svg><p class='muted' style='text-align:center;margin:4px 0 0'>Touchez un groupe pour aller à ses partenaires.</p>" : "";
-      j.members.forEach(function (m) { if (!seen[m.email]) draw(m, 1); });
-      $("tmL").innerHTML = html || "<p class='muted'>Personne dans l'équipe pour l'instant.</p>";
+      /* Le schéma : la tête de réseau, puis le premier palier en deux familles : les équipes (cliquer = tout voir dedans) et les indépendants */
+      var first = ownerE ? kids(ownerE) : [], fT = first.filter(function (m) { return kids(m.email).length; }), fS = first.filter(function (m) { return !kids(m.email).length; });
+      var html = ownerE ? "<h4 style='margin:14px 0 4px'>Tête de réseau</h4>" + row(byE[ownerE], 0) : "";
+      html += "<h4 style='margin:16px 0 4px'>Équipes du premier palier (" + fT.length + ")</h4>" + (fT.length ? fT.map(function (m) { var ti = teamsIn(m.email);
+        return "<details data-tg='" + esc(m.email) + "' style='border:1px solid #e6ddd2;border-radius:12px;padding:8px 12px;margin:8px 0'><summary style='cursor:pointer'><b>" + esc(m.group || m.email.split("@")[0]) + "</b> <span class='muted'>· " + esc(m.email) + " · " + (cntUnder(m.email) + 1) + " pers." + (ti ? " · " + ti + " équipe" + (ti > 1 ? "s" : "") + " dedans" : "") + "</span></summary>" + tree(m, 0) + "</details>"; }).join("") : "<p class='muted'>Aucune équipe pour l'instant.</p>");
+      html += "<h4 style='margin:16px 0 4px'>Indépendants, directement sous la tête de réseau (" + fS.length + ")</h4>" + (fS.length ? fS.map(function (m) { return row(m, 0); }).join("") : "<p class='muted'>Personne.</p>");
+      $("tmL").innerHTML = j.members.length ? html : "<p class='muted'>Personne dans l'équipe pour l'instant.</p>";
     }).catch(function (x) { alert(x.message); });
   }
   $("tmS").addEventListener("click", function (e) {
     var g = e.target.closest("[data-sg]"); if (!g) return;
+    var dt = $("tmL").querySelector("details[data-tg='" + g.dataset.sg.replace(/'/g, "") + "']"); if (dt) { dt.open = true; dt.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     var row = $("tmL").querySelector("[data-pe='" + g.dataset.sg.replace(/'/g, "") + "']"); if (row) { row.parentNode.scrollIntoView({ behavior: "smooth", block: "center" }); row.parentNode.style.background = "#fff4ec"; setTimeout(function () { row.parentNode.style.background = ""; }, 1600); }
   });
   $("tmL").addEventListener("click", function (e) {
