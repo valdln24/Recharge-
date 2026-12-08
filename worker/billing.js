@@ -62,10 +62,10 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   const amount = sp || t[period];   // sinon toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
   const coupon = offer.founder ? await founderCoupon(env, offer.tier, period) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
-  const label = `Recharge ${t.name}${team}${sp ? " · prix spécial équipe" : offer.founder ? " · prix fondateur" : ""}`;
+  const label = `Recharge ${t.name}${team}${sp ? (offer.privateCode ? " · prix privé" : " · prix spécial équipe") : offer.founder ? " · prix fondateur" : ""}`;
   const items = { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: amount, recurring: { interval: period }, product_data: { name: label } } } };
   // team_code : l'équipe à rejoindre (filleul) ; team_name seul : l'équipe à créer (tête de réseau)
-  const meta = { tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "" };
+  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "" };
   // Parrainage : +30 jours d'essai pour une invitée, +30 jours par mois gagné en tant que marraine
   const bonus = (ref.invited ? 30 : 0) + 30 * (ref.refMonths || 0);
   const s = await stripe(env, "POST", "checkout/sessions", {
@@ -123,7 +123,7 @@ export async function confirm(env, id) {
   const interval = pr && pr.recurring && pr.recurring.interval || "month";
   const amount = netAmount(sub, pr);   // après la réduction « prix fondateur », s'il y en a une
   return { amount, interval, email, customer: typeof s.customer === "string" ? s.customer : s.customer && s.customer.id, sub: sub.id, userId: s.client_reference_id || null, refMonths: Math.max(0, +(md.ref_months || 0)),
-    trialEnd: sub.trial_end ? sub.trial_end * 1000 : null, tier, founder: md.founder === "1" || md.founder === 1, teamName: String(md.team_name || "").slice(0, 60), teamCode: String(md.team_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), refCode: String(md.ref_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) };
+    trialEnd: sub.trial_end ? sub.trial_end * 1000 : null, tier, privateCode: String(md.private_code || "").slice(0, 24), founder: md.founder === "1" || md.founder === 1, teamName: String(md.team_name || "").slice(0, 60), teamCode: String(md.team_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), refCode: String(md.ref_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) };
 }
 
 /* 3. L'espace client Stripe : carte, factures, résiliation */

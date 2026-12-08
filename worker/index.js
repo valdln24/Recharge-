@@ -114,6 +114,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/handover/ack" && m === "POST") return handoverAck(request, env);
   if (p === "/api/billing/checkout" && m === "POST") return billingCheckout(request, env, url);
   if (p === "/api/offers" && m === "GET") return offers(env);
+  if (p === "/api/code" && m === "GET") { const c = await privateCode(env, url.searchParams.get("c")); if (!c) throw new HttpError(404, "Ce code n'est pas valable."); return json({ code: c.code, month: c.price_month, year: c.price_year }); }
   if (p === "/api/team" && m === "GET") return teamInfo(request, env, url);
   if (p === "/api/team/join" && m === "POST") return teamJoin(request, env);
   if (p === "/api/team/share" && m === "POST") return teamShare(request, env);
@@ -506,6 +507,16 @@ async function billingCheckout(request, env, url) {
     if (u && t.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe : partagez ce code avec vos filleuls.");
     teamName = t.name;
   } else if (tier === "equipe" && teamName.length < 2) throw new HttpError(400, "Donnez un nom à votre équipe.");
+  // Code privé (back-office) : prix réservé, offre Pro seule ; le prix d'équipe passe avant
+  let privCode = "";
+  if (!special && body.code) {
+    const pc = await privateCode(env, body.code);
+    if (!pc) throw new HttpError(404, "Ce code n'est pas valable.");
+    if (tier !== "pro") throw new HttpError(400, "Ce code s'applique à l'offre Pro.");
+    const period = body.period === "year" ? "year" : "month";
+    if (!pc["price_" + period]) throw new HttpError(400, period === "year" ? "Ce code est valable pour le paiement au mois." : "Ce code est valable pour le paiement à l'année.");
+    special = { month: pc.price_month || null, year: pc.price_year || null }; privCode = pc.code;
+  }
   if (u && u.team_id && tier !== "equipe") throw new HttpError(400, "Vous faites partie d'une équipe : choisissez l'offre Équipe pour payer votre part.");
   const founder = !special && (await founderLeft(env)) > 0 && founderDateOk();   // 100 premiers abonnés payants ET jusqu'au 31 janvier inclus
   // Version des CGV/CGU acceptée (case cochée dans l'appli juste avant le paiement), gardée comme preuve dans Stripe
@@ -517,10 +528,15 @@ async function billingCheckout(request, env, url) {
     try { const r = await env.DB.prepare("SELECT id FROM users WHERE ref_code = ?").bind(cleanRef(body.ref)).first(); if (r) { refCode = cleanRef(body.ref); invited = true; } } catch { /* pas de parrainage */ }
   }
   if (!u && tier === "equipe" && teamCode) invited = true;   // nouveau membre d'une équipe : 1 mois offert aussi (sa marraine est rattachée à la création du compte)
-  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder, cgv, refCode, special };
+  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder, cgv, refCode, special, privateCode: privCode };
   return json({ url: await checkout(env, sameOrigin(env, url), offer, u, { invited, refMonths }) });
 }
 /* Prix fondateur : les 100 premiers comptes abonnés (pricing.json), jusqu’au 31/01/2027 (un abonnement arrêté libère la place) */
+async function privateCode(env, raw) {
+  const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+  if (code.length < 6) return null;
+  try { return await env.DB.prepare("SELECT code, price_month, price_year FROM private_codes WHERE code = ? AND active = 1 AND (max_uses IS NULL OR uses < max_uses)").bind(code).first(); } catch { return null; }
+}
 async function founderLeft(env) {
   try { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE founder = 1 AND plan != 'free'").first(); return Math.max(0, FOUNDER_SLOTS - ((r && r.n) || 0)); }
   catch { return 0; }
@@ -666,6 +682,7 @@ async function billingConfirm(request, env) {
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET plan = ?, tier = ?, founder = ?, stripe_customer = ?, stripe_sub = ?, plan_checked_at = ?, ref_pending = MAX(0, ref_pending - ?), trial_end = ?, trial_reminded_at = NULL WHERE id = ?").bind(c.tier, c.tier, c.founder ? 1 : 0, c.customer, c.sub, now(), c.refMonths || 0, c.trialEnd || null, user.id),
     env.DB.prepare("INSERT INTO checkout_used (id, used_at) VALUES (?, ?)").bind(id, now()),
+    ...(c.privateCode ? [env.DB.prepare("UPDATE private_codes SET uses = uses + 1 WHERE code = ?").bind(c.privateCode)] : []),
     // Prix fondateur : garanti 12 mois à partir de la souscription (email d'information 30 jours avant la fin)
     env.DB.prepare("UPDATE users SET founder_since = CASE WHEN ? = 1 THEN COALESCE(founder_since, ?) ELSE founder_since END, founder_period = CASE WHEN ? = 1 THEN ? ELSE founder_period END, cancel_requested_at = NULL, cancel_effective_at = NULL WHERE id = ?")
       .bind(c.founder ? 1 : 0, now(), c.founder ? 1 : 0, c.interval || "month", user.id)

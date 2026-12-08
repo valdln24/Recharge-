@@ -86,6 +86,21 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   </div>
 
   <div class="card">
+    <h2>Codes privés</h2>
+    <p class="muted" style="margin:-4px 0 12px">Un prix réservé (offre Pro), jamais affiché publiquement. Donnez le code ou le lien en privé : la personne voit son prix dans l'écran d'offre, puis dans Stripe. Le code finit par 5 caractères au hasard, impossible à deviner. Sans limite si « Utilisations max » est vide.</p>
+    <form id="fCode">
+      <div class="gift"><input id="cLabel" maxlength="60" placeholder="Pour qui (ex. : bêta fondateur)" aria-label="Pour qui">
+        <input id="cPrefix" maxlength="12" placeholder="Début du code (ex. : BETA)" value="BETA" aria-label="Début du code"></div>
+      <div class="gift" style="margin-top:8px"><input id="cMonth" inputmode="decimal" placeholder="Prix €/mois (ex. : 4,90)" aria-label="Prix par mois">
+        <input id="cYear" inputmode="decimal" placeholder="Prix €/an (vide = au mois seulement)" aria-label="Prix par an">
+        <input id="cMax" inputmode="numeric" placeholder="Utilisations max" aria-label="Utilisations max"></div>
+      <div class="row" style="margin-top:12px"><button class="btnx or" type="submit">Créer le code</button></div>
+      <p id="cMsg"></p>
+    </form>
+    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Code</th><th>Pour qui</th><th>Prix</th><th>Utilisé</th><th>Créé le</th><th></th></tr></thead><tbody id="ct"></tbody></table></div>
+  </div>
+
+  <div class="card">
     <h2>Comptes</h2>
     <div class="row"><input id="q" type="search" placeholder="Rechercher un email" aria-label="Rechercher un email">
       <select id="f" aria-label="Filtrer"><option value="">Tous</option><option value="trial">En essai</option><option value="paid">Abonnés</option><option value="offert">Accès offerts</option><option value="free">Gratuits</option></select></div>
@@ -129,7 +144,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   $("logout").addEventListener("click", function () { setToken(""); location.reload(); });
 
   function start() {
-    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); coachQ(); teams(); logs(); })
+    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); coachQ(); teams(); codes(); logs(); })
       .catch(function (x) { show("login"); if (token) $("lErr").textContent = x.status === 404 ? "Cet email n'a pas accès au back-office." : x.message; setToken(""); });
   }
 
@@ -214,6 +229,30 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
       $("log").innerHTML = L.length ? L.map(function (x) { return "<li><b>" + d(x.at, 1) + "</b> · " + esc(x.action) + (x.target ? " · " + esc(x.target) : "") + (x.detail ? " <span class='muted'>(" + esc(x.detail) + ")</span>" : "") + " <span class='muted'>par " + esc(x.admin) + "</span></li>"; }).join("") : "<li class='muted'>Aucune action pour l'instant.</li>";
     }).catch(function () {});
   }
+  function codes() {
+    api("GET", "admin/codes").then(function (j) {
+      var t = j.codes || [], eu = function (v) { return (v / 100).toFixed(2).replace(".", ",") + " €"; };
+      $("ct").innerHTML = t.length ? t.map(function (x) {
+        return "<tr" + (x.active ? "" : " style='opacity:.5'") + "><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.label || "–") + "</td><td>" + [x.price_month ? eu(x.price_month) + "/mois" : "", x.price_year ? eu(x.price_year) + "/an" : ""].filter(Boolean).join(" · ") +
+          "</td><td>" + n(x.uses) + (x.max_uses ? " / " + n(x.max_uses) : "") + "</td><td>" + d(x.created_at) + "</td><td><button class='lk' data-cl='" + esc(location.origin + "/app/?code=" + x.code) + "'>Copier le lien</button> <button class='lk' data-ca='" + esc(x.code) + "' data-on='" + (x.active ? 0 : 1) + "'>" + (x.active ? "Désactiver" : "Réactiver") + "</button></td></tr>";
+      }).join("") : "<tr><td colspan='6' class='muted'>Aucun code pour l'instant.</td></tr>";
+    }).catch(function (x) { $("cMsg").className = "err"; $("cMsg").textContent = x.message; });
+  }
+  $("ct").addEventListener("click", function (e) {
+    var a = e.target.closest("[data-ca]");
+    if (a) { var on = a.dataset.on === "1"; if (!confirm((on ? "Réactiver" : "Désactiver") + " le code " + a.dataset.ca + " ?" + (on ? "" : "\nLes abonnements déjà pris gardent leur prix."))) return;
+      api("POST", "admin/code-active", { code: a.dataset.ca, active: on, confirm: true }).then(codes).catch(function (x) { alert(x.message); }); return; }
+    var b = e.target.closest("[data-cl]"); if (!b) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.cl) : Promise.reject()).then(function () { b.textContent = "Copié ✓"; }).catch(function () { prompt("Lien du code :", b.dataset.cl); });
+  });
+  $("fCode").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var mo = $("cMonth").value.trim(), an = $("cYear").value.trim();
+    if (!confirm("Créer un code privé à " + (mo ? mo + " €/mois" : "") + (mo && an ? " et " : "") + (an ? an + " €/an" : "") + " ?")) return;
+    api("POST", "admin/code", { label: $("cLabel").value, prefix: $("cPrefix").value, month: mo, year: an, max: $("cMax").value, confirm: true }).then(function (j) {
+      done($("cMsg"), "Code créé : " + j.code + " · lien : " + j.link); $("fCode").reset(); $("cPrefix").value = "BETA"; codes();
+    }).catch(function (x) { $("cMsg").className = "err"; $("cMsg").textContent = x.message; });
+  });
   function done(el, msg) { el.className = "ok"; el.textContent = msg; overview(); users(); logs(); }
   function fail(el, x) { el.className = "err"; el.textContent = x.message; }
 

@@ -114,6 +114,31 @@ export async function adminRoute(p, m, request, env, url, h) {
     await log("prix équipe", code, pm || py ? `${pm ? pm / 100 + " €/mois" : "–"} · ${py ? py / 100 + " €/an" : "–"}` : "prix normal");
     return json({ ok: true, month: pm, year: py });
   }
+  if (p === "/api/admin/codes" && m === "GET") {
+    return json({ codes: (await env.DB.prepare("SELECT * FROM private_codes ORDER BY created_at DESC LIMIT 200").all()).results || [] });
+  }
+  if (p === "/api/admin/code" && m === "POST") {
+    needConfirm();
+    const c = v => { const x = Math.round(parseFloat(String(v == null ? "" : v).replace(",", ".")) * 100); return x >= 100 && x <= 100000 ? x : null; };
+    const pm = c(body.month), py = c(body.year);
+    if (!pm && !py) throw new HttpError(400, "Indiquez au moins un prix (mois ou an).");
+    const prefix = String(body.prefix || "BETA").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "BETA";
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = crypto.getRandomValues(new Uint8Array(5));
+    const code = prefix + "-" + Array.from(rnd, b => abc[b % abc.length]).join("");   // suffixe au hasard : impossible à deviner
+    const max = Math.max(0, Math.min(10000, parseInt(body.max, 10) || 0)) || null;
+    const label = String(body.label || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
+    await env.DB.prepare("INSERT INTO private_codes (code, label, price_month, price_year, max_uses, uses, active, created_at) VALUES (?, ?, ?, ?, ?, 0, 1, ?)").bind(code, label, pm, py, max, now).run();
+    await log("code privé", code, `${label} · ${pm ? pm / 100 + " €/mois" : "–"} · ${py ? py / 100 + " €/an" : "–"} · ${max ? max + " max" : "sans limite"}`);
+    return json({ ok: true, code, link: `${env.APP_ORIGIN || url.origin}/app/?code=${code}` });
+  }
+  if (p === "/api/admin/code-active" && m === "POST") {
+    needConfirm();
+    const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+    const r = await env.DB.prepare("UPDATE private_codes SET active = ? WHERE code = ?").bind(body.active ? 1 : 0, code).run();
+    if (!r.meta || !r.meta.changes) throw new HttpError(404, "Code introuvable.");
+    await log("code privé", code, body.active ? "réactivé" : "désactivé");
+    return json({ ok: true });
+  }
   if (p === "/api/admin/team" && m === "POST") {
     needConfirm();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new HttpError(400, "Cette adresse email ne semble pas valide.");
