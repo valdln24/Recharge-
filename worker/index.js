@@ -53,7 +53,7 @@ export default {
     if (!env.DB && env.STORE) env = { ...env, DB: storeDb(env) };
     ctx.waitUntil(trialReminders(env).then(r => console.log("rappel J-1", JSON.stringify(r))).catch(e => console.error("rappel J-1", e && e.message)));
     ctx.waitUntil(founderNotices(env).then(r => console.log("fin prix fondateur", JSON.stringify(r))).catch(e => console.error("fin prix fondateur", e && e.message)));
-    ctx.waitUntil(morningDigest(env).then(r => r.sent && console.log("email du matin", JSON.stringify(r))).catch(e => console.error("email du matin", e && e.message)));
+    ctx.waitUntil(morningDigest(env, false, { memberStats }).then(r => r.sent && console.log("email du matin", JSON.stringify(r))).catch(e => console.error("email du matin", e && e.message)));
   }
 };
 
@@ -125,6 +125,10 @@ async function route(request, env, url, ctx) {
   if (p === "/api/team/share" && m === "POST") return teamShare(request, env);
   if (p === "/api/team/place" && m === "POST") return teamPlace(request, env);
   if (p === "/api/team/leave" && m === "POST") return teamLeave(request, env);
+  if (p === "/api/team/challenge" && m === "POST") return teamChallenge(request, env);
+  if (p === "/api/team/bravo" && m === "POST") return teamBravo(request, env);
+  if (p === "/api/team/kudos" && m === "GET") return teamKudos(request, env);
+  if (p === "/api/team/invite" && m === "POST") return teamInvite(request, env, url);
   if (p === "/api/team/remove" && m === "POST") return teamRemove(request, env);
   if (p === "/api/billing/confirm" && m === "POST") return billingConfirm(request, env);
   if (p === "/api/billing/portal" && m === "POST") return billingPortal(request, env, url);
@@ -580,6 +584,7 @@ async function createTeam(env, ownerId, name) {
   ]);
   return id;
 }
+const day0 = ms => new Date(ms).toISOString().slice(0, 10);
 async function teamInfo(request, env, url) {
   const u = await auth(request, env);
   if (!u.team_id) return json({ team: null });
@@ -593,10 +598,12 @@ async function teamInfo(request, env, url) {
   /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
   const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
   const under = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
-  const stats = async i => { const x = rows0[i]; /* Dans une équipe, les chiffres d'activité (des totaux) sont visibles par les responsables au-dessus : c'est la règle des conditions d'utilisation. Jamais les clients. */
+  const datas = [];
+  const stats = async i => { const x = rows0[i]; if (list[i].stats) return; /* Dans une équipe, les chiffres d'activité (des totaux) sont visibles par les responsables au-dessus : c'est la règle des conditions d'utilisation. Jamais les clients. */
     const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
     let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
-    list[i].stats = memberStats(data, T); };
+    datas[i] = data; list[i].stats = memberStats(data, T); };
+  for (let i = 0; i < rows0.length && i < 300; i++) await stats(i);
   rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l) list[i].up = l.email; if (l && l.id !== t.owner_id) list[i].lead = l.group_name || l.email; });   // up : la personne du dessus (arbre sans limite de niveaux)
   // Vue araignée : chaque membre appartient au groupe de la personne placée directement sous la tête de réseau
   rows0.forEach((x, i) => { if (x.id === t.owner_id) return; let c = x;
@@ -617,7 +624,18 @@ async function teamInfo(request, env, url) {
     for (let i = 0; i < rows0.length; i++) await stats(i);
   }
   const paying = list.filter(x => x.active).length;
-  return json({ team: { share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  /* Podium de la semaine : plans du jour terminés puis actions de prospection (jamais le chiffre d'affaires) */
+  const ranked = list.filter(x => x.stats).map(x => ({ name: x.group && !x.owner ? x.group : x.email.split("@")[0], plans: x.stats.full7, dev: x.stats.dev7, me: x.me }))
+    .sort((a, b) => b.plans - a.plans || b.dev - a.dev);
+  const myRank = ranked.findIndex(x => x.me) + 1;
+  const podium = ranked.slice(0, 5).map(x => ({ name: x.name, plans: x.plans, dev: x.dev, me: x.me || undefined }));
+  let challenge = null;
+  const tc = await env.DB.prepare("SELECT challenge FROM teams WHERE id = ?").bind(t.id).first();
+  if (tc && tc.challenge) { try { const ch = JSON.parse(tc.challenge), vals = rows0.map((x, i) => chalValue(datas[i], ch, T));
+    const n = vals.length || 1, done = vals.filter(v => v >= ch.target).length, me = vals[rows0.findIndex(x => x.id === u.id)] || 0;
+    challenge = { ...ch, n, done, pct: Math.round(100 * vals.reduce((a, v) => a + Math.min(v, ch.target), 0) / (ch.target * n)), mine: me, over: day0(T) > ch.end };
+  } catch (e) { challenge = null; } }
+  return json({ team: { podium, myRank, challenge, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
@@ -626,7 +644,7 @@ const OUT_TYPES = ["gen", "care", "relance", "pcontact", "suivi", "bouche", "new
 function memberStats(raw, T) {
   let d; try { d = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { d = null; }
   const day = ms => new Date(ms).toISOString().slice(0, 10), w7 = day(T - 7 * 864e5), m0 = day(T).slice(0, 8) + "01";
-  if (!d) return { satOk: 0, satKo: 0, care7: 0, ai7: 0, aiP7: 0, rap: 0, r7: 0, v: 0, ca: 0, nc: 0, np: 0, rec: 0, last: null, cl: 0, dev7: 0, list: 0, hot: 0, warm: 0, cold: 0, dayDone: 0, dayTot: 0, streak: 0, full7: 0 };
+  if (!d) return { tod: { done: 0, tot: 0, dev: 0, hot: 0, rel: 0, nc: 0, rec: 0 }, hot7: 0, yFull: false, satOk: 0, satKo: 0, care7: 0, ai7: 0, aiP7: 0, rap: 0, r7: 0, v: 0, ca: 0, nc: 0, np: 0, rec: 0, last: null, cl: 0, dev7: 0, list: 0, hot: 0, warm: 0, cold: 0, dayDone: 0, dayTot: 0, streak: 0, full7: 0 };
   const real = a => (Array.isArray(a) ? a : []).filter(x => x && !x.example);
   const ev = real(d.events).filter(e => !e.skip), sales = real(d.sales), month = sales.filter(x => (x.date || "") >= m0);
   const dates = ev.filter(e => OUT_TYPES.includes(e.type)).map(e => e.date).concat(sales.map(x => x.date), real(d.clients).map(c => c.createdAt), real(d.prospects).map(c => c.createdAt)).filter(Boolean).sort();
@@ -652,6 +670,13 @@ function memberStats(raw, T) {
     dayDone: +td[0] || 0, dayTot: +td[1] || 0, streak, full7 };
   // Avis des clients (7 jours) et usage du coach IA (7 jours) : des nombres seulement, jamais de nom
   real(d.clients).forEach(c => (Array.isArray(c.satLog) ? c.satLog : []).forEach(l => { if ((l.date || "") >= w7) { if (l.v === "ok") act.satOk = (act.satOk || 0) + 1; else if (l.v === "mixed" || l.v === "ko") act.satKo = (act.satKo || 0) + 1; } }));
+  /* Aujourd'hui, en direct : prospection, contacts chauds, relances, nouveaux contacts, recommandations, plan du jour */
+  const dev = e => ["pcontact", "gen", "bouche"].includes(e.type), hotIds = new Set(real(d.prospects).filter(x => x.heat === "chaud").map(x => x.id));
+  const evT = ev.filter(e => e.date === today0), born = x => String(x.createdAt || "").slice(0, 10) === today0;
+  act.tod = { done: act.dayDone, tot: act.dayTot, dev: evT.filter(dev).length, hot: evT.filter(e => e.type === "pcontact" && hotIds.has(e.prospectId)).length,
+    rel: evT.filter(e => OUT_TYPES.includes(e.type) && !dev(e)).length, nc: real(d.clients).filter(born).length + real(d.prospects).filter(born).length, rec: evT.filter(e => e.type === "bouche").length };
+  act.hot7 = ev.filter(e => e.type === "pcontact" && hotIds.has(e.prospectId) && (e.date || "") >= w7).length;
+  act.yFull = full(day(T - 864e5));
   act.satOk = act.satOk || 0; act.satKo = act.satKo || 0; act.care7 = ev.filter(e => e.type === "care" && (e.date || "") >= w7).length;
   const cg = d.coachLog && typeof d.coachLog === "object" ? d.coachLog : {}; act.ai7 = 0; act.aiP7 = 0;
   Object.keys(cg).forEach(k => { if (k >= w7 && Array.isArray(cg[k])) { act.ai7 += +cg[k][0] || 0; act.aiP7 += +cg[k][1] || 0; } });
@@ -659,6 +684,15 @@ function memberStats(raw, T) {
     ca: Math.round(month.reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0)),
     nc: real(d.clients).filter(c => (c.createdAt || "") >= m0).length, np: real(d.prospects).filter(c => (c.createdAt || "") >= m0).length,
     rec: ev.filter(e => e.type === "bouche" && (e.date || "") >= m0).length, last: dates.length ? dates[dates.length - 1] : null };
+}
+/* Défi d'équipe : la valeur d'une personne entre le début et la fin du défi (jours de plan complet, ou actions de prospection) */
+function chalValue(raw, ch, T) {
+  const d = raw && typeof raw === "object" ? raw : null; if (!d || !ch) return 0;
+  const end = Math.min(T, Date.parse(ch.end + "T23:59:59Z")), day = ms => new Date(ms).toISOString().slice(0, 10);
+  if (ch.kind === "plan") { const dl = d.dayLog || {}; let n = 0;
+    for (let x = Date.parse(ch.start + "T00:00:00Z"); x <= end; x += 864e5) { const v = dl[day(x)]; if (Array.isArray(v) && v[1] > 0 && v[0] >= v[1]) n++; } return n; }
+  const e1 = day(end);
+  return (Array.isArray(d.events) ? d.events : []).filter(e => e && !e.example && !e.skip && ["pcontact", "gen", "bouche"].includes(e.type) && e.date >= ch.start && e.date <= e1).length;
 }
 /* Les responsables gèrent leur partie : la tête de réseau tout le réseau, un responsable de groupe les personnes sous lui */
 async function teamPlace(request, env) {
@@ -689,6 +723,80 @@ async function teamPlace(request, env) {
   }
   await env.DB.prepare("UPDATE users SET referred_by = ?" + (group !== undefined ? ", group_name = ?" : "") + " WHERE id = ?").bind(...(group !== undefined ? [under, group, target.id] : [under, target.id])).run();
   return json({ ok: true });
+}
+/* Défi d'équipe : lancé ou arrêté par la tête de réseau, visible par toute l'équipe */
+async function teamChallenge(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  const t = u.team_id ? await env.DB.prepare("SELECT id, owner_id FROM teams WHERE id = ?").bind(u.team_id).first() : null;
+  if (!t || t.owner_id !== u.id) throw new HttpError(403, "Seule la tête de réseau lance un défi d'équipe.");
+  if (body.stop === true) { await env.DB.prepare("UPDATE teams SET challenge = NULL WHERE id = ?").bind(t.id).run(); return json({ ok: true }); }
+  const kind = body.kind === "prosp" ? "prosp" : "plan", days = Math.max(3, Math.min(30, parseInt(body.days, 10) || 7));
+  const target = Math.max(1, Math.min(kind === "plan" ? days : 500, parseInt(body.target, 10) || (kind === "plan" ? 5 : 20)));
+  const start = day0(Date.now()), end = day0(Date.now() + (days - 1) * 864e5);
+  const ch = { kind, target, days, start, end };
+  await env.DB.prepare("UPDATE teams SET challenge = ? WHERE id = ?").bind(JSON.stringify(ch), t.id).run();
+  return json({ ok: true, challenge: ch });
+}
+/* Bravo dans l'appli : de la tête de réseau ou d'un responsable vers une personne de son groupe */
+async function teamBravo(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
+  const t = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
+  const rows = (await env.DB.prepare("SELECT id, email, referred_by, group_name FROM users WHERE team_id = ?").bind(u.team_id).all()).results || [];
+  const byId = new Map(rows.map(x => [x.id, x])), to = rows.find(x => x.email === String(body.email || "").trim().toLowerCase());
+  if (!to || to.id === u.id) throw new HttpError(404, "Cette personne ne fait pas partie de votre groupe.");
+  let ok = t && t.owner_id === u.id; for (let p = to.referred_by, n = 0; !ok && p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === u.id) ok = true;
+  if (!ok) throw new HttpError(403, "Vous ne pouvez féliciter que les personnes de votre groupe.");
+  const text = String(body.text || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 240);
+  if (text.length < 2) throw new HttpError(400, "Écrivez un petit mot.");
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM kudos WHERE to_user = ? AND created_at > ?").bind(to.id, now() - 864e5).first();
+  if (recent && recent.n >= 10) throw new HttpError(429, "Assez de bravos pour aujourd'hui : elle ou il les verra en ouvrant l'appli.");
+  const me = rows.find(x => x.id === u.id) || {}, from = String(body.fromName || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || me.group_name || u.email.split("@")[0];
+  await env.DB.prepare("INSERT INTO kudos (id, to_user, from_label, text, created_at, seen) VALUES (?, ?, ?, ?, ?, 0)").bind(crypto.randomUUID(), to.id, from, text, now()).run();
+  return json({ ok: true });
+}
+/* Les bravos reçus (non vus) : affichés à l'ouverture de l'appli, puis marqués comme vus */
+async function teamKudos(request, env) {
+  const u = await auth(request, env);
+  const r = (await env.DB.prepare("SELECT id, from_label, text, created_at FROM kudos WHERE to_user = ? AND seen = 0 ORDER BY created_at LIMIT 5").bind(u.id).all()).results || [];
+  if (r.length) await env.DB.prepare("UPDATE kudos SET seen = 1 WHERE to_user = ? AND seen = 0").bind(u.id).run();
+  return json({ kudos: r.map(x => ({ from: x.from_label, text: x.text })) });
+}
+/* Inviter par email : la réponse est toujours la même, que la personne soit déjà sur Recharge ou non (personne ne peut s'en servir pour fouiller).
+   Le lien envoyé fait le tri à l'ouverture. Limite : 30 invitations par 24 h, pas deux fois la même adresse en 7 jours. */
+async function teamInvite(request, env, url) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
+  const t = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(u.team_id).first();
+  const list = [...new Set((Array.isArray(body.emails) ? body.emails : String(body.emails || "").split(/[\s,;]+/)).map(e => cleanEmail(e)).filter(e => validEmail(e) && e !== u.email))].slice(0, 15);
+  if (!list.length) throw new HttpError(400, "Indiquez au moins une adresse email valable.");
+  const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM team_invites WHERE user_id = ? AND created_at > ?").bind(u.id, now() - 864e5).first();
+  let room = Math.max(0, 30 - ((day && day.n) || 0));
+  if (!room) throw new HttpError(429, "Vous avez envoyé beaucoup d'invitations aujourd'hui : réessayez demain, ou partagez votre lien sur WhatsApp.");
+  const from = String(body.fromName || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || u.email.split("@")[0];
+  const link = `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`;
+  for (const e of list) {
+    if (!room) break;
+    const dup = await env.DB.prepare("SELECT 1 FROM team_invites WHERE user_id = ? AND email = ? AND created_at > ?").bind(u.id, e, now() - 7 * 864e5).first();
+    if (dup) continue;
+    await env.DB.prepare("INSERT INTO team_invites (user_id, email, created_at) VALUES (?, ?, ?)").bind(u.id, e, now()).run(); room--;
+    if (env.RESEND_API_KEY) await sendTeamInvite(env, e, from, t.name, link);
+  }
+  return json({ ok: true });
+}
+async function sendTeamInvite(env, email, from, team, link) {
+  const e = x => String(x).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const subject = `${from} vous invite dans « ${team} » sur Recharge`;
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f7f5f2"><div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:28px 20px;color:#101312">
+    <p style="font-size:20px;font-weight:bold;margin:0 0 14px">${e(from)} vous invite dans « ${e(team)} »</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Recharge vous dit chaque jour quels clients relancer, au bon moment, avec le message prêt à envoyer. Votre équipe suit ses progrès ensemble.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 22px">Ce lien vous place au bon endroit. Vous avez déjà Recharge ? Vous gardez tout : vos clients, votre abonnement et, si vous avez une équipe, toute votre équipe, si vous l'acceptez.</p>
+    <p style="margin:0 0 24px"><a href="${e(link)}" style="display:inline-block;background:#ff5e1f;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 26px;border-radius:999px">Rejoindre l'équipe</a></p>
+    <p style="font-size:13px;color:#6b706e;line-height:1.5;margin:0">Vous n'attendiez pas cet email ? Ignorez-le simplement : rien ne se passe sans vous.</p></div></body></html>`;
+  const text = `${from} vous invite dans « ${team} » sur Recharge.\n\nRejoindre : ${link}\n\nVous avez déjà Recharge ? Vous gardez tout. Rien ne se passe sans votre accord.`;
+  try { const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [email], reply_to: env.EMAIL_REPLY_TO || undefined, subject, html, text }) });
+    if (!r.ok) console.error("invitation équipe", r.status); } catch (err) { console.error("invitation équipe", err && err.message); }
 }
 /* Le membre choisit de partager (ou non) ses chiffres avec sa tête de réseau */
 async function teamShare(request, env) {

@@ -1279,6 +1279,7 @@ async function afterLogin(r) {
   if (ensuite === "parrain") setTimeout(() => openParrain(), 900);
   if (ensuite === "equipe") setTimeout(() => joinTeam(), 900);
   setTimeout(takeHandovers, 1500);   // clients confiés par une personne de l'équipe
+  setTimeout(teamPulse, 1800);   // bravos reçus, défi et podium de l'équipe
   if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
   const lastA = readLS(LAST_KEY), prev = session && session.email === r.user.email ? { rev: sync.rev, dirty: !!sync.dirty } : lastA && lastA.email === r.user.email ? lastA : null;
   session = { token: r.session, email: r.user.email, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team };
@@ -1476,7 +1477,9 @@ function openTmDetail(e) {
   openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px"><i class="tmdot ${c}"></i>${esc(lab)}${x.group ? ` · ${esc(x.group)}` : ""}</p>
     <div class="kstats" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
+      ${(() => { const d = st.tod || {}; return `<div style="grid-column:1/-1;text-align:left"><b style="font-size:15px">Aujourd'hui</b><span>${d.tot ? `plan ${d.done}/${d.tot}` : "plan pas encore ouvert"} · ${d.dev || 0} prospection${d.dev > 1 ? "s" : ""} · ${d.hot || 0} contact${d.hot > 1 ? "s" : ""} chaud${d.hot > 1 ? "s" : ""} · ${d.rel || 0} relance${d.rel > 1 ? "s" : ""} · ${d.nc || 0} nouveau${d.nc > 1 ? "x" : ""} contact${d.nc > 1 ? "s" : ""} · ${d.rec || 0} reco.</span></div>`; })()}
       <div style="grid-column:1/-1"><b class="num">${euros(st.rap)}</b><span>rapportés par Recharge ce mois-ci</span></div>
+      ${k(st.hot7 || 0, "contacts chauds écrits (7 j)")}${k(st.yFull ? "oui" : "non", "plan terminé hier")}
       ${k(st.dayTot ? `${st.dayDone} / ${st.dayTot}` : "–", "actions du plan du jour faites")}${k(st.streak, "jours d'affilée plan terminé")}
       ${k(`${st.full7} / 7`, "jours complets cette semaine")}${k(st.r7, "relances cette semaine")}
       ${k(st.dev7, "actions de prospection (7 j)")}${k(st.list, "contacts dans la liste de noms")}
@@ -1486,7 +1489,7 @@ function openTmDetail(e) {
       ${k(`${st.satOk} · ${st.satKo}`, "clients satisfaits · mitigés ou déçus (7 j)")}${k(st.care7, "clients recontactés après un avis mitigé (7 j)")}
       ${k(st.ai7, "questions au coach IA (7 j)")}${k(st.aiP7, "dont pour prospecter")}</div>
     ${(() => { const H = tmHelp(st); return H.length ? `<div class="card pad" style="margin-top:10px"><b>À aider</b>${H.map(h => `<p style="margin:6px 0 0">${esc(h)}</p>`).join("")}<button class="btn orange" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Préparer mon accompagnement avec le coach</button></div>` : ""; })()}
-    ${B.length ? `<div class="card pad" style="margin-top:10px"><b>À féliciter</b>${B.map(b => `<p style="margin:6px 0 0">${esc(b)}</p>`).join("")}<a class="btn primary send" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, B[0]))}" target="_blank" rel="noopener">${I.wa}<span class="sl">Le féliciter sur WhatsApp</span></a></div>` : ""}
+    ${B.length ? `<div class="card pad" style="margin-top:10px"><b>À féliciter</b>${B.map(b => `<p style="margin:6px 0 0">${esc(b)}</p>`).join("")}<a class="btn primary send" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, B[0]))}" target="_blank" rel="noopener">${I.wa}<span class="sl">Le féliciter sur WhatsApp</span></a><button class="btn soft" style="margin-top:8px" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, B[0]))}">Lui envoyer un bravo dans l'appli</button></div>` : ""}
     <button class="btn soft" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Demander au coach comment l'accompagner</button>
     <button class="btn soft" style="margin-top:8px" data-act="teamOpen">Retour au réseau</button>
     <p class="hint">Seulement des totaux : aucun nom de client ne sort de son téléphone.</p>`);
@@ -1500,12 +1503,15 @@ function teamPerf(t, title = "Les résultats de l'équipe", manage = false, rows
   const cheer = M.filter(x => !x.me).map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]);
   const helpL = M.filter(x => !x.me).map(x => [x, tmHelp(x.stats)[0]]).filter(y => y[1]);
   return `<h4 style="margin:18px 0 8px">${esc(title)}</h4>
-    ${cheer.length ? `<div class="card pad" style="margin-bottom:10px"><b>À féliciter</b>${cheer.slice(0, 5).map(([x, b]) => `<div class="row" style="align-items:center;margin-top:8px"><span style="min-width:0"><b style="font-weight:650">${esc(tmName(x.email))}</b><br><small>${esc(b)}</small></span><a class="chip" style="flex:none" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">Féliciter</a></div>`).join("")}</div>` : ""}
+    ${todayFeed(M)}
+    ${cheer.length ? `<div class="card pad" style="margin-bottom:10px"><b>À féliciter</b>${cheer.slice(0, 5).map(([x, b]) => `<div class="row" style="align-items:center;margin-top:8px"><span style="min-width:0"><b style="font-weight:650">${esc(tmName(x.email))}</b><br><small>${esc(b)}</small></span><a class="chip" style="flex:none" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a><button class="chip" style="flex:none" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button></div>`).join("")}</div>` : ""}
     ${helpL.length ? `<div class="card pad" style="margin-bottom:10px"><b>À aider</b>${helpL.slice(0, 5).map(([x, h]) => `<div class="row" style="align-items:center;margin-top:8px"><span style="min-width:0"><b style="font-weight:650">${esc(tmName(x.email))}</b><br><small>${esc(h)}</small></span><button class="chip" style="flex:none" data-act="tmDetail" data-e="${esc(x.email)}">Voir</button></div>`).join("")}</div>` : ""}
     <div class="kstats" style="grid-template-columns:repeat(2,1fr)">
       <div style="grid-column:1/-1"><b class="num">${euros(tot("rap"))}</b><span>rapportés par Recharge ce mois-ci (relances, prospects devenus clients, recommandations)</span></div>
       <div><b class="num">${M.filter(x => x.stats.dayTot && x.stats.dayDone >= x.stats.dayTot).length} / ${M.length}</b><span>plans du jour terminés aujourd'hui</span></div>
       <div><b class="num">${tot("dev7")}</b><span>actions de prospection cette semaine</span></div>
+      <div><b class="num">${tot("hot7")}</b><span>contacts chauds écrits cette semaine</span></div>
+      <div><b class="num">${M.reduce((n, x) => n + (x.stats.full7 || 0), 0)}</b><span>plans du jour terminés cette semaine</span></div>
       <div><b class="num">${tot("cl")}</b><span>clients suivis au total</span></div>
       <div><b class="num">${tot("hot")} · ${tot("warm")} · ${tot("cold")}</b><span>prospects chauds · tièdes · froids</span></div>
       <div><b class="num">${tot("r7")}</b><span>relances cette semaine</span></div>
@@ -1515,6 +1521,58 @@ function teamPerf(t, title = "Les résultats de l'équipe", manage = false, rows
       <div style="grid-column:1/-1"><b class="num" style="display:flex;gap:16px;justify-content:center">${dot("ok")}${S3.ok}&nbsp; ${dot("mid")}${S3.mid}&nbsp; ${dot("bad")}${S3.bad}</b><span>actifs · à accompagner · décrochent</span></div></div>
     <div class="card list" style="margin-top:10px">${rows}</div>
     <p class="hint">Des totaux seulement, jamais les clients. Statut : actif si une action dans les 7 derniers jours, à accompagner au-delà, décroche après 21 jours.</p>`;
+}
+/* Le fil du jour : qui a fait quoi aujourd'hui, en direct (des nombres, jamais de client) */
+function todayFeed(M) {
+  if (!M.length) return "";
+  const v = x => { const d = (x.stats && x.stats.tod) || {}; return (d.done || 0) * 2 + (d.dev || 0) + (d.rel || 0) + (d.nc || 0); };
+  const L = [...M].sort((a, b) => v(b) - v(a)), on = L.filter(x => v(x) > 0).length;
+  const line = x => { const d = x.stats.tod || {}, bits = [];
+    if (d.tot) bits.push(d.done >= d.tot ? `<b>plan terminé</b> (${d.done}/${d.tot})` : `plan ${d.done}/${d.tot}`);
+    if (d.dev) bits.push(`${d.dev} prospection${d.dev > 1 ? "s" : ""}`); if (d.hot) bits.push(`${d.hot} contact${d.hot > 1 ? "s" : ""} chaud${d.hot > 1 ? "s" : ""}`);
+    if (d.rel) bits.push(`${d.rel} relance${d.rel > 1 ? "s" : ""}`); if (d.nc) bits.push(`${d.nc} nouveau${d.nc > 1 ? "x" : ""} contact${d.nc > 1 ? "s" : ""}`); if (d.rec) bits.push(`${d.rec} reco.`);
+    return `<div class="row" style="align-items:center"><span style="min-width:0"><b style="font-weight:650;cursor:pointer" data-act="tmDetail" data-e="${esc(x.email)}">${esc(tmName(x.email))}</b>${x.me ? " <small>(vous)</small>" : ""}<br><small>${v(x) > 0 ? bits.join(" · ") : "pas encore démarré aujourd'hui"}</small></span></div>`; };
+  return `<div class="card pad" style="margin-bottom:10px"><b>Aujourd'hui</b> <small class="hint" style="margin:0">· ${on} sur ${M.length} ${on > 1 ? "ont" : "a"} déjà agi</small>
+    <div class="list" style="margin-top:6px">${L.slice(0, 12).map(line).join("")}</div>${L.length > 12 ? `<p class="hint">et ${L.length - 12} autres</p>` : ""}</div>`;
+}
+/* Podium de la semaine et défi d'équipe : visibles par toute l'équipe */
+function podiumHTML(t) {
+  if (!t.podium || t.podium.length < 2) return "";
+  return `<h4 style="margin:18px 0 8px">Le podium de la semaine</h4><div class="card list">${t.podium.map((x, i) => `<div class="row" style="align-items:center"><span style="min-width:0"><b class="num" style="display:inline-block;width:24px">${i + 1}</b><b style="font-weight:${x.me ? 800 : 650}">${esc(x.name)}</b>${x.me ? " <small>(vous)</small>" : ""}<br><small style="margin-left:24px">${x.plans} jour${x.plans > 1 ? "s" : ""} de plan terminé · ${x.dev} prospection${x.dev > 1 ? "s" : ""}</small></span></div>`).join("")}</div>
+    ${t.myRank > 5 ? `<p class="hint">Vous êtes ${t.myRank}e cette semaine. Terminer son plan du jour, c'est ce qui fait monter.</p>` : `<p class="hint">Classé sur les jours de plan terminé, puis la prospection. Jamais sur le chiffre d'affaires.</p>`}`;
+}
+const chalLabel = c => c.kind === "plan" ? `${c.target} jour${c.target > 1 ? "s" : ""} de plan terminé sur ${c.days}` : `${c.target} actions de prospection en ${c.days} jours`;
+function challengeHTML(t) {
+  const c = t.challenge;
+  if (!c) return t.owner ? `<button class="btn soft" style="margin-top:12px" data-act="chalNew">Lancer un défi d'équipe</button>` : "";
+  return `<div class="card pad" style="margin-top:12px"><b>Défi d'équipe${c.over ? " (terminé)" : ""}</b><p style="margin:4px 0 8px">Chacun : ${esc(chalLabel(c))}, jusqu'au ${fmtLong(c.end)}.</p>
+    <div style="height:12px;border-radius:999px;background:var(--line,#eee);overflow:hidden"><div style="height:100%;width:${Math.min(100, c.pct)}%;background:var(--orange,#ff5e1f)"></div></div>
+    <p class="hint" style="margin:6px 0 0"><b>${c.pct} %</b> de l'objectif commun · ${c.done} sur ${c.n} ${c.done > 1 ? "l'ont réussi" : "l'a réussi"} · vous : ${Math.min(c.mine, c.target)} / ${c.target}</p>
+    ${t.owner ? `<button class="linkbtn" data-act="chalNew">${c.over ? "Lancer un nouveau défi" : "Changer de défi"}</button><button class="linkbtn danger-link" data-act="chalStop">Arrêter le défi</button>` : ""}</div>`;
+}
+function openChallenge() {
+  openSheet(`<div class="shead"><h3>Lancer un défi d'équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Toute l'équipe le voit dans son appli, avec une barre de progression commune.</p>
+    <div class="card list" style="margin-top:12px">
+      <button class="row" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer" data-act="chalGo" data-k="plan" data-n="5" data-d="7"><span><b>Plan du jour terminé</b><br><small>5 jours sur 7, pour chacun</small></span><span aria-hidden="true">›</span></button>
+      <button class="row" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer" data-act="chalGo" data-k="plan" data-n="7" data-d="7"><span><b>Plan du jour tous les jours</b><br><small>7 jours sur 7, pour chacun</small></span><span aria-hidden="true">›</span></button>
+      <button class="row" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer" data-act="chalGo" data-k="prosp" data-n="20" data-d="7"><span><b>Prospection</b><br><small>20 actions de prospection en 7 jours, pour chacun</small></span><span aria-hidden="true">›</span></button>
+      <button class="row" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer" data-act="chalGo" data-k="prosp" data-n="50" data-d="14"><span><b>Grande prospection</b><br><small>50 actions de prospection en 14 jours, pour chacun</small></span><span aria-hidden="true">›</span></button></div>`);
+}
+function openInviteMail() {
+  openSheet(`<div class="shead"><h3>Inviter par email</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Tapez les emails de vos partenaires, qu'ils aient Recharge ou pas. Chacun reçoit votre lien et arrive au bon endroit. Une tête d'équipe déjà sur Recharge choisit de vous rejoindre avec toute son équipe.</p>
+    <textarea class="input" id="invMails" rows="5" placeholder="une adresse par ligne" style="margin-top:12px;width:100%"></textarea>
+    <button class="btn primary" style="margin-top:10px" data-act="invGo">Envoyer les invitations</button><p class="hint">Jusqu'à 15 adresses à la fois.</p>`);
+}
+/* Les infos d'équipe gardées pour l'écran du coach (défi, place au podium) et les bravos reçus */
+let teamCache = null;
+async function teamPulse() {
+  if (DEMO || VISITE || !session || !session.team) return;
+  try { const k = await api("GET", "team/kudos"); if (k.kudos && k.kudos.length) {
+    /* On attend qu'aucune autre fenêtre ne soit ouverte : le bravo ne doit jamais passer inaperçu */
+    const show = (n = 0) => { if (document.querySelector(".sheet") && n < 90) return setTimeout(() => show(n + 1), 2000);
+      openSheet(`<div class="shead"><h3>Bravo !</h3>${closeBtn}</div>${k.kudos.map(x => `<div class="card pad" style="margin-top:10px"><p style="margin:0">${esc(x.text)}</p><small class="hint" style="margin:6px 0 0;display:block">de ${esc(x.from)}</small></div>`).join("")}<button class="btn primary" style="margin-top:12px" data-act="close">Merci !</button>`); };
+    setTimeout(show, 1200); } } catch (e) {}
+  try { const r = await api("GET", "team"); if (r.team) { teamCache = { challenge: r.team.challenge, myRank: r.team.myRank, n: (r.team.podium || []).length }; render(); } } catch (e) {}
 }
 /* Vue araignée de la tête de réseau : le réseau au centre, une bulle par groupe ; un appui ouvre les partenaires du groupe */
 let spiderTeam = null;
@@ -1587,7 +1645,7 @@ function teamStart(t, msgTxt) {
   return `<h4 style="margin:16px 0 0">Démarrer votre équipe en 3 étapes</h4>
     ${st(1, "Ajouter des partenaires", "Envoyez votre lien. Chaque personne qui s'inscrit avec arrive sous vous.", `<a class="btn primary send" style="margin-top:8px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Envoyer mon lien sur WhatsApp</span></a><button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien</button>`)}
     ${st(2, "Ajouter des équipes", "Vos responsables envoient à leur tour leur propre lien (dans « Mon équipe ») : leur équipe se range sous eux, toute seule.")}
-    <div class="notice" style="margin-top:10px"><span><b>Une partie de votre réseau est déjà sur Recharge ?</b><br>Envoyez votre lien à leur tête d'équipe. Elle accepte d'un appui et son équipe rejoint votre réseau telle quelle : rien ne change pour ses partenaires, ni leur abonnement, ni leur organisation.</span></div>
+    <div class="notice" style="margin-top:10px"><span><b>Une partie de votre réseau est peut-être déjà sur Recharge</b><br>Pas besoin de savoir qui : envoyez votre lien à toutes vos premières lignes, qu'elles aient Recharge ou pas. Chacune arrive au bon endroit, et une équipe déjà sur Recharge vous rejoint telle quelle si elle l'accepte : rien ne change pour ses partenaires, ni leur abonnement, ni leur organisation.</span></div>
     ${st(3, "Voir les résultats", "Rien à régler : dès que vos partenaires utilisent Recharge, leurs chiffres apparaissent ici. Les clients, jamais.")}`;
 }
 async function openTeam() {
@@ -1604,6 +1662,8 @@ async function openTeam() {
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <p class="hint" style="margin-top:12px">Dans une équipe, vos chiffres d'activité (des totaux : relances, ventes, prospects, plan du jour) sont visibles par les responsables au-dessus de vous. Vos clients, jamais : ni nom, ni numéro.</p>
     ${t.sub ? `<h4 style="margin:18px 0 0">${esc(t.group || "Mon équipe dans le réseau")}</h4>` + nodeHTML(t, (t.sub.find(x => x.me) || {}).email) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
+    ${challengeHTML(t)}${podiumHTML(t)}
+    ${t.active ? `<button class="btn soft" style="margin-top:12px" data-act="invMail">Inviter par email</button>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
   const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
@@ -1613,11 +1673,13 @@ async function openTeam() {
     ${t.kpi && t.members.length > 1 ? `<div class="kstats" style="grid-template-columns:repeat(2,1fr)"><div><b class="num">${t.kpi.active}</b><span>parts payées</span></div><div><b class="num">${t.kpi.trial}</b><span>en essai</span></div>
       <div><b class="num">${t.kpi.week}</b><span>actifs cette semaine</span></div><div><b class="num">${t.kpi.new30}</b><span>arrivés ce mois-ci</span></div>
       <div><b class="num">${t.kpi.byMe}</b><span>venus grâce à vous</span></div><div><b class="num">${t.kpi.months}</b><span>mois gagnés</span></div></div>` : ""}
-    ${t.members.length <= 1 ? teamStart(t, msgTxt) : ""}
+    ${t.members.length <= 1 ? teamStart(t, msgTxt) : challengeHTML(t)}
     ${t.kpi && t.members.length > 1 ? teamSpider(t) + nodeHTML(t, (t.members.find(x => x.owner) || {}).email) : ""}
-    ${t.members.length <= 1 ? "" : `${t.kpi ? `<button class="btn soft" style="margin-top:10px" data-act="teamCoach">Demander au coach comment faire progresser mon équipe</button>` : ""}
+    ${t.members.length > 1 ? podiumHTML(t) : ""}
+    ${t.members.length <= 1 ? `<button class="btn soft" style="margin-top:8px" data-act="invMail">Inviter par email</button>` : `${t.kpi ? `<button class="btn soft" style="margin-top:10px" data-act="teamCoach">Demander au coach comment faire progresser mon équipe</button>` : ""}
     <a class="btn primary send" style="margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Inviter sur WhatsApp</span></a>
     <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier le lien d'invitation</button>
+    <button class="btn soft" style="margin-top:8px" data-act="invMail">Inviter par email</button>
     <p class="hint">Un seul lien pour tout : une personne seule arrive sous vous, et une équipe déjà sur Recharge peut rejoindre votre réseau en entier (sa tête de réseau accepte d'un appui).</p>
     <div class="card list" style="margin-top:14px">${t.members.map(x => `<div class="row"><span style="min-width:0"><b style="font-weight:650">${esc(x.email)}</b>${x.owner ? `<br><small>vous gérez l'équipe</small>` : `<br><small>${x.trial ? "en essai" : x.active ? "part active" : "part pas encore payée"}${x.byMe ? " · venu grâce à vous" : ""}${x.week ? " · actif cette semaine" : ""}</small>`}</span>${x.owner ? "" : `<button class="x" data-act="teamRemove" data-e="${esc(x.email)}" aria-label="Retirer ${esc(x.email)}">${I.x}</button>`}</div>`).join("")}</div>
     <p class="hint">Pas de limite de taille : chaque filleul qui rejoint paie sa propre part. Retirer un membre arrête aussi sa part.</p>`}`);
@@ -4560,7 +4622,7 @@ function coachOpps() {
 }
 /* Accès direct à « Mon équipe » pour les responsables et les membres d'une équipe (sous le coach, et en haut du menu) */
 const teamEntry = () => !DEMO && session && (session.team || session.plan === "equipe")
-  ? `<button class="parcard" data-act="teamOpen" style="margin:14px 0"><small>Mon équipe</small><b>Mes équipes et leurs résultats</b><span>Qui a fait son plan du jour, qui aider, qui féliciter ›</span></button>` : "";
+  ? `<button class="parcard" data-act="teamOpen" style="margin:14px 0"><small>Mon équipe</small><b>${teamCache && teamCache.challenge && !teamCache.challenge.over ? `Défi : ${teamCache.challenge.pct} % · vous ${Math.min(teamCache.challenge.mine, teamCache.challenge.target)}/${teamCache.challenge.target}` : "Mes équipes et leurs résultats"}</b><span>${teamCache && teamCache.myRank && teamCache.n > 1 ? `${teamCache.myRank === 1 ? "1er" : teamCache.myRank + "e"} au podium de la semaine · ` : ""}Qui a agi aujourd'hui, qui aider, qui féliciter ›</span></button>` : "";
 function viewCoach() {
   const full = todayList(), w = worth(today().slice(0, 8) + "01");
   const msgs = chat.length ? chat : DEMO ? demoChat() : [];
@@ -6000,6 +6062,13 @@ const actions = {
   upTier: el => { readUpTeam(); upTier = el.dataset.t; openUpgrade(); },
   upTeamMode: el => { readUpTeam(); upTeam.mode = el.dataset.m; openUpgrade(); },
   upTeamOpen: () => { upTier = "equipe"; openUpgrade(); },
+  tmKudo: async el => { try { await api("POST", "team/bravo", { email: el.dataset.e, text: el.dataset.t, fromName: myName() || "" }); toast("Bravo envoyé : il s'affichera à sa prochaine ouverture de Recharge."); } catch (e) { toast(e.message); } },
+  chalNew: () => openChallenge(),
+  chalGo: async el => { try { await api("POST", "team/challenge", { kind: el.dataset.k, target: +el.dataset.n, days: +el.dataset.d }); toast("Défi lancé : toute l'équipe le voit dans son appli."); openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
+  chalStop: async () => { if (!confirm("Arrêter le défi pour toute l'équipe ?")) return; try { await api("POST", "team/challenge", { stop: true }); teamCache = teamCache && { ...teamCache, challenge: null }; openTeam(); render(); } catch (e) { toast(e.message); } },
+  invMail: () => openInviteMail(),
+  invGo: async () => { const v = (document.getElementById("invMails") || {}).value || ""; if (!v.trim()) return toast("Tapez au moins une adresse email.");
+    try { await api("POST", "team/invite", { emails: v, fromName: myName() || "" }); closeSheet(); toast("Invitations envoyées."); } catch (e) { toast(e.message); } },
   teamPasteGo: () => { const v = (document.getElementById("teamPaste") || {}).value || ""; let c = v.trim(), ref = "";
     try { const u = new URL(c, location.origin); if (u.searchParams.get("rejoindre")) { c = u.searchParams.get("rejoindre"); ref = u.searchParams.get("parrain") || ""; } } catch (e) {}
     c = c.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!c) return toast("Collez le lien ou le code reçu.");
@@ -6643,7 +6712,8 @@ if (paidParam) {
     const srv = r.backup ? r.backup.rev : 0;
     if (srv > sync.rev) { if (sync.dirty) return askConflict(r.backup); await pullNow(); render(); toast("Données mises à jour depuis votre autre appareil ☁️"); }
     else if (sync.dirty || (syncAllowed() && !sync.rev && hasRealData(S))) pushNow();   // y compris un compte qui vient de passer en version complète (offert, abonnement)
-    takeHandovers();   // clients confiés par une personne de l'équipe qui a fermé son compte
+    takeHandovers();   // clients confiés
+    teamPulse();   // bravos reçus, défi et podium de l'équipe par une personne de l'équipe qui a fermé son compte
   }).catch(() => {});
 }
 addEventListener("online", () => { if (sync.dirty) pushNow(); });
