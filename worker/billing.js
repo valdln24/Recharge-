@@ -96,7 +96,7 @@ export function netAmount(sub, price) {
 
 /* La réduction « prix fondateur » d'une offre : créée une seule fois chez Stripe (identifiant fixe), puis réutilisée.
    Au mois : réduction répétée 12 mois. À l'année : réduction sur la première année seulement. */
-async function founderCoupon(env, tier, period) {
+export async function founderCoupon(env, tier, period) {
   const t = TIERS[tier], off = t[period] - t[period === "year" ? "founderYear" : "founderMonth"];
   if (!(off > 0)) return null;
   const id = `recharge_fondateur_${tier}_${period}_${off}`;

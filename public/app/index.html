@@ -1754,6 +1754,15 @@ function openChalNew() {
   openSheet(html);
 }
 const chKeep = () => { const p = document.getElementById("chPrize"); if (p) chalDraft.prize = p.value; };
+/* Règle des 5 : la tête de réseau voit le délai ; une part passée au prix Pro le dit */
+function minNote(t) {
+  const r = t.minRule;
+  if (t.teamPro) return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--orange)"><b>Votre part est au prix Pro</b><p class="hint" style="margin:4px 0 0">L'équipe compte moins de 5 personnes. Dès qu'elle en compte 5, le tarif Équipe revient tout seul à votre prochaine échéance.</p></div>`;
+  if (!t.owner || !r || r.count >= 5) return "";
+  const miss = 5 - r.count, d = r.deadline ? new Date(r.deadline).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
+  return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--orange)"><b>${r.below ? `Il manque ${miss} personne${miss > 1 ? "s" : ""} pour retrouver le tarif Équipe` : `Encore ${miss} personne${miss > 1 ? "s" : ""}${d ? ` avant le ${d}` : ""} pour garder le tarif Équipe`}</b>
+    <p class="hint" style="margin:4px 0 0">${r.below ? "Les parts Équipe sont au prix Pro tant que l'équipe compte moins de 5 personnes. Dès 5, le tarif Équipe revient tout seul." : "Une équipe, c'est 5 personnes qui paient, vous comprise. Sans elles à cette date, les parts Équipe passent au prix Pro jusqu'à ce que l'équipe atteigne 5."}</p></div>`;
+}
 function tcRender() {
   const t = spiderTeam; if (!t) return;
   const T = teamTree(t), e = tcView.e && T.by.has(tcView.e) ? tcView.e : T.root, tab = tcView.tab, isRoot = e === T.root;
@@ -1768,7 +1777,7 @@ function tcRender() {
       <p>${isRoot ? (t.owner ? "Vous êtes la tête de réseau" : `Vous êtes responsable · dans « ${esc(t.name)} »`) : `Responsable : ${esc(tmName(e))}`} · ${all.length} pers.${nT ? ` · ${nT} équipe${nT > 1 ? "s" : ""}` : ""}</p>
       <div class="tc-hs"><div><b>${on}/${all.length}</b><span>actifs aujourd'hui</span></div><div><b>${sum("full7")}</b><span>plans terminés (7 j)</span></div><div><b>${euros(sum("rap"))}</b><span>rapportés ce mois</span></div></div>
       <div class="tc-bar"><span style="width:${Math.round(100 * on / Math.max(1, all.length))}%"></span></div></div>
-    ${isRoot ? tcChallenges(t) : ""}
+    ${isRoot ? minNote(t) + tcChallenges(t) : ""}
     <div class="tc-seg">${[["today", "Aujourd'hui"], ["teams", "Équipes"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "today") {
@@ -1839,7 +1848,7 @@ async function openTeamOld(pre) {
   const RC = 2 * Math.PI * 15;
   spiderTeam = t;
   if (!t.owner) return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div>
-    <div class="tc-hero"><small>Mon équipe</small><h2>${esc(t.name)}</h2><p>${t.upName ? `Votre responsable : ${esc(t.upName)}` : "Vous faites partie du réseau"}</p></div>
+    <div class="tc-hero"><small>Mon équipe</small><h2>${esc(t.name)}</h2><p>${t.upName ? `Votre responsable : ${esc(t.upName)}` : "Vous faites partie du réseau"}</p></div>${minNote(t)}
     <p class="lede" style="margin-top:12px">${t.ownSub ? "Vous faites partie de cette équipe et vous gardez votre abonnement actuel." : t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <p class="hint" style="margin-top:12px">Dans une équipe, vos chiffres d'activité (des totaux : relances, ventes, prospects, plan du jour) sont visibles par les responsables au-dessus de vous. Vos clients, jamais : ni nom, ni numéro.</p>
@@ -1851,7 +1860,7 @@ async function openTeamOld(pre) {
   const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
   openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <div class="ofound" style="margin-top:10px"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="arc" stroke-dasharray="${(RC * Math.min(1, t.used / t.min)).toFixed(1)} ${RC.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>
-      <span><b><span class="num">${t.used}</span> membre${t.used > 1 ? "s" : ""} actif${t.used > 1 ? "s" : ""}${t.missing ? ` · encore ${t.missing} pour atteindre ${t.min}` : " ✅"}</b>Code de l'équipe : <span class="num" style="font-weight:800;letter-spacing:.08em">${esc(t.code)}</span></span></div>
+      <span><b><span class="num">${t.used}</span> membre${t.used > 1 ? "s" : ""} actif${t.used > 1 ? "s" : ""}${t.missing ? ` · encore ${t.missing} pour atteindre ${t.min}` : " ✅"}</b>Code de l'équipe : <span class="num" style="font-weight:800;letter-spacing:.08em">${esc(t.code)}</span></span></div>${minNote(t)}
     ${t.kpi && t.members.length > 1 ? `<div class="kstats" style="grid-template-columns:repeat(2,1fr)"><div><b class="num">${t.kpi.active}</b><span>parts payées</span></div><div><b class="num">${t.kpi.trial}</b><span>en essai</span></div>
       <div><b class="num">${t.kpi.week}</b><span>actifs cette semaine</span></div><div><b class="num">${t.kpi.new30}</b><span>arrivés ce mois-ci</span></div>
       <div><b class="num">${t.kpi.byMe}</b><span>venus grâce à vous</span></div><div><b class="num">${t.kpi.months}</b><span>mois gagnés</span></div></div>` : ""}

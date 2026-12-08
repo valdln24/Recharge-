@@ -12,6 +12,7 @@ import { Store, storeDb } from "./store.js";
 import { sameKey } from "./util.js";
 import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
+import { teamMinCheck } from "./teammin.js";
 import { adminRoute, isAdmin } from "./admin.js";
 import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError, stripe as stripeApi, netAmount as netAmountOf } from "./billing.js";
 export { Quota, Store };
@@ -53,6 +54,7 @@ export default {
     if (!env.DB && env.STORE) env = { ...env, DB: storeDb(env) };
     ctx.waitUntil(trialReminders(env).then(r => console.log("rappel J-1", JSON.stringify(r))).catch(e => console.error("rappel J-1", e && e.message)));
     ctx.waitUntil(founderNotices(env).then(r => console.log("fin prix fondateur", JSON.stringify(r))).catch(e => console.error("fin prix fondateur", e && e.message)));
+    ctx.waitUntil(teamMinCheck(env).then(r => (r.warned || r.down || r.up) && console.log("règle des 5", JSON.stringify(r))).catch(e => console.error("règle des 5", e && e.message)));
     ctx.waitUntil(morningDigest(env, false, { memberStats }).then(r => r.sent && console.log("email du matin", JSON.stringify(r))).catch(e => console.error("email du matin", e && e.message)));
   }
 };
@@ -176,7 +178,7 @@ async function auth(request, env) {
   const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
   if (!token || token.length > 200) throw new HttpError(401, "Connexion nécessaire.");
   const row = await env.DB.prepare(
-    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until, u.team_share FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
+    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until, u.team_share, u.team_pro FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(token)).first();
   if (!row || row.expires_at < now()) throw new HttpError(401, "Votre connexion a expiré. Reconnectez-vous.");
   // Prolonge la session et note la dernière activité (au plus une fois par heure)
@@ -595,7 +597,7 @@ async function teamInfo(request, env, url) {
   const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
-    trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined }));
+    paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined }));
   /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
   const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
   const under = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
@@ -664,7 +666,9 @@ async function teamInfo(request, env, url) {
     }
   } catch (e) { console.error("challenges", e && e.message); }
   const meRow = rows0.find(x => x.id === u.id) || {}, upRow = byId.get(meRow.referred_by);
-  return json({ team: { podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  const tm = await env.DB.prepare("SELECT min_deadline, below_min, price_month, price_year, merged_into FROM teams WHERE id = ?").bind(t.id).first().catch(() => null);
+  const minRule = tm && !tm.price_month && !tm.price_year && !tm.merged_into ? { deadline: tm.min_deadline || null, below: !!tm.below_min, count: list.filter(x => x.paid).length } : null;
+  return json({ team: { minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
