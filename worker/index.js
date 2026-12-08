@@ -126,6 +126,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/team/place" && m === "POST") return teamPlace(request, env);
   if (p === "/api/team/leave" && m === "POST") return teamLeave(request, env);
   if (p === "/api/team/challenge" && m === "POST") return teamChallenge(request, env);
+  if (p === "/api/team/challenges" && m === "POST") return teamChallenges(request, env);
   if (p === "/api/team/bravo" && m === "POST") return teamBravo(request, env);
   if (p === "/api/team/kudos" && m === "GET") return teamKudos(request, env);
   if (p === "/api/team/invite" && m === "POST") return teamInvite(request, env, url);
@@ -636,8 +637,34 @@ async function teamInfo(request, env, url) {
     const n = vals.length || 1, done = vals.filter(v => v >= ch.target).length, me = chalValue(datas[rows0.findIndex(x => x.id === u.id)], ch, T);
     challenge = { ...ch, n, done, pct: Math.round(100 * vals.reduce((a, v) => a + Math.min(v, ch.target), 0) / (ch.target * n)), mine: me, over: day0(T) > ch.end };
   } catch (e) { challenge = null; } }
+  /* Défis et challenges : ceux lancés par moi ou par une personne au-dessus de moi. Chacun reste dans la lignée de qui l'a lancé (jamais de crossline). */
+  const challenges = [];
+  if (challenge) challenges.push({ id: "legacy", mode: "defi", by: t.owner_id === u.id ? "vous" : "la tête de réseau", ...challenge, mine: owner, me: challenge.mine });
+  try {
+    const anc = new Set([u.id, t.owner_id]); for (let p = (rows0.find(x => x.id === u.id) || {}).referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) anc.add(p);
+    const chs = (await env.DB.prepare("SELECT * FROM challenges WHERE team_id = ? AND stopped = 0 AND end_day >= ? ORDER BY created_at DESC LIMIT 20").bind(t.id, day0(T - 3 * 864e5)).all()).results || [];
+    const meI = rows0.findIndex(x => x.id === u.id), pname = i => rows0[i].email.split("@")[0];
+    for (const c of chs) {
+      if (!anc.has(c.by_user)) continue;
+      const ch = { kind: c.kind, start: c.start, end: c.end_day, target: c.target }, launcher = byId.get(c.by_user);
+      const idx = rows0.map((x, i) => i).filter(i => c.by_user === t.owner_id || rows0[i].id === c.by_user || under(rows0[i], c.by_user));
+      const val = new Map(idx.map(i => [i, chalValue(datas[i], ch, T)])), full = c.by_user === u.id || owner;
+      const o = { id: c.id, mode: c.mode, kind: c.kind, target: c.target, days: c.days, start: c.start, end: c.end_day, prize: c.prize || undefined, over: day0(T) > c.end_day,
+        by: c.by_user === u.id ? "vous" : c.by_user === t.owner_id ? "la tête de réseau" : launcher ? (launcher.group_name || launcher.email.split("@")[0]) : "", mine: c.by_user === u.id || owner, me: val.get(meI) || 0, n: idx.length };
+      if (c.mode === "defi") { const v = [...val.values()]; o.done = v.filter(x => x >= c.target).length; o.pct = Math.round(100 * v.reduce((a, x) => a + Math.min(x, c.target), 0) / (c.target * (v.length || 1))); }
+      else if (c.mode === "challenge") { const R = idx.map(i => ({ i, v: val.get(i) })).sort((a, b) => b.v - a.v);
+        o.myRank = val.has(meI) ? 1 + R.filter(r => r.v > val.get(meI)).length : undefined;   // ex aequo : même place o.top = R.length ? R[0].v : 0;
+        if (full) o.rows = R.slice(0, 10).map(r => ({ name: pname(r.i), v: r.v, me: r.i === meI || undefined })); }
+      else { const kidsI = rows0.map((x, i) => i).filter(i => rows0[i].referred_by === c.by_user && val.has(i));
+        const G = kidsI.map(k => { const mem = idx.filter(i => i === k || under(rows0[i], rows0[k].id)); const tot = mem.reduce((a, i) => a + val.get(i), 0);
+          return { k, name: rows0[k].group_name || pname(k), n: mem.length, avg: Math.round(10 * tot / mem.length) / 10, has: mem.includes(meI) }; }).sort((a, b) => b.avg - a.avg);
+        const mine = G.findIndex(g => g.has); if (mine >= 0) o.myTeam = { name: G[mine].name, avg: G[mine].avg, rank: 1 + G.filter(g => g.avg > G[mine].avg).length, of: G.length };
+        if (full) o.rows = G.map(g => ({ name: g.name, n: g.n, avg: g.avg })); }
+      challenges.push(o);
+    }
+  } catch (e) { console.error("challenges", e && e.message); }
   const meRow = rows0.find(x => x.id === u.id) || {}, upRow = byId.get(meRow.referred_by);
-  return json({ team: { podium, myRank, challenge, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  return json({ team: { podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
@@ -693,9 +720,15 @@ function chalValue(raw, ch, T) {
   const end = Math.min(T, Date.parse(ch.end + "T23:59:59Z")), day = ms => new Date(ms).toISOString().slice(0, 10);
   if (ch.kind === "plan") { const dl = d.dayLog || {}; let n = 0;
     for (let x = Date.parse(ch.start + "T00:00:00Z"); x <= end; x += 864e5) { const v = dl[day(x)]; if (Array.isArray(v) && v[1] > 0 && v[0] >= v[1]) n++; } return n; }
-  const e1 = day(end);
-  return (Array.isArray(d.events) ? d.events : []).filter(e => e && !e.example && !e.skip && ["pcontact", "gen", "bouche"].includes(e.type) && e.date >= ch.start && e.date <= e1).length;
+  const e1 = day(end), inR = x => x && x >= ch.start && x <= e1, real = a => (Array.isArray(a) ? a : []).filter(x => x && !x.example);
+  const ev = real(d.events).filter(e => !e.skip && inR(e.date)), dev = ["pcontact", "gen", "bouche"];
+  if (ch.kind === "hot") { const hot = new Set(real(d.prospects).filter(x => x.heat === "chaud").map(x => x.id)); return ev.filter(e => e.type === "pcontact" && hot.has(e.prospectId)).length; }
+  if (ch.kind === "relance") return ev.filter(e => OUT_TYPES.includes(e.type) && !dev.includes(e.type)).length;
+  if (ch.kind === "reco") return ev.filter(e => e.type === "bouche").length;
+  if (ch.kind === "contacts") return real(d.clients).concat(real(d.prospects)).filter(x => inR(String(x.createdAt || "").slice(0, 10))).length;
+  return ev.filter(e => dev.includes(e.type)).length;   // prospection
 }
+const CH_KINDS = ["plan", "prosp", "hot", "relance", "reco", "contacts"], CH_MODES = ["defi", "challenge", "teams"];
 /* Les responsables gèrent leur partie : la tête de réseau tout le réseau, un responsable de groupe les personnes sous lui */
 async function teamPlace(request, env) {
   const u = await auth(request, env), body = await readJson(request);
@@ -738,6 +771,30 @@ async function teamChallenge(request, env) {
   const ch = { kind, target, days, start, end };
   await env.DB.prepare("UPDATE teams SET challenge = ? WHERE id = ?").bind(JSON.stringify(ch), t.id).run();
   return json({ ok: true, challenge: ch });
+}
+/* Défis (tous ensemble vers un objectif) et challenges (qui fait le plus ; ou équipes contre équipes), pour sa propre lignée */
+async function teamChallenges(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
+  const t = await env.DB.prepare("SELECT id, owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
+  if (body.stop) {
+    const c = await env.DB.prepare("SELECT by_user FROM challenges WHERE id = ? AND team_id = ?").bind(String(body.stop), t.id).first();
+    if (!c || (c.by_user !== u.id && t.owner_id !== u.id)) throw new HttpError(403, "Seule la personne qui l'a lancé peut l'arrêter.");
+    await env.DB.prepare("UPDATE challenges SET stopped = 1 WHERE id = ?").bind(String(body.stop)).run(); return json({ ok: true });
+  }
+  const kids = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ? AND referred_by = ?").bind(t.id, u.id).first()) || {};
+  if (t.owner_id !== u.id && !kids.n) throw new HttpError(403, "Il faut au moins une personne dans votre équipe pour lancer un défi.");
+  const mode = CH_MODES.includes(body.mode) ? body.mode : "defi", kind = CH_KINDS.includes(body.kind) ? body.kind : "plan";
+  if (mode === "teams" && (kids.n || 0) < 2 && t.owner_id !== u.id) throw new HttpError(400, "Il faut au moins deux groupes sous vous pour un challenge entre équipes.");
+  const days = Math.max(3, Math.min(31, parseInt(body.days, 10) || 7));
+  const target = mode === "defi" ? Math.max(1, Math.min(kind === "plan" ? days : 1000, parseInt(body.target, 10) || 1)) : null;
+  const act = await env.DB.prepare("SELECT COUNT(*) AS n FROM challenges WHERE team_id = ? AND by_user = ? AND stopped = 0 AND end_day >= ?").bind(t.id, u.id, day0(Date.now())).first();
+  if (act && act.n >= 3) throw new HttpError(400, "Trois défis ou challenges en cours au maximum : arrêtez-en un d'abord.");
+  const prize = String(body.prize || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80) || null;
+  const id = crypto.randomUUID(), start = day0(Date.now()), end = day0(Date.now() + (days - 1) * 864e5);
+  await env.DB.prepare("INSERT INTO challenges (id, team_id, by_user, mode, kind, target, days, start, end_day, prize, stopped, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)")
+    .bind(id, t.id, u.id, mode, kind, target, days, start, end, prize, now()).run();
+  return json({ ok: true, id });
 }
 /* Bravo dans l'appli : de la tête de réseau ou d'un responsable vers une personne de son groupe */
 async function teamBravo(request, env) {

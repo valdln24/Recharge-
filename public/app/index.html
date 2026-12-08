@@ -1608,7 +1608,7 @@ async function teamPulse() {
     const show = (n = 0) => { if (document.querySelector(".sheet") && n < 90) return setTimeout(() => show(n + 1), 2000);
       openSheet(`<div class="shead"><h3>Bravo !</h3>${closeBtn}</div>${k.kudos.map(x => `<div class="card pad" style="margin-top:10px"><p style="margin:0">${esc(x.text)}</p><small class="hint" style="margin:6px 0 0;display:block">de ${esc(x.from)}</small></div>`).join("")}<button class="btn primary" style="margin-top:12px" data-act="close">Merci !</button>`); };
     setTimeout(show, 1200); } } catch (e) {}
-  try { const r = await api("GET", "team"); if (r.team) { teamCache = { challenge: r.team.challenge, myRank: r.team.myRank, n: (r.team.podium || []).length }; render(); } } catch (e) {}
+  try { const r = await api("GET", "team"); if (r.team) { teamCache = { challenge: r.team.challenge, challenges: r.team.challenges || [], myRank: r.team.myRank, n: (r.team.podium || []).length }; render(); } } catch (e) {}
 }
 /* Vue araignée de la tête de réseau : le réseau au centre, une bulle par groupe ; un appui ouvre les partenaires du groupe */
 let spiderTeam = null;
@@ -1716,6 +1716,44 @@ function tcChallenge(t) {
     <div class="tc-bar"><span style="width:${Math.min(100, c.pct)}%"></span></div><small>${c.pct} % de l'objectif commun · ${c.done}/${c.n} l'ont réussi · vous ${Math.min(c.mine, c.target)}/${c.target}</small>
     ${t.owner ? `<div style="display:flex;gap:14px;margin-top:6px"><button class="linkbtn" style="margin:0" data-act="chalNew">${c.over ? "Nouveau défi" : "Changer"}</button><button class="linkbtn danger-link" style="margin:0" data-act="chalStop">Arrêter</button></div>` : ""}</div>`;
 }
+/* ---------- Défis et challenges ----------
+   Défi : tous ensemble vers un objectif. Challenge : qui fait le plus. Équipes contre équipes : moyenne par personne, pour être juste.
+   Chacun reste dans la lignée de qui l'a lancé ; seul le lanceur (et la tête de réseau) voit le classement complet. */
+const CHK = { plan: "jours de plan du jour terminé", prosp: "actions de prospection", hot: "contacts chauds écrits", relance: "relances clients", reco: "recommandations demandées", contacts: "nouveaux contacts" };
+const chDefT = (k, d) => ({ plan: Math.max(1, Math.round(d * 5 / 7)), prosp: 3 * d, hot: d, relance: 2 * d, reco: Math.max(1, Math.round(d / 2)), contacts: d })[k] || d;
+const ordn = n => n === 1 ? "1er" : n + "e";
+function tcChallenges(t) {
+  const L = t.challenges || [];
+  const card = c => {
+    const head = c.mode === "defi" ? "Défi d'équipe" : c.mode === "challenge" ? "Challenge" : "Équipes contre équipes";
+    const when = c.over ? "Terminé" : `Jusqu'au ${fmtLong(c.end)}`;
+    let body = "";
+    if (c.mode === "defi") body = `<p>Chacun : ${c.target} ${CHK[c.kind]} en ${c.days} jours.</p><div class="tc-bar"><span style="width:${Math.min(100, c.pct || 0)}%"></span></div><small>${c.pct || 0} % de l'objectif commun · ${c.done || 0}/${c.n} l'ont réussi · vous ${Math.min(c.me, c.target)}/${c.target}</small>`;
+    else if (c.mode === "challenge") body = `<p>Qui fait le plus de ${CHK[c.kind]} ?</p>${c.rows ? `<div style="background:#fff;border-radius:14px;padding:2px 12px">${c.rows.slice(0, 5).map((r, i) => `<div class="tc-pod"><em>${i + 1}</em><span class="tc-b"><b>${esc(r.name)}${r.me ? " (vous)" : ""}</b></span><b class="num">${r.v}</b></div>`).join("")}</div>` : `<small>Vous êtes <b>${ordn(c.myRank || c.n)}</b> sur ${c.n} · vous ${c.me} · en tête ${c.top}</small>`}`;
+    else body = `<p>Quelle équipe fait le plus de ${CHK[c.kind]} ? (moyenne par personne)</p>${c.rows ? `<div style="background:#fff;border-radius:14px;padding:2px 12px">${c.rows.slice(0, 6).map((r, i) => `<div class="tc-pod"><em>${i + 1}</em><span class="tc-b"><b>${esc(r.name)}</b><small>${r.n} pers.</small></span><b class="num">${r.avg}</b></div>`).join("")}</div>` : c.myTeam ? `<small>Votre équipe « ${esc(c.myTeam.name)} » est <b>${ordn(c.myTeam.rank)}</b> sur ${c.myTeam.of} · ${c.myTeam.avg} par personne · vous ${c.me}</small>` : ""}`;
+    return `<div class="tc-chal"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${head}</b><small style="margin:0">${when}</small></div>
+      <small style="margin:2px 0 6px">Lancé par ${esc(c.by)}</small>${body}${c.prize ? `<small style="margin-top:8px">À gagner : <b>${esc(c.prize)}</b></small>` : ""}
+      ${c.mine ? `<button class="linkbtn danger-link" style="margin:6px 0 0" data-act="${c.id === "legacy" ? "chalStop" : "chalStop2"}" data-id="${esc(c.id)}">Arrêter</button>` : ""}</div>`; };
+  return L.map(card).join("") + (t.canLaunch ? `<button class="btn soft" style="margin-top:12px" data-act="chalNew">Lancer un défi ou un challenge</button>` : "");
+}
+let chalDraft = { mode: "defi", kind: "plan", days: 7, target: 5, prize: "" };
+function openChalNew() {
+  const d = chalDraft, t = spiderTeam || {}, T = t.owner || t.sub ? teamTree(t) : null, nKids = T ? (T.kids.get(T.root) || []).length : 0;
+  const opt = (act, v, cur, l, sub) => `<button class="tc-c" style="margin:0 0 6px;${v === cur ? "outline:2px solid var(--ink)" : ""}" data-act="${act}" data-v="${v}"><span class="tc-b"><b>${l}</b>${sub ? `<small>${sub}</small>` : ""}</span>${v === cur ? `<span class="tc-tag ok">Choisi</span>` : ""}</button>`;
+  const chip = (act, v, cur, l) => `<button class="chip${v === cur ? " on" : ""}" style="${v === cur ? "background:var(--ink);color:#fff;border-color:var(--ink)" : ""}" data-act="${act}" data-v="${v}">${l}</button>`;
+  const html = `<div class="shead"><h3>Défi ou challenge</h3>${closeBtn}</div><p class="lede" style="margin-top:6px">Pour votre équipe : toutes les personnes sous vous le voient dans leur appli.</p>
+    <div class="tc-h">1. Le format</div>
+    ${opt("chMode", "defi", d.mode, "Défi d'équipe", "Tous ensemble vers un objectif, chacun le sien")}
+    ${opt("chMode", "challenge", d.mode, "Challenge", "Qui fait le plus ? Un classement")}
+    ${nKids >= 2 ? opt("chMode", "teams", d.mode, "Équipes contre équipes", "Vos groupes s'affrontent, en moyenne par personne") : ""}
+    <div class="tc-h">2. Sur quoi</div><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.keys(CHK).map(k => chip("chKind", k, d.kind, CHK[k].charAt(0).toUpperCase() + CHK[k].slice(1))).join("")}</div>
+    <div class="tc-h">3. Combien de temps</div><div style="display:flex;gap:6px">${[7, 14, 30].map(n => chip("chDays", String(n), String(d.days), n + " jours")).join("")}</div>
+    ${d.mode === "defi" ? `<div class="tc-h">4. L'objectif de chacun</div><div style="display:flex;align-items:center;gap:14px"><button class="chip" data-act="chTgt" data-v="-1">−</button><b class="num" style="font-size:1.6rem">${d.target}</b><button class="chip" data-act="chTgt" data-v="1">+</button><small class="hint" style="margin:0">${CHK[d.kind]} en ${d.days} jours</small></div>` : ""}
+    <div class="tc-h">${d.mode === "defi" ? 5 : 4}. Une récompense ? (facultatif)</div><input class="input" id="chPrize" maxlength="80" placeholder="ex. un soin offert, un resto d'équipe" value="${esc(d.prize)}">
+    <button class="btn primary" style="margin-top:14px" data-act="chLaunch">Lancer</button>`;
+  openSheet(html);
+}
+const chKeep = () => { const p = document.getElementById("chPrize"); if (p) chalDraft.prize = p.value; };
 function tcRender() {
   const t = spiderTeam; if (!t) return;
   const T = teamTree(t), e = tcView.e && T.by.has(tcView.e) ? tcView.e : T.root, tab = tcView.tab, isRoot = e === T.root;
@@ -1730,7 +1768,7 @@ function tcRender() {
       <p>${isRoot ? (t.owner ? "Vous êtes la tête de réseau" : `Vous êtes responsable · dans « ${esc(t.name)} »`) : `Responsable : ${esc(tmName(e))}`} · ${all.length} pers.${nT ? ` · ${nT} équipe${nT > 1 ? "s" : ""}` : ""}</p>
       <div class="tc-hs"><div><b>${on}/${all.length}</b><span>actifs aujourd'hui</span></div><div><b>${sum("full7")}</b><span>plans terminés (7 j)</span></div><div><b>${euros(sum("rap"))}</b><span>rapportés ce mois</span></div></div>
       <div class="tc-bar"><span style="width:${Math.round(100 * on / Math.max(1, all.length))}%"></span></div></div>
-    ${isRoot ? tcChallenge(t) : ""}
+    ${isRoot ? tcChallenges(t) : ""}
     <div class="tc-seg">${[["today", "Aujourd'hui"], ["teams", "Équipes"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "today") {
@@ -1806,7 +1844,7 @@ async function openTeamOld(pre) {
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <p class="hint" style="margin-top:12px">Dans une équipe, vos chiffres d'activité (des totaux : relances, ventes, prospects, plan du jour) sont visibles par les responsables au-dessus de vous. Vos clients, jamais : ni nom, ni numéro.</p>
     ${t.sub ? `<h4 style="margin:18px 0 0">${esc(t.group || "Mon équipe dans le réseau")}</h4>` + nodeHTML(t, (t.sub.find(x => x.me) || {}).email) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
-    ${t.sub ? "" : tcChallenge(t)}${t.sub ? challengeHTML(t) + podiumHTML(t) : ""}
+    ${t.sub ? "" : tcChallenges(t)}${t.sub ? challengeHTML(t) + podiumHTML(t) : ""}
     ${t.active ? `<button class="btn soft" style="margin-top:12px" data-act="invMail">Inviter par email</button>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
@@ -4766,7 +4804,8 @@ function coachOpps() {
 }
 /* Accès direct à « Mon équipe » pour les responsables et les membres d'une équipe (sous le coach, et en haut du menu) */
 const teamEntry = () => !DEMO && session && (session.team || session.plan === "equipe")
-  ? `<button class="parcard" data-act="teamOpen" style="margin:14px 0"><small>Mon équipe</small><b>${teamCache && teamCache.challenge && !teamCache.challenge.over ? `Défi : ${teamCache.challenge.pct} % · vous ${Math.min(teamCache.challenge.mine, teamCache.challenge.target)}/${teamCache.challenge.target}` : "Mes équipes et leurs résultats"}</b><span>${teamCache && teamCache.myRank && teamCache.n > 1 ? `${teamCache.myRank === 1 ? "1er" : teamCache.myRank + "e"} au podium de la semaine · ` : ""}Qui a agi aujourd'hui, qui aider, qui féliciter ›</span></button>` : "";
+  ? `<button class="parcard" data-act="teamOpen" style="margin:14px 0"><small>Mon équipe</small><b>${(() => { const c = teamCache && (teamCache.challenges || []).find(x => !x.over); if (!c) return "Mes équipes et leurs résultats";
+    return c.mode === "defi" ? `Défi : ${c.pct || 0} % · vous ${Math.min(c.me, c.target)}/${c.target}` : c.mode === "challenge" ? `Challenge : vous êtes ${ordn(c.myRank || c.n)} sur ${c.n}` : c.myTeam ? `Équipes : la vôtre est ${ordn(c.myTeam.rank)} sur ${c.myTeam.of}` : "Challenge entre équipes en cours"; })()}</b><span>${teamCache && teamCache.myRank && teamCache.n > 1 ? `${teamCache.myRank === 1 ? "1er" : teamCache.myRank + "e"} au podium de la semaine · ` : ""}Qui a agi aujourd'hui, qui aider, qui féliciter ›</span></button>` : "";
 function viewCoach() {
   const full = todayList(), w = worth(today().slice(0, 8) + "01");
   const msgs = chat.length ? chat : DEMO ? demoChat() : [];
@@ -6207,7 +6246,13 @@ const actions = {
   upTeamMode: el => { readUpTeam(); upTeam.mode = el.dataset.m; openUpgrade(); },
   upTeamOpen: () => { upTier = "equipe"; openUpgrade(); },
   tmKudo: async el => { try { await api("POST", "team/bravo", { email: el.dataset.e, text: el.dataset.t, fromName: myName() || "" }); toast("Bravo envoyé : il s'affichera à sa prochaine ouverture de Recharge."); } catch (e) { toast(e.message); } },
-  chalNew: () => openChallenge(),
+  chalNew: () => openChalNew(),
+  chMode: el => { chKeep(); chalDraft.mode = el.dataset.v; openChalNew(); },
+  chKind: el => { chKeep(); chalDraft.kind = el.dataset.v; chalDraft.target = chDefT(chalDraft.kind, chalDraft.days); openChalNew(); },
+  chDays: el => { chKeep(); chalDraft.days = +el.dataset.v; chalDraft.target = chDefT(chalDraft.kind, chalDraft.days); openChalNew(); },
+  chTgt: el => { chKeep(); chalDraft.target = Math.max(1, Math.min(chalDraft.kind === "plan" ? chalDraft.days : 999, chalDraft.target + (+el.dataset.v))); openChalNew(); },
+  chLaunch: async () => { chKeep(); try { await api("POST", "team/challenges", chalDraft); toast("C'est lancé : toute votre équipe le voit dans son appli."); chalDraft.prize = ""; openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
+  chalStop2: async el => { if (!confirm("Arrêter pour toute l'équipe ?")) return; try { await api("POST", "team/challenges", { stop: el.dataset.id }); openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
   tcGo: el => { tcView.e = el.dataset.e; const sh = sheetEl.querySelector(".sheet.tcsheet"); tcRender(); if (sh) sh.scrollTop = 0; },
   tcTab: el => { tcView.tab = el.dataset.k; const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0, hero = sh && sh.querySelector(".tc-seg"); tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2 && hero) s2.scrollTop = Math.min(y, hero.offsetTop - 8); },
   tcBack: () => tcRender(),
