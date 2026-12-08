@@ -617,7 +617,7 @@ async function teamInfo(request, env, url) {
     for (let i = 0; i < rows0.length; i++) await stats(i);
   }
   const paying = list.filter(x => x.active).length;
-  return json({ team: { share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe",
+  return json({ team: { share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
@@ -700,18 +700,41 @@ async function teamShare(request, env) {
 async function teamJoin(request, env) {
   const u = await auth(request, env), body = await readJson(request);
   const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-  const t = code ? await env.DB.prepare("SELECT id, name FROM teams WHERE code = ?").bind(code).first() : null;
-  if (!t) throw new HttpError(404, "Ce code d'équipe n'existe pas. Vérifiez-le avec votre tête de réseau.");
+  let t = code ? await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE code = ?").bind(code).first() : null;
+  if (!t) throw new HttpError(404, "Ce lien d'équipe n'est pas valable. Demandez-le à nouveau à la personne qui vous l'a envoyé.");
+  if (t.merged_into) t = (await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;   // équipe rattachée : on rejoint le réseau du dessus
   if (u.team_id === t.id) return json({ ok: true, name: t.name });
-  if (u.team_id) throw new HttpError(409, "Vous faites déjà partie d'une autre équipe.");
-  if (u.stripe_sub && u.plan === "equipe") {
+  /* Placement : sous la personne dont c'est le lien (si elle est dans ce réseau), sinon sous la tête de réseau */
+  const refU = cleanRef(body.ref).length >= 4 ? await env.DB.prepare("SELECT id, team_id FROM users WHERE ref_code = ?").bind(cleanRef(body.ref)).first() : null;
+  const upId = refU && refU.id !== u.id && (refU.team_id === t.id || refU.id === t.owner_id) ? refU.id : t.owner_id;
+  if (u.team_id) {
+    const mine = await env.DB.prepare("SELECT id, name, owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
+    if (!mine || mine.owner_id !== u.id) throw new HttpError(409, `Vous faites déjà partie d'une équipe${mine ? " (« " + mine.name + " »)" : ""}. Si votre tête de réseau veut rejoindre « ${t.name} », elle n'a qu'à ouvrir ce même lien.`);
+    /* Une tête de réseau rejoint un réseau plus grand, avec toute son équipe : seulement si elle l'accepte (merge: true) */
+    if (body.merge !== true) {
+      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ?").bind(mine.id).first();
+      return json({ ok: false, merge: true, name: t.name, mine: mine.name, count: (n && n.n) || 1 });
+    }
+    if (upId === u.id) throw new HttpError(400, "Impossible : cela ferait une boucle.");
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ?").bind(mine.id).first();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET team_id = ? WHERE team_id = ? OR id = ?").bind(t.id, mine.id, u.id),
+      env.DB.prepare("UPDATE users SET referred_by = ?, group_name = COALESCE(group_name, ?) WHERE id = ?").bind(upId, mine.name, u.id),
+      env.DB.prepare("UPDATE teams SET merged_into = ? WHERE id = ?").bind(t.id, mine.id),
+      env.DB.prepare("UPDATE teams SET merged_into = ? WHERE merged_into = ?").bind(t.id, mine.id),
+      env.DB.prepare("UPDATE private_codes SET team_id = ?, under_id = COALESCE(under_id, ?) WHERE team_id = ?").bind(t.id, u.id, mine.id)
+    ]);
+    return json({ ok: true, merged: true, name: t.name, moved: (n && n.n) || 1 });
+  }
+  const place = () => env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL").bind(upId, u.id).run();
+  /* Déjà abonné (Équipe, Pro, offert…) : on garde son abonnement tel quel et on entre directement dans l'équipe */
+  if (isPaid(u)) {
     await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, u.id).run();
-    await attachTeamOwner(env, u.id, t.id);
+    await place();
     return json({ ok: true, name: t.name });
   }
-  if (u.stripe_sub && isPaid(u)) throw new HttpError(409, "Vous avez déjà un abonnement à votre nom : résiliez-le d'abord (Menu › Mon compte), puis rejoignez l'équipe.");
   // pas encore abonné : la personne qui l'a fait venir (son lien) ou, à défaut, la tête de réseau devient sa marraine → 1 mois offert pour chacun
-  if (cleanRef(body.ref).length >= 4) await attachReferrer(env, u.id, body.ref); else await attachTeamOwner(env, u.id, t.id);
+  await place();
   return json({ ok: false, pay: true, name: t.name });
 }
 /* Quitter ou être retiré : la part de ce membre s'arrête aussi, pour qu'il ne paie plus rien */
@@ -722,8 +745,8 @@ async function teamLeave(request, env) {
   if (!u.team_id) return json({ ok: true });
   const t = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
   if (t && t.owner_id === u.id) throw new HttpError(400, "Vous gérez cette équipe : pour l'arrêter, résiliez votre abonnement.");
-  if (u.plan === "equipe") await cancelSub(env, u);
-  await env.DB.prepare("UPDATE users SET team_id = NULL, plan = 'free', stripe_sub = NULL WHERE id = ?").bind(u.id).run();
+  if (u.plan === "equipe") { await cancelSub(env, u); await env.DB.prepare("UPDATE users SET team_id = NULL, plan = 'free', stripe_sub = NULL WHERE id = ?").bind(u.id).run(); }
+  else await env.DB.prepare("UPDATE users SET team_id = NULL WHERE id = ?").bind(u.id).run();   // abonnement à son nom (Pro, offert…) : il continue
   return json({ ok: true });
 }
 async function teamRemove(request, env) {
@@ -735,8 +758,8 @@ async function teamRemove(request, env) {
   if (email === u.email) throw new HttpError(400, "Vous ne pouvez pas vous retirer vous-même.");
   const m = await env.DB.prepare("SELECT id, plan, stripe_sub FROM users WHERE team_id = ? AND email = ? AND id != ?").bind(t.id, email, u.id).first();
   if (!m) return json({ ok: true });
-  if (m.plan === "equipe") await cancelSub(env, m);
-  await env.DB.prepare("UPDATE users SET team_id = NULL, plan = 'free', stripe_sub = NULL WHERE id = ?").bind(m.id).run();
+  if (m.plan === "equipe") { await cancelSub(env, m); await env.DB.prepare("UPDATE users SET team_id = NULL, plan = 'free', stripe_sub = NULL WHERE id = ?").bind(m.id).run(); }
+  else await env.DB.prepare("UPDATE users SET team_id = NULL WHERE id = ?").bind(m.id).run();
   return json({ ok: true });
 }
 async function billingConfirm(request, env) {
