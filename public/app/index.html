@@ -1346,7 +1346,8 @@ function pwAfter() { if (!pwFlow) return; pwFlow = false; if (!S.profile) setTim
 /* Code privé (donné en privé par Valentin, créé dans le back-office) : prix réservé sur l'offre Pro, jamais affiché ailleurs */
 const CODE_KEY = "recharge.code";
 let privInfo = null;
-const privPrice = () => privInfo && upTier === "pro" ? privInfo[upPeriod === "year" ? "year" : "month"] : null;
+const privTier = () => privInfo && privInfo.team ? "equipe" : "pro";
+const privPrice = () => privInfo && upTier === privTier() ? privInfo[upPeriod === "year" ? "year" : "month"] : null;
 async function loadPriv(code, quiet) {
   try { privInfo = await api("GET", "code?c=" + encodeURIComponent(code)); writeLS(CODE_KEY, privInfo.code); return true; }
   catch (e) { privInfo = null; writeLS(CODE_KEY, null); if (!quiet) toast(e.message || "Ce code n'est pas valable."); return false; }
@@ -1358,15 +1359,16 @@ async function openUpgrade(tier) {
   if (!PRICING) await pricingReady;
   if (!PRICING) return toast("Les offres ne se chargent pas. Vérifiez votre connexion.");
   if (!OFFERS[upTier]) upTier = "pro";   // l'ancienne offre Starter n'est plus proposée
-  if (!privInfo && API_OK && !DEMO && readLS(CODE_KEY)) await loadPriv(readLS(CODE_KEY), true);
+  if (!privInfo && API_OK && !DEMO && readLS(CODE_KEY)) { if (await loadPriv(readLS(CODE_KEY), true) && privInfo.team) upTier = "equipe"; }
+  if (privInfo && privInfo.team && upTier === "equipe") upTeam = { ...upTeam, mode: "join", code: privInfo.team.code };   // code bêta rattaché à une équipe : on la rejoint
   const pp = privPrice();
   const founder = founderNow() && !pp, F = PRICING.founder, per = upPeriod === "year" ? "/an" : "/mois";
-  const card = k => { const fk = founderNow() && !(k === "pro" && pp), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k;
-    if (k === "pro" && pp) { pr.total = pp; }
+  const card = k => { const fk = founderNow() && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k;
+    if (pp && k === upTier) { pr.total = pp; }
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
       <span class="ofh"><b>${o.n}</b>${k === "pro" ? `<i>Le plus choisi</i>` : ""}<span class="ofdot"></span></span>
       <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
-      <small>${k === "pro" && pp ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}</small>
+      <small>${pp && k === upTier ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}</small>
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
   const team = upTier !== "equipe" ? "" : `<div class="ofteam">
       <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
@@ -1384,7 +1386,8 @@ async function openUpgrade(tier) {
     <div class="seg oftog"><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
     <div class="ofrs">${Object.keys(OFFERS).map(card).join("")}</div>
     ${team}
-    ${upTier !== "pro" ? "" : privInfo ? `<p class="hint" style="margin:10px 0 0">Code privé <b>${esc(privInfo.code)}</b> appliqué${pp ? "" : ` : valable ${privInfo.month ? "au mois" : "à l'année"} seulement`}. <button type="button" class="linkbtn" style="display:inline;padding:0" data-act="upCodeOff">Retirer</button></p>` : API_OK && !DEMO ? `<button type="button" class="linkbtn" data-act="upCode">J'ai un code privé</button>` : ""}
+    ${privInfo && privInfo.team && upTier === "equipe" ? `<p class="hint" style="margin:10px 0 0">Vous rejoignez l'équipe <b>${esc(privInfo.team.name)}</b>${privInfo.team.group ? `, groupe <b>${esc(privInfo.team.group)}</b>` : ""}.</p>` : ""}
+    ${upTier !== privTier() && !(upTier === "pro" && !privInfo) ? "" : privInfo ? `<p class="hint" style="margin:10px 0 0">Code privé <b>${esc(privInfo.code)}</b> appliqué${pp ? "" : ` : valable ${privInfo.month ? "au mois" : "à l'année"} seulement`}. <button type="button" class="linkbtn" style="display:inline;padding:0" data-act="upCodeOff">Retirer</button></p>` : API_OK && !DEMO ? `<button type="button" class="linkbtn" data-act="upCode">J'ai un code privé</button>` : ""}
     <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.${founder ? " J'accepte d'être recontacté pour donner mon avis après " + F.feedbackAfterDays + " jours (contrepartie du prix fondateur)." : ""}</span></label>
     <button class="btn orange" style="margin-top:14px" data-act="upGo">${join ? `Rejoindre l'équipe · essai ${PRICING.trialDays} jours` : upTier === "equipe" ? `Créer mon équipe · essai ${PRICING.trialDays} jours` : esc(OFFERS.pro.cta)}</button>
     <div class="pwpay" aria-label="Moyens de paiement"><span>Apple Pay</span><span>Google Pay</span><span>Carte bancaire</span></div>
@@ -1436,14 +1439,15 @@ function tmStatus(st) {
   const d = st.last ? Math.floor((Date.now() - new Date(st.last + "T12:00:00")) / 864e5) : 999;
   return d <= 7 ? ["ok", "Actif"] : d <= 21 ? ["mid", "À accompagner"] : ["bad", st.last ? "Décroche" : "Pas encore démarré"];
 }
-function teamPerf(t, title = "Les résultats de l'équipe") {
+function teamPerf(t, title = "Les résultats de l'équipe", manage = false) {
   const M = (t.members || []).filter(x => x.stats), tot = k => M.reduce((n, x) => n + (x.stats[k] || 0), 0);
   const S3 = { ok: 0, mid: 0, bad: 0 }; (t.members || []).forEach(x => { const s = tmStatus(x.stats)[0]; if (S3[s] != null) S3[s]++; });
   const dot = c => `<i class="tmdot ${c}"></i>`;
   const rows = (t.members || []).map(x => { const [c, lab] = tmStatus(x.stats), st = x.stats;
-    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700">${esc(tmName(x.email))}</b>${x.group ? ` <small>· ${esc(x.group)}</small>` : ""}${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}</div>`; }).join("");
+    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700">${esc(tmName(x.email))}</b>${x.group ? ` <small>· ${esc(x.group)}</small>` : ""}${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st && st.rap ? ` · <b>${euros(st.rap)} grâce à Recharge</b>` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}${manage && !x.me && !x.owner ? `<button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button>` : ""}</div>`; }).join("");
   return `<h4 style="margin:18px 0 8px">${esc(title)}</h4>
     <div class="kstats" style="grid-template-columns:repeat(2,1fr)">
+      <div style="grid-column:1/-1"><b class="num">${euros(tot("rap"))}</b><span>rapportés par Recharge ce mois-ci (relances, prospects devenus clients, recommandations)</span></div>
       <div><b class="num">${tot("r7")}</b><span>relances cette semaine</span></div>
       <div><b class="num">${tot("v")} · ${euros(tot("ca"))}</b><span>ventes du mois</span></div>
       <div><b class="num">${tot("nc") + tot("np")}</b><span>nouveaux clients et prospects du mois</span></div>
@@ -1471,7 +1475,8 @@ function teamSpider(t) {
     lines += `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line-2,#ddd)" stroke-width="2"/>`;
     nodes += `<g data-act="spiderG" data-k="${esc(g.k)}" style="cursor:pointer"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="var(--surface,#fff)" stroke="${col[st(g)]}" stroke-width="3"/>
       <text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">${esc(cut(g.name))}</text>
-      <text x="${x.toFixed(1)}" y="${(y + 11).toFixed(1)}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">${g.list.length} pers.</text></g>`; });
+      <text x="${x.toFixed(1)}" y="${(y + 11).toFixed(1)}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">${g.list.length} pers.</text>
+      ${(() => { const v = g.list.reduce((n, m) => n + ((m.stats && m.stats.rap) || 0), 0); return v ? `<text x="${x.toFixed(1)}" y="${(y + r + 13).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#2BA35F">+${esc(euros(v))}</text>` : ""; })()}</g>`; });
   return `<h4 style="margin:18px 0 8px">Mon réseau</h4>
     <svg viewBox="0 0 ${W} ${N === 1 ? W - 20 : W}" style="width:100%;max-width:360px;display:block;margin:0 auto" role="img" aria-label="Vue du réseau par groupe">${lines}
       <circle cx="${c}" cy="${c}" r="38" fill="url(#gO)"/><text x="${c}" y="${c + 4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${esc(t.name.length > 14 ? t.name.slice(0, 13) + "…" : t.name)}</text>${nodes}</svg>
@@ -1481,7 +1486,7 @@ function openSpiderGroup(k) {
   const t = spiderTeam, g = t && spiderGroups(t.members).find(x => x.k === k); if (!g) return;
   openSheet(`<div class="shead"><h3>${esc(g.name)}</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">${plural(g.list.length, "personne", "personnes")} dans ce groupe de « ${esc(t.name)} ».</p>
-    ${teamPerf({ members: g.list }, "Les résultats du groupe")}
+    ${teamPerf({ members: g.list }, "Les résultats du groupe", true)}
     <button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
 }
 async function openTeam() {
@@ -1489,11 +1494,12 @@ async function openTeam() {
   let r; try { r = await api("GET", "team"); } catch (e) { return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
   const t = r.team; if (!t) return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Vous ne faites partie d'aucune équipe.</p><button class="btn primary" style="margin-top:12px" data-act="upTeamOpen">Créer ou rejoindre une équipe</button>`);
   const RC = 2 * Math.PI * 15;
+  spiderTeam = t;
   if (!t.owner) return openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">${t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <div class="card pad" style="margin-top:12px"><label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-act="teamShare" ${t.share ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none"><span><b>Partager mes chiffres avec ma tête de réseau</b><br><small class="hint" style="margin:0">et avec la personne qui m'a fait entrer dans l'équipe</small><br><small class="hint" style="margin:0">Seulement des totaux : relances de la semaine, ventes et chiffre d'affaires du mois, nouveaux clients et prospects, recommandations demandées. Jamais le nom ni le numéro de vos clients. Modifiable à tout moment.</small></span></label></div>
-    ${t.sub ? teamPerf({ members: t.sub }, `${t.group || "Ma sous-équipe"} · ${t.sub.length - 1} personne${t.sub.length > 2 ? "s" : ""}`) + `<p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
+    ${t.sub ? teamPerf({ members: t.sub }, `${t.group || "Ma sous-équipe"} · ${t.sub.length - 1} personne${t.sub.length > 2 ? "s" : ""}`, true) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
   const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
@@ -1503,7 +1509,7 @@ async function openTeam() {
     ${t.kpi ? `<div class="kstats" style="grid-template-columns:repeat(2,1fr)"><div><b class="num">${t.kpi.active}</b><span>parts payées</span></div><div><b class="num">${t.kpi.trial}</b><span>en essai</span></div>
       <div><b class="num">${t.kpi.week}</b><span>actifs cette semaine</span></div><div><b class="num">${t.kpi.new30}</b><span>arrivés ce mois-ci</span></div>
       <div><b class="num">${t.kpi.byMe}</b><span>venus grâce à vous</span></div><div><b class="num">${t.kpi.months}</b><span>mois gagnés</span></div></div>` : ""}
-    ${t.kpi ? teamSpider(t) + teamPerf(t) : ""}
+    ${t.kpi ? teamSpider(t) + teamPerf(t, undefined, true) : ""}
     ${t.kpi ? `<button class="btn soft" style="margin-top:10px" data-act="teamCoach">Demander au coach comment faire progresser mon équipe</button>` : ""}
     <a class="btn primary send" style="margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Inviter sur WhatsApp</span></a>
     <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier le lien d'invitation</button>
@@ -5887,10 +5893,10 @@ const actions = {
     if (cgvBox && !cgvBox.checked) { toast("Cochez la case pour accepter les conditions de vente."); cgvBox.focus(); return; }
     if (!BILLING_OK) return toast("Le paiement en ligne s'ouvre très bientôt. Votre choix est noté : revenez ici dans quelques jours.");
     el.disabled = true; el.textContent = "Ouverture du paiement sécurisé…"; if (pwFlow) rcTrack("paywall_paiement");
-    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: session ? undefined : readRef(), code: upTier === "pro" && privPrice() ? privInfo.code : undefined }); location.href = r.url; }
+    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: session ? undefined : readRef(), code: privPrice() ? privInfo.code : undefined }); location.href = r.url; }
     catch (e) { toast(e.message); el.disabled = false; el.textContent = (OFFERS[upTier] && OFFERS[upTier].cta) || "Essayer le Pro 7 jours"; }
   },
-  upCode: async () => { readUpTeam(); const c = prompt("Votre code privé :", ""); if (!c || !c.trim()) return; if (await loadPriv(c.trim())) { toast("Code appliqué ✅"); openUpgrade("pro"); } },
+  upCode: async () => { readUpTeam(); const c = prompt("Votre code privé :", ""); if (!c || !c.trim()) return; if (await loadPriv(c.trim())) { toast("Code appliqué ✅"); openUpgrade(privTier()); } },
   upCodeOff: () => { privInfo = null; writeLS(CODE_KEY, null); openUpgrade(); },
   teamOpen: () => openTeam(),
   teamPay: el => { closeSheet(); upTier = "equipe"; upTeam = { ...upTeam, mode: "join", code: el.dataset.c }; openUpgrade(); },
@@ -6001,6 +6007,24 @@ const actions = {
     return true;
   },
   spiderG: el => openSpiderGroup(el.dataset.k),
+  teamMove: el => {   // un responsable déplace quelqu'un de sa partie, ou nomme son groupe
+    const t = spiderTeam; if (!t) return; const L = (t.owner ? t.members : t.sub) || [], x = L.find(m => m.email === el.dataset.e); if (!x) return;
+    openSheet(`<div class="shead"><h3>${esc(tmName(x.email))}</h3>${closeBtn}</div>
+      <label class="field"><span>Placer sous</span><select class="input" id="tmUnder"><option value="-">Ne pas changer</option>${t.owner ? `<option value="">Directement sous la tête de réseau</option>` : ""}
+        ${L.filter(m => m.email !== x.email && !(m.owner && t.owner)).map(m => `<option value="${esc(m.email)}">${esc(m.group || tmName(m.email))}${m.me ? " (vous)" : ""}</option>`).join("")}</select></label>
+      <label class="field"><span>Nom de son groupe (facultatif)</span><input class="input" id="tmGroup" maxlength="40" value="${esc(x.group || "")}" placeholder="ex. : Team Aura"></label>
+      <button class="btn orange" style="margin-top:12px" data-act="teamMoveGo" data-e="${esc(x.email)}">Enregistrer</button>
+      <button class="btn soft" style="margin-top:8px" data-act="teamOpen">Retour au réseau</button>`);
+  },
+  teamMoveGo: async el => {
+    const u = document.getElementById("tmUnder").value, g = document.getElementById("tmGroup").value.trim(), b = { email: el.dataset.e, group: g };
+    if (u !== "-") b.under = u;
+    try { await api("POST", "team/place", b); toast("C'est enregistré ✅"); openTeam(); } catch (e) { toast(e.message); }
+  },
+  teamGroupName: async () => {
+    const t = spiderTeam, g = prompt("Le nom de votre groupe (ex. : Team Aura) :", (t && t.group) || ""); if (g === null) return;
+    try { await api("POST", "team/place", { email: session && session.email, group: g.trim() }); toast("C'est enregistré ✅"); openTeam(); } catch (e) { toast(e.message); }
+  },
   teamCoachM: el => {
     closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
     const ta = document.getElementById("chatQ"); if (!ta) return;

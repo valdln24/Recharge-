@@ -108,10 +108,12 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
       <div class="gift" style="margin-top:8px"><input id="cMonth" inputmode="decimal" placeholder="Prix €/mois (ex. : 4,90)" aria-label="Prix par mois">
         <input id="cYear" inputmode="decimal" placeholder="Prix €/an (vide = au mois seulement)" aria-label="Prix par an">
         <input id="cMax" inputmode="numeric" placeholder="Utilisations max" aria-label="Utilisations max"></div>
+      <div class="gift" style="margin-top:8px"><select id="cTeam" aria-label="Équipe"><option value="">Offre Pro seule (sans équipe)</option></select>
+        <select id="cUnder" aria-label="Sous qui"><option value="">Sous la tête de réseau</option></select></div>
       <div class="row" style="margin-top:12px"><button class="btnx or" type="submit">Créer le code</button></div>
       <p id="cMsg"></p>
     </form>
-    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Code</th><th>Pour qui</th><th>Prix</th><th>Utilisé</th><th>Créé le</th><th></th></tr></thead><tbody id="ct"></tbody></table></div>
+    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Code</th><th>Pour qui</th><th>Équipe</th><th>Prix</th><th>Utilisé</th><th>Créé le</th><th></th></tr></thead><tbody id="ct"></tbody></table></div>
   </div>
 
   <div class="card">
@@ -205,9 +207,16 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
         : "Pas encore d'avis.";
     }).catch(function (x) { $("cq").textContent = x.message; });
   }
+  $("cTeam").addEventListener("change", function () {
+    var c = $("cTeam").value; $("cUnder").innerHTML = "<option value=''>Sous la tête de réseau</option>"; if (!c) return;
+    api("GET", "admin/team-members?code=" + encodeURIComponent(c)).then(function (j) {
+      $("cUnder").innerHTML += j.members.filter(function (m) { return !m.owner; }).map(function (m) { return "<option value='" + esc(m.email) + "'>Sous " + esc(m.group ? m.group + " (" + m.email + ")" : m.email) + "</option>"; }).join("");
+    }).catch(function () {});
+  });
   function teams() {
     api("GET", "admin/teams").then(function (j) {
       var t = j.teams || [];
+      var keep = $("cTeam").value; $("cTeam").innerHTML = "<option value=''>Offre Pro seule (sans équipe)</option>" + t.map(function (x) { return "<option value='" + esc(x.code) + "'>Équipe " + esc(x.name) + "</option>"; }).join(""); $("cTeam").value = keep;
       $("tt").innerHTML = t.length ? t.map(function (x) {
         return "<tr><td><b>" + esc(x.name) + "</b></td><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.owner || "–") + "</td><td>" + n(x.active) + " / " + n(x.members) + "</td><td>" + d(x.created_at) +
           "</td><td><button class='lk' data-m='" + esc(x.code) + "'>Membres</button> <button class='lk' data-l='" + esc(x.link) + "'>Copier le lien</button> <button class='lk' data-p='" + esc(x.code) + "'>" + (x.price_month || x.price_year ? "Prix spécial : " + (x.price_month ? (x.price_month / 100).toFixed(2).replace(".", ",") + " €/mois" : "") + (x.price_year ? " · " + (x.price_year / 100).toFixed(2).replace(".", ",") + " €/an" : "") : "Prix spécial") + "</button></td></tr>";
@@ -300,9 +309,9 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     api("GET", "admin/codes").then(function (j) {
       var t = j.codes || [], eu = function (v) { return (v / 100).toFixed(2).replace(".", ",") + " €"; };
       $("ct").innerHTML = t.length ? t.map(function (x) {
-        return "<tr" + (x.active ? "" : " style='opacity:.5'") + "><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.label || "–") + "</td><td>" + [x.price_month ? eu(x.price_month) + "/mois" : "", x.price_year ? eu(x.price_year) + "/an" : ""].filter(Boolean).join(" · ") +
+        return "<tr" + (x.active ? "" : " style='opacity:.5'") + "><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.label || "–") + "</td><td>" + (x.team_name ? esc(x.team_name) + (x.under_email ? " › " + esc(x.under_group || x.under_email) : "") : "Pro seule") + "</td><td>" + [x.price_month ? eu(x.price_month) + "/mois" : "", x.price_year ? eu(x.price_year) + "/an" : ""].filter(Boolean).join(" · ") +
           "</td><td>" + n(x.uses) + (x.max_uses ? " / " + n(x.max_uses) : "") + "</td><td>" + d(x.created_at) + "</td><td><button class='lk' data-cl='" + esc(location.origin + "/app/?code=" + x.code) + "'>Copier le lien</button> <button class='lk' data-cs='" + esc(x.code) + "'>Envoyer par email</button> <button class='lk' data-ca='" + esc(x.code) + "' data-on='" + (x.active ? 0 : 1) + "'>" + (x.active ? "Désactiver" : "Réactiver") + "</button></td></tr>";
-      }).join("") : "<tr><td colspan='6' class='muted'>Aucun code pour l'instant.</td></tr>";
+      }).join("") : "<tr><td colspan='7' class='muted'>Aucun code pour l'instant.</td></tr>";
     }).catch(function (x) { $("cMsg").className = "err"; $("cMsg").textContent = x.message; });
   }
   $("ct").addEventListener("click", function (e) {
@@ -320,7 +329,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     e.preventDefault();
     var mo = $("cMonth").value.trim(), an = $("cYear").value.trim();
     if (!confirm("Créer un code privé à " + (mo ? mo + " €/mois" : "") + (mo && an ? " et " : "") + (an ? an + " €/an" : "") + " ?")) return;
-    api("POST", "admin/code", { label: $("cLabel").value, prefix: $("cPrefix").value, month: mo, year: an, max: $("cMax").value, confirm: true }).then(function (j) {
+    api("POST", "admin/code", { label: $("cLabel").value, prefix: $("cPrefix").value, month: mo, year: an, max: $("cMax").value, teamCode: $("cTeam").value, under: $("cUnder").value, confirm: true }).then(function (j) {
       done($("cMsg"), "Code créé : " + j.code + " · lien : " + j.link); $("fCode").reset(); $("cPrefix").value = "BETA"; codes();
     }).catch(function (x) { $("cMsg").className = "err"; $("cMsg").textContent = x.message; });
   });

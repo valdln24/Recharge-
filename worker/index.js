@@ -114,10 +114,16 @@ async function route(request, env, url, ctx) {
   if (p === "/api/handover/ack" && m === "POST") return handoverAck(request, env);
   if (p === "/api/billing/checkout" && m === "POST") return billingCheckout(request, env, url);
   if (p === "/api/offers" && m === "GET") return offers(env);
-  if (p === "/api/code" && m === "GET") { const c = await privateCode(env, url.searchParams.get("c")); if (!c) throw new HttpError(404, "Ce code n'est pas valable."); return json({ code: c.code, month: c.price_month, year: c.price_year }); }
+  if (p === "/api/code" && m === "GET") { const c = await privateCode(env, url.searchParams.get("c")); if (!c) throw new HttpError(404, "Ce code n'est pas valable.");
+    let team = null;
+    if (c.team_id) { const t = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(c.team_id).first();
+      const un = c.under_id ? await env.DB.prepare("SELECT email, group_name FROM users WHERE id = ?").bind(c.under_id).first() : null;
+      if (t) team = { name: t.name, code: t.code, group: un ? (un.group_name || un.email.split("@")[0]) : "" }; }
+    return json({ code: c.code, month: c.price_month, year: c.price_year, team }); }
   if (p === "/api/team" && m === "GET") return teamInfo(request, env, url);
   if (p === "/api/team/join" && m === "POST") return teamJoin(request, env);
   if (p === "/api/team/share" && m === "POST") return teamShare(request, env);
+  if (p === "/api/team/place" && m === "POST") return teamPlace(request, env);
   if (p === "/api/team/leave" && m === "POST") return teamLeave(request, env);
   if (p === "/api/team/remove" && m === "POST") return teamRemove(request, env);
   if (p === "/api/billing/confirm" && m === "POST") return billingConfirm(request, env);
@@ -509,10 +515,13 @@ async function billingCheckout(request, env, url) {
   } else if (tier === "equipe" && teamName.length < 2) throw new HttpError(400, "Donnez un nom à votre équipe.");
   // Code privé (back-office) : prix réservé, offre Pro seule ; le prix d'équipe passe avant
   let privCode = "";
-  if (!special && body.code) {
+  if (body.code) {
     const pc = await privateCode(env, body.code);
     if (!pc) throw new HttpError(404, "Ce code n'est pas valable.");
-    if (tier !== "pro") throw new HttpError(400, "Ce code s'applique à l'offre Pro.");
+    if (pc.team_id) {   // code rattaché à une équipe : la personne rejoint cette équipe, au prix du code
+      const tc = await env.DB.prepare("SELECT code FROM teams WHERE id = ?").bind(pc.team_id).first();
+      if (!tc || tier !== "equipe" || teamCode !== tc.code) throw new HttpError(400, "Ce code est réservé à une équipe : rouvrez le lien reçu.");
+    } else if (tier !== "pro" || special) throw new HttpError(400, "Ce code s'applique à l'offre Pro.");
     const period = body.period === "year" ? "year" : "month";
     if (!pc["price_" + period]) throw new HttpError(400, period === "year" ? "Ce code est valable pour le paiement au mois." : "Ce code est valable pour le paiement à l'année.");
     special = { month: pc.price_month || null, year: pc.price_year || null }; privCode = pc.code;
@@ -535,7 +544,7 @@ async function billingCheckout(request, env, url) {
 async function privateCode(env, raw) {
   const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
   if (code.length < 6) return null;
-  try { return await env.DB.prepare("SELECT code, price_month, price_year FROM private_codes WHERE code = ? AND active = 1 AND (max_uses IS NULL OR uses < max_uses)").bind(code).first(); } catch { return null; }
+  try { return await env.DB.prepare("SELECT code, price_month, price_year, team_id, under_id FROM private_codes WHERE code = ? AND active = 1 AND (max_uses IS NULL OR uses < max_uses)").bind(code).first(); } catch { return null; }
 }
 async function founderLeft(env) {
   try { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE founder = 1 AND plan != 'free'").first(); return Math.max(0, FOUNDER_SLOTS - ((r && r.n) || 0)); }
@@ -616,14 +625,53 @@ const OUT_TYPES = ["gen", "care", "relance", "pcontact", "suivi", "bouche", "new
 function memberStats(raw, T) {
   let d; try { d = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { d = null; }
   const day = ms => new Date(ms).toISOString().slice(0, 10), w7 = day(T - 7 * 864e5), m0 = day(T).slice(0, 8) + "01";
-  if (!d) return { r7: 0, v: 0, ca: 0, nc: 0, np: 0, rec: 0, last: null };
+  if (!d) return { r7: 0, v: 0, ca: 0, rap: 0, nc: 0, np: 0, rec: 0, last: null };
   const real = a => (Array.isArray(a) ? a : []).filter(x => x && !x.example);
   const ev = real(d.events).filter(e => !e.skip), sales = real(d.sales), month = sales.filter(x => (x.date || "") >= m0);
   const dates = ev.filter(e => OUT_TYPES.includes(e.type)).map(e => e.date).concat(sales.map(x => x.date), real(d.clients).map(c => c.createdAt), real(d.prospects).map(c => c.createdAt)).filter(Boolean).sort();
-  return { r7: ev.filter(e => OUT_TYPES.includes(e.type) && (e.date || "") >= w7).length, v: month.length,
+  /* Ce que Recharge a rapporté ce mois-ci : même règle que l'écran Résultats (relance dans les 30 jours, prospect devenu client, recommandation) */
+  const cl = new Map(real(d.clients).map(c => [c.id, c])), first = new Map();
+  sales.forEach(x => { if (!first.has(x.clientId) || x.date < first.get(x.clientId)) first.set(x.clientId, x.date); });
+  const dd = (a, b) => (new Date(a) - new Date(b)) / 864e5;
+  const why = x => { const c = cl.get(x.clientId); if (!c) return false; const f = first.get(c.id) === x.date;
+    if (f && ev.some(e => e.type === "pclient" && e.clientId === c.id)) return true;
+    if (f && (c.referredBy || c.referredByName)) return true;
+    return ev.some(e => e.clientId === c.id && OUT_TYPES.includes(e.type) && e.saleId !== x.id && e.date <= x.date && dd(x.date, e.date) <= 30); };
+  const rap = Math.round(month.filter(why).reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0));
+  return { rap, r7: ev.filter(e => OUT_TYPES.includes(e.type) && (e.date || "") >= w7).length, v: month.length,
     ca: Math.round(month.reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0)),
     nc: real(d.clients).filter(c => (c.createdAt || "") >= m0).length, np: real(d.prospects).filter(c => (c.createdAt || "") >= m0).length,
     rec: ev.filter(e => e.type === "bouche" && (e.date || "") >= m0).length, last: dates.length ? dates[dates.length - 1] : null };
+}
+/* Les responsables gèrent leur partie : la tête de réseau tout le réseau, un responsable de groupe les personnes sous lui */
+async function teamPlace(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
+  const t = await env.DB.prepare("SELECT id, owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
+  const rows = (await env.DB.prepare("SELECT id, email, referred_by FROM users WHERE team_id = ?").bind(t.id).all()).results || [];
+  const byId = new Map(rows.map(x => [x.id, x])), byE = new Map(rows.map(x => [x.email, x]));
+  const below = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
+  const owner = t.owner_id === u.id;
+  const target = byE.get(String(body.email || "").trim().toLowerCase());
+  if (!target) throw new HttpError(404, "Cette personne ne fait pas partie de l'équipe.");
+  const mine = x => owner || below(x, u.id);
+  const group = body.group === undefined ? undefined : (String(body.group || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || null);
+  if (target.id === u.id) {   // renommer son propre groupe
+    if (group === undefined) throw new HttpError(400, "Rien à changer.");
+    await env.DB.prepare("UPDATE users SET group_name = ? WHERE id = ?").bind(group, u.id).run(); return json({ ok: true });
+  }
+  if (!mine(target)) throw new HttpError(403, "Vous ne gérez que les personnes de votre groupe.");
+  let under = target.referred_by;
+  if (body.under !== undefined) {
+    const ue = String(body.under || "").trim().toLowerCase();
+    const nu = ue ? byE.get(ue) : (owner ? byId.get(t.owner_id) : u);
+    if (!nu) throw new HttpError(400, "La personne du dessus doit faire partie de l'équipe.");
+    if (!(owner || nu.id === u.id || below(nu, u.id))) throw new HttpError(403, "Vous ne pouvez placer quelqu'un que dans votre groupe.");
+    if (nu.id === target.id || below(nu, target.id)) throw new HttpError(400, "Impossible : cela ferait une boucle.");
+    under = nu.id;
+  }
+  await env.DB.prepare("UPDATE users SET referred_by = ?" + (group !== undefined ? ", group_name = ?" : "") + " WHERE id = ?").bind(...(group !== undefined ? [under, group, target.id] : [under, target.id])).run();
+  return json({ ok: true });
 }
 /* Le membre choisit de partager (ou non) ses chiffres avec sa tête de réseau */
 async function teamShare(request, env) {
@@ -703,6 +751,9 @@ async function billingConfirm(request, env) {
     const t = await env.DB.prepare("SELECT id FROM teams WHERE code = ?").bind(c.teamCode).first();
     if (t) { teamId = t.id; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, user.id).run(); await attachTeamOwner(env, user.id, t.id); }
   } else if (c.tier === "equipe") teamId = await createTeam(env, user.id, c.teamName);
+  // Code privé rattaché à un groupe : la personne arrive sous le bon responsable (ex. Team Aura)
+  if (c.privateCode && teamId) { try { const pc = await env.DB.prepare("SELECT team_id, under_id FROM private_codes WHERE code = ?").bind(c.privateCode).first();
+    if (pc && pc.team_id === teamId && pc.under_id && pc.under_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ?").bind(pc.under_id, user.id).run(); } catch (e) { console.error("code groupe", e && e.message); } }
   user = { ...user, plan: c.tier, stripe_customer: c.customer, founder: c.founder, team_id: teamId };
   if (env.RESEND_API_KEY) {
     try {

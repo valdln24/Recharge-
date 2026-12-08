@@ -115,7 +115,7 @@ export async function adminRoute(p, m, request, env, url, h) {
     return json({ ok: true, month: pm, year: py });
   }
   if (p === "/api/admin/codes" && m === "GET") {
-    return json({ codes: (await env.DB.prepare("SELECT * FROM private_codes ORDER BY created_at DESC LIMIT 200").all()).results || [] });
+    return json({ codes: (await env.DB.prepare("SELECT c.*, t.name AS team_name, t.code AS team_code, u.email AS under_email, u.group_name AS under_group FROM private_codes c LEFT JOIN teams t ON t.id = c.team_id LEFT JOIN users u ON u.id = c.under_id ORDER BY c.created_at DESC LIMIT 200").all()).results || [] });
   }
   if (p === "/api/admin/code" && m === "POST") {
     needConfirm();
@@ -127,7 +127,19 @@ export async function adminRoute(p, m, request, env, url, h) {
     const code = prefix + "-" + Array.from(rnd, b => abc[b % abc.length]).join("");   // suffixe au hasard : impossible à deviner
     const max = Math.max(0, Math.min(10000, parseInt(body.max, 10) || 0)) || null;
     const label = String(body.label || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
-    await env.DB.prepare("INSERT INTO private_codes (code, label, price_month, price_year, max_uses, uses, active, created_at) VALUES (?, ?, ?, ?, ?, 0, 1, ?)").bind(code, label, pm, py, max, now).run();
+    // Rattachement facultatif : une équipe, et la personne sous qui arriver (ex. SD Marketing, sous Team Aura)
+    let teamId = null, underId = null;
+    const tc = String(body.teamCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    if (tc) {
+      const tm = await env.DB.prepare("SELECT id, owner_id FROM teams WHERE code = ?").bind(tc).first();
+      if (!tm) throw new HttpError(404, "Équipe introuvable.");
+      teamId = tm.id;
+      const ue = String(body.under || "").trim().toLowerCase();
+      if (ue) { const uu = await env.DB.prepare("SELECT id, team_id FROM users WHERE email = ?").bind(ue).first();
+        if (!uu || (uu.team_id !== tm.id && uu.id !== tm.owner_id)) throw new HttpError(400, "La personne du dessus doit faire partie de cette équipe.");
+        underId = uu.id; }
+    }
+    await env.DB.prepare("INSERT INTO private_codes (code, label, price_month, price_year, max_uses, uses, active, created_at, team_id, under_id) VALUES (?, ?, ?, ?, ?, 0, 1, ?, ?, ?)").bind(code, label, pm, py, max, now, teamId, underId).run();
     await log("code privé", code, `${label} · ${pm ? pm / 100 + " €/mois" : "–"} · ${py ? py / 100 + " €/an" : "–"} · ${max ? max + " max" : "sans limite"}`);
     return json({ ok: true, code, link: `${env.APP_ORIGIN || url.origin}/app/?code=${code}` });
   }
