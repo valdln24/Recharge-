@@ -593,7 +593,7 @@ async function teamInfo(request, env, url) {
   /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
   const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
   const under = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
-  const stats = async i => { const x = rows0[i]; if (!(x.team_share || x.id === u.id)) return;
+  const stats = async i => { const x = rows0[i]; /* Dans une équipe, les chiffres d'activité (des totaux) sont visibles par les responsables au-dessus : c'est la règle des conditions d'utilisation. Jamais les clients. */
     const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
     let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
     list[i].stats = memberStats(data, T); };

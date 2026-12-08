@@ -1430,17 +1430,17 @@ async function joinTeam(code) {
     if (r.pay) return pay();
     if (r.merge) return openSheet(`<div class="shead"><h3>Rejoindre « ${esc(r.name)} »</h3>${closeBtn}</div>
       <p class="lede" style="margin-top:8px">On vous propose de rejoindre le réseau <b>« ${esc(r.name)} »</b> avec toute votre équipe « ${esc(r.mine)} » (${r.count} personne${r.count > 1 ? "s" : ""}).</p>
-      <ul class="perks"><li>Votre équipe reste entière, sous vous</li><li>Chacun garde son abonnement et son prix</li><li>Les chiffres restent privés pour qui ne les partage pas</li><li>Les clients ne sont jamais visibles</li></ul>
+      <ul class="perks"><li>Votre équipe reste entière, sous vous</li><li>Chacun garde son abonnement et son prix</li><li>Rien ne change dans votre équipe : elle se range simplement sous ce réseau</li><li>Les chiffres d'activité de chacun sont visibles par les responsables au-dessus, les clients jamais</li></ul>
       <button class="btn primary" style="margin-top:12px" data-act="teamMergeOk" data-c="${esc(code)}">Oui, rejoindre avec mon équipe</button>
       <button class="btn soft" style="margin-top:8px" data-act="close">Non merci</button>`);
     const m = await api("GET", "me"); session = { ...session, plan: m.user.plan, paid: !!m.user.paid, team: !!m.user.team }; writeLS(SESSION_KEY, session);
     closeSheet(); render(); toast(`Bienvenue dans l'équipe « ${r.name} » ✅`); }
   catch (e) { toast(e.message); }
 }
-/* Équipe : les 5 indicateurs de la tête de réseau (calculés par le serveur depuis la sauvegarde des membres qui ont accepté de partager) */
+/* Équipe : les indicateurs de la tête de réseau (calculés par le serveur depuis la sauvegarde des membres ; des totaux, jamais de client) */
 const tmName = e => String(e || "").split("@")[0];
 function tmStatus(st) {
-  if (!st) return ["off", "Chiffres non partagés"];
+  if (!st) return ["off", "Pas encore démarré"];
   const d = st.last ? Math.floor((Date.now() - new Date(st.last + "T12:00:00")) / 864e5) : 999;
   return d <= 7 ? ["ok", "Actif"] : d <= 21 ? ["mid", "À accompagner"] : ["bad", st.last ? "Décroche" : "Pas encore démarré"];
 }
@@ -1471,7 +1471,7 @@ const bravoMsg = (x, b) => `Bravo ${tmName(x.email)} ! ${b.charAt(0).toLowerCase
 function openTmDetail(e) {
   const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === e); if (!x) return;
   const st = x.stats, nm = tmName(x.email), [c, lab] = tmStatus(st);
-  if (!st) return openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(nm)} n'a pas encore choisi de partager ses chiffres. Il ou elle peut cocher « Partager mes chiffres » dans « Mon équipe ».</p><button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
+  if (!st) return openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(nm)} n'a pas encore commencé à utiliser Recharge. Ses chiffres apparaîtront ici dès ses premières actions.</p><button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
   const B = tmBravo(st), k = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
   openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px"><i class="tmdot ${c}"></i>${esc(lab)}${x.group ? ` · ${esc(x.group)}` : ""}</p>
@@ -1489,7 +1489,7 @@ function openTmDetail(e) {
     ${B.length ? `<div class="card pad" style="margin-top:10px"><b>À féliciter</b>${B.map(b => `<p style="margin:6px 0 0">${esc(b)}</p>`).join("")}<a class="btn primary send" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, B[0]))}" target="_blank" rel="noopener">${I.wa}<span class="sl">Le féliciter sur WhatsApp</span></a></div>` : ""}
     <button class="btn soft" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Demander au coach comment l'accompagner</button>
     <button class="btn soft" style="margin-top:8px" data-act="teamOpen">Retour au réseau</button>
-    <p class="hint">Seulement des totaux partagés avec son accord : aucun nom de client ne sort de son téléphone.</p>`);
+    <p class="hint">Seulement des totaux : aucun nom de client ne sort de son téléphone.</p>`);
 }
 function teamPerf(t, title = "Les résultats de l'équipe", manage = false, rowsOf = null) {
   const M = (t.members || []).filter(x => x.stats), tot = k => M.reduce((n, x) => n + (x.stats[k] || 0), 0);
@@ -1514,7 +1514,7 @@ function teamPerf(t, title = "Les résultats de l'équipe", manage = false, rows
       <div><b class="num">${tot("rec")}</b><span>recommandations demandées ce mois-ci</span></div>
       <div style="grid-column:1/-1"><b class="num" style="display:flex;gap:16px;justify-content:center">${dot("ok")}${S3.ok}&nbsp; ${dot("mid")}${S3.mid}&nbsp; ${dot("bad")}${S3.bad}</b><span>actifs · à accompagner · décrochent</span></div></div>
     <div class="card list" style="margin-top:10px">${rows}</div>
-    <p class="hint">Chiffres partagés par les membres qui l'ont accepté. Statut : actif si une action dans les 7 derniers jours, à accompagner au-delà, décroche après 21 jours.</p>`;
+    <p class="hint">Des totaux seulement, jamais les clients. Statut : actif si une action dans les 7 derniers jours, à accompagner au-delà, décroche après 21 jours.</p>`;
 }
 /* Vue araignée de la tête de réseau : le réseau au centre, une bulle par groupe ; un appui ouvre les partenaires du groupe */
 let spiderTeam = null;
@@ -1586,8 +1586,9 @@ function teamStart(t, msgTxt) {
   const st = (n, title, txt, btn) => `<div class="card pad" style="margin-top:10px;display:flex;gap:12px;align-items:flex-start"><b class="num" style="flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent,#e8590c);color:#fff;display:grid;place-items:center">${n}</b><span style="min-width:0"><b>${title}</b><br><small class="hint" style="margin:0">${txt}</small>${btn || ""}</span></div>`;
   return `<h4 style="margin:16px 0 0">Démarrer votre équipe en 3 étapes</h4>
     ${st(1, "Ajouter des partenaires", "Envoyez votre lien. Chaque personne qui s'inscrit avec arrive sous vous.", `<a class="btn primary send" style="margin-top:8px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Envoyer mon lien sur WhatsApp</span></a><button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien</button>`)}
-    ${st(2, "Ajouter des équipes", "Vos responsables envoient à leur tour leur propre lien (dans « Mon équipe ») : leur équipe se range sous eux, toute seule. Une équipe déjà sur Recharge ? Envoyez-lui votre lien : elle rejoint votre réseau en entier.")}
-    ${st(3, "Voir les résultats", "Chacun coche « Partager mes chiffres » dans son appli. Vos indicateurs apparaissent ici, jamais les clients.")}`;
+    ${st(2, "Ajouter des équipes", "Vos responsables envoient à leur tour leur propre lien (dans « Mon équipe ») : leur équipe se range sous eux, toute seule.")}
+    <div class="notice" style="margin-top:10px"><span><b>Une partie de votre réseau est déjà sur Recharge ?</b><br>Envoyez votre lien à leur tête d'équipe. Elle accepte d'un appui et son équipe rejoint votre réseau telle quelle : rien ne change pour ses partenaires, ni leur abonnement, ni leur organisation.</span></div>
+    ${st(3, "Voir les résultats", "Rien à régler : dès que vos partenaires utilisent Recharge, leurs chiffres apparaissent ici. Les clients, jamais.")}`;
 }
 async function openTeam() {
   openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Chargement…</p>`);
@@ -1601,7 +1602,7 @@ async function openTeam() {
   if (!t.owner) return openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">${t.ownSub ? "Vous faites partie de cette équipe et vous gardez votre abonnement actuel." : t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
-    <div class="card pad" style="margin-top:12px"><label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-act="teamShare" ${t.share ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none"><span><b>Partager mes chiffres avec ma tête de réseau</b><br><small class="hint" style="margin:0">et avec la personne qui m'a fait entrer dans l'équipe</small><br><small class="hint" style="margin:0">Seulement des totaux : relances de la semaine, ventes et chiffre d'affaires du mois, nouveaux clients et prospects, recommandations demandées. Jamais le nom ni le numéro de vos clients. Modifiable à tout moment.</small></span></label></div>
+    <p class="hint" style="margin-top:12px">Dans une équipe, vos chiffres d'activité (des totaux : relances, ventes, prospects, plan du jour) sont visibles par les responsables au-dessus de vous. Vos clients, jamais : ni nom, ni numéro.</p>
     ${t.sub ? `<h4 style="margin:18px 0 0">${esc(t.group || "Mon équipe dans le réseau")}</h4>` + nodeHTML(t, (t.sub.find(x => x.me) || {}).email) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
