@@ -506,8 +506,9 @@ async function billingCheckout(request, env, url) {
   const teamCode = String(body.teamCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   if (tier === "equipe" && teamCode) {
     // Un filleul paie sa part pour rejoindre une équipe existante
-    const t = await env.DB.prepare("SELECT id, name, owner_id, price_month, price_year FROM teams WHERE code = ?").bind(teamCode).first();
+    let t = await env.DB.prepare("SELECT id, name, owner_id, price_month, price_year, merged_into FROM teams WHERE code = ?").bind(teamCode).first();
     if (!t) throw new HttpError(404, "Ce code d'équipe n'existe pas. Vérifiez-le avec votre tête de réseau.");
+    if (t.merged_into) t = (await env.DB.prepare("SELECT id, name, owner_id, price_month, price_year FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;   // équipe rattachée : on rejoint le réseau parent
     if (t.price_month || t.price_year) special = { month: t.price_month || null, year: t.price_year || null };
     if (u && u.team_id && u.team_id !== t.id) throw new HttpError(409, "Vous faites déjà partie d'une autre équipe.");
     if (u && t.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe : partagez ce code avec vos filleuls.");
@@ -625,7 +626,7 @@ const OUT_TYPES = ["gen", "care", "relance", "pcontact", "suivi", "bouche", "new
 function memberStats(raw, T) {
   let d; try { d = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { d = null; }
   const day = ms => new Date(ms).toISOString().slice(0, 10), w7 = day(T - 7 * 864e5), m0 = day(T).slice(0, 8) + "01";
-  if (!d) return { rap: 0, r7: 0, v: 0, ca: 0, nc: 0, np: 0, rec: 0, last: null, cl: 0, dev7: 0, list: 0, hot: 0, warm: 0, cold: 0, dayDone: 0, dayTot: 0, streak: 0, full7: 0 };
+  if (!d) return { satOk: 0, satKo: 0, care7: 0, ai7: 0, aiP7: 0, rap: 0, r7: 0, v: 0, ca: 0, nc: 0, np: 0, rec: 0, last: null, cl: 0, dev7: 0, list: 0, hot: 0, warm: 0, cold: 0, dayDone: 0, dayTot: 0, streak: 0, full7: 0 };
   const real = a => (Array.isArray(a) ? a : []).filter(x => x && !x.example);
   const ev = real(d.events).filter(e => !e.skip), sales = real(d.sales), month = sales.filter(x => (x.date || "") >= m0);
   const dates = ev.filter(e => OUT_TYPES.includes(e.type)).map(e => e.date).concat(sales.map(x => x.date), real(d.clients).map(c => c.createdAt), real(d.prospects).map(c => c.createdAt)).filter(Boolean).sort();
@@ -649,6 +650,11 @@ function memberStats(raw, T) {
     list: real(d.prospects).filter(x => x.note === "Liste de noms" || x.mkt === "w").length,
     hot: pr.filter(x => heat(x) === "chaud").length, warm: pr.filter(x => heat(x) === "tiede").length, cold: pr.filter(x => heat(x) === "froid").length,
     dayDone: +td[0] || 0, dayTot: +td[1] || 0, streak, full7 };
+  // Avis des clients (7 jours) et usage du coach IA (7 jours) : des nombres seulement, jamais de nom
+  real(d.clients).forEach(c => (Array.isArray(c.satLog) ? c.satLog : []).forEach(l => { if ((l.date || "") >= w7) { if (l.v === "ok") act.satOk = (act.satOk || 0) + 1; else if (l.v === "mixed" || l.v === "ko") act.satKo = (act.satKo || 0) + 1; } }));
+  act.satOk = act.satOk || 0; act.satKo = act.satKo || 0; act.care7 = ev.filter(e => e.type === "care" && (e.date || "") >= w7).length;
+  const cg = d.coachLog && typeof d.coachLog === "object" ? d.coachLog : {}; act.ai7 = 0; act.aiP7 = 0;
+  Object.keys(cg).forEach(k => { if (k >= w7 && Array.isArray(cg[k])) { act.ai7 += +cg[k][0] || 0; act.aiP7 += +cg[k][1] || 0; } });
   return { ...act, rap, r7: ev.filter(e => OUT_TYPES.includes(e.type) && (e.date || "") >= w7).length, v: month.length,
     ca: Math.round(month.reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0)),
     nc: real(d.clients).filter(c => (c.createdAt || "") >= m0).length, np: real(d.prospects).filter(c => (c.createdAt || "") >= m0).length,
@@ -759,8 +765,11 @@ async function billingConfirm(request, env) {
   ]);
   let teamId = null;
   if (c.tier === "equipe" && c.teamCode) {
-    const t = await env.DB.prepare("SELECT id FROM teams WHERE code = ?").bind(c.teamCode).first();
-    if (t) { teamId = t.id; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, user.id).run(); await attachTeamOwner(env, user.id, t.id); }
+    const t = await env.DB.prepare("SELECT id, owner_id, merged_into FROM teams WHERE code = ?").bind(c.teamCode).first();
+    if (t && t.merged_into) {   // équipe rattachée à un autre réseau : on rejoint le parent, sous la responsable de l'équipe d'origine
+      teamId = t.merged_into; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(teamId, user.id).run();
+      if (t.owner_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL").bind(t.owner_id, user.id).run();
+    } else if (t) { teamId = t.id; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, user.id).run(); await attachTeamOwner(env, user.id, t.id); }
   } else if (c.tier === "equipe") teamId = await createTeam(env, user.id, c.teamName);
   // Code privé rattaché à un groupe : la personne arrive sous le bon responsable (ex. Team Aura)
   if (c.privateCode && teamId) { try { const pc = await env.DB.prepare("SELECT team_id, under_id FROM private_codes WHERE code = ?").bind(c.privateCode).first();

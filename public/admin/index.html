@@ -215,11 +215,11 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   });
   function teams() {
     api("GET", "admin/teams").then(function (j) {
-      var t = j.teams || [];
-      var keep = $("cTeam").value; $("cTeam").innerHTML = "<option value=''>Offre Pro seule (sans équipe)</option>" + t.map(function (x) { return "<option value='" + esc(x.code) + "'>Équipe " + esc(x.name) + "</option>"; }).join(""); $("cTeam").value = keep;
+      var t = j.teams || []; window.__teams = t;
+      var keep = $("cTeam").value; $("cTeam").innerHTML = "<option value=''>Offre Pro seule (sans équipe)</option>" + t.filter(function (x) { return !x.merged_into; }).map(function (x) { return "<option value='" + esc(x.code) + "'>Équipe " + esc(x.name) + "</option>"; }).join(""); $("cTeam").value = keep;
       $("tt").innerHTML = t.length ? t.map(function (x) {
         return "<tr><td><b>" + esc(x.name) + "</b></td><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.owner || "–") + "</td><td>" + n(x.active) + " / " + n(x.members) + "</td><td>" + d(x.created_at) +
-          "</td><td><button class='lk' data-m='" + esc(x.code) + "'>Membres</button> <button class='lk' data-l='" + esc(x.link) + "'>Copier le lien</button> <button class='lk' data-p='" + esc(x.code) + "'>" + (x.price_month || x.price_year ? "Prix spécial : " + (x.price_month ? (x.price_month / 100).toFixed(2).replace(".", ",") + " €/mois" : "") + (x.price_year ? " · " + (x.price_year / 100).toFixed(2).replace(".", ",") + " €/an" : "") : "Prix spécial") + "</button></td></tr>";
+          "</td><td>" + (x.merged_into ? "<span class='muted'>Rattachée à " + esc(x.parent_name || "un réseau") + "</span> " : "<button class='lk' data-m='" + esc(x.code) + "'>Membres</button> <button class='lk' data-at='" + esc(x.code) + "' data-an='" + esc(x.name) + "'>Rattacher à un réseau</button> ") + " <button class='lk' data-l='" + esc(x.link) + "'>Copier le lien</button> <button class='lk' data-p='" + esc(x.code) + "'>" + (x.price_month || x.price_year ? "Prix spécial : " + (x.price_month ? (x.price_month / 100).toFixed(2).replace(".", ",") + " €/mois" : "") + (x.price_year ? " · " + (x.price_year / 100).toFixed(2).replace(".", ",") + " €/an" : "") : "Prix spécial") + "</button></td></tr>";
       }).join("") : "<tr><td colspan='6' class='muted'>Aucune équipe pour l'instant.</td></tr>";
     }).catch(function (x) { $("tMsg").className = "err"; $("tMsg").textContent = x.message; });
   }
@@ -276,6 +276,17 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     }).catch(function (x) { $("pMsg").className = "err"; $("pMsg").textContent = x.message; });
   });
   $("tt").addEventListener("click", function (e) {
+    var at = e.target.closest("[data-at]");
+    if (at) {
+      var opts = (window.__teams || []).filter(function (x) { return !x.merged_into && x.code !== at.dataset.at; });
+      if (!opts.length) return alert("Aucun autre réseau pour l'instant.");
+      var pick = prompt("Rattacher « " + at.dataset.an + " » à quel réseau ? Tapez son numéro :\n" + opts.map(function (x, i) { return (i + 1) + ". " + x.name + " (" + x.code + ")"; }).join("\n"), "1"); if (!pick) return;
+      var par = opts[(parseInt(pick, 10) || 0) - 1]; if (!par) return alert("Numéro inconnu.");
+      var un = prompt("Sous qui dans « " + par.name + " » ? Email d'un membre (vide = sous la tête de réseau) :", ""); if (un === null) return;
+      if (!confirm("Rattacher « " + at.dataset.an + " » à « " + par.name + " »" + (un.trim() ? " sous " + un.trim() : "") + " ?\nTous ses membres passent dans ce réseau, avec leur organisation. L'équipe d'origine est gardée et son code mène au réseau.")) return;
+      api("POST", "admin/team-attach", { code: at.dataset.at, parent: par.code, under: un.trim(), confirm: true }).then(function (j) { done($("tMsg"), "« " + at.dataset.an + " » rattachée à « " + par.name + " » (" + j.moved + " personnes)."); teams(); }).catch(function (x) { alert(x.message); });
+      return;
+    }
     var mb = e.target.closest("[data-m]"); if (mb) { members(mb.dataset.m); setTimeout(function () { $("tm").scrollIntoView({ behavior: "smooth" }); }, 300); return; }
     var pb = e.target.closest("[data-p]");
     if (pb) {

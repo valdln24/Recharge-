@@ -97,7 +97,7 @@ export async function adminRoute(p, m, request, env, url, h) {
   }
   if (p === "/api/admin/teams" && m === "GET") {
     const rows = (await env.DB.prepare(
-      "SELECT t.id, t.name, t.code, t.created_at, t.price_month, t.price_year, o.email AS owner, o.plan AS owner_plan, " +
+      "SELECT t.id, t.name, t.code, t.created_at, t.price_month, t.price_year, t.merged_into, (SELECT p.name FROM teams p WHERE p.id = t.merged_into) AS parent_name, o.email AS owner, o.plan AS owner_plan, " +
       "(SELECT COUNT(*) FROM users x WHERE x.team_id = t.id) AS members, (SELECT COUNT(*) FROM users x WHERE x.team_id = t.id AND x.plan IN ('equipe','offert')) AS active " +
       "FROM teams t LEFT JOIN users o ON o.id = t.owner_id ORDER BY t.created_at DESC LIMIT 300").all()).results || [];
     const origin = env.APP_ORIGIN || url.origin;
@@ -113,6 +113,31 @@ export async function adminRoute(p, m, request, env, url, h) {
     if (!r.meta || !r.meta.changes) throw new HttpError(404, "Équipe introuvable.");
     await log("prix équipe", code, pm || py ? `${pm ? pm / 100 + " €/mois" : "–"} · ${py ? py / 100 + " €/an" : "–"}` : "prix normal");
     return json({ ok: true, month: pm, year: py });
+  }
+  /* Rattacher une équipe entière à un autre réseau (ex. Team Aura dans SD Marketing) : ses membres gardent leur organisation,
+     sa responsable arrive sous la personne choisie, l'équipe d'origine est gardée (cachée) et son code mène au réseau parent */
+  if (p === "/api/admin/team-attach" && m === "POST") {
+    needConfirm();
+    const cc = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    const child = await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE code = ?").bind(cc(body.code)).first();
+    const parent = await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE code = ?").bind(cc(body.parent)).first();
+    if (!child || !parent) throw new HttpError(404, "Équipe introuvable.");
+    if (child.id === parent.id) throw new HttpError(400, "Choisissez deux équipes différentes.");
+    if (child.merged_into) throw new HttpError(400, "Cette équipe est déjà rattachée à un réseau.");
+    if (parent.merged_into) throw new HttpError(400, "Ce réseau est lui-même rattaché : choisissez le réseau du dessus.");
+    let under = parent.owner_id;
+    const ue = String(body.under || "").trim().toLowerCase();
+    if (ue) { const uu = await env.DB.prepare("SELECT id, team_id FROM users WHERE email = ?").bind(ue).first();
+      if (!uu || (uu.team_id !== parent.id && uu.id !== parent.owner_id)) throw new HttpError(400, "La personne du dessus doit faire partie du réseau choisi."); under = uu.id; }
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ? OR id = ?").bind(child.id, child.owner_id).first();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET team_id = ? WHERE team_id = ? OR id = ?").bind(parent.id, child.id, child.owner_id),
+      env.DB.prepare("UPDATE users SET referred_by = ?, group_name = COALESCE(group_name, ?) WHERE id = ?").bind(under, child.name, child.owner_id),
+      env.DB.prepare("UPDATE teams SET merged_into = ? WHERE id = ?").bind(parent.id, child.id),
+      env.DB.prepare("UPDATE private_codes SET team_id = ?, under_id = COALESCE(under_id, ?) WHERE team_id = ?").bind(parent.id, child.owner_id, child.id)
+    ]);
+    await log("équipe rattachée", child.name, `dans ${parent.name}${ue ? " · sous " + ue : ""} · ${(n && n.n) || 0} personnes`);
+    return json({ ok: true, moved: (n && n.n) || 0 });
   }
   if (p === "/api/admin/codes" && m === "GET") {
     return json({ codes: (await env.DB.prepare("SELECT c.*, t.name AS team_name, t.code AS team_code, u.email AS under_email, u.group_name AS under_group FROM private_codes c LEFT JOIN teams t ON t.id = c.team_id LEFT JOIN users u ON u.id = c.under_id ORDER BY c.created_at DESC LIMIT 200").all()).results || [] });

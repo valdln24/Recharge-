@@ -1451,6 +1451,17 @@ function tmBravo(st) {
   if (st.list >= 20) out.push(`Une liste de noms de ${st.list} contacts`);
   return out;
 }
+/* Moments où l'aider : repérés dans ses chiffres, pour favoriser l'accompagnement (rien d'inventé) */
+function tmHelp(st) {
+  if (!st) return [];
+  const out = [], idle = st.last ? Math.floor((Date.now() - new Date(st.last + "T12:00:00")) / 864e5) : null;
+  if (st.aiP7) out.push(`A demandé au coach de l'aider à prospecter (${st.aiP7} fois cette semaine) : c'est le moment de l'accompagner`);
+  if (st.satKo) out.push(`${st.satKo} client${st.satKo > 1 ? "s" : ""} pas satisfait${st.satKo > 1 ? "s" : ""} ou mitigé${st.satKo > 1 ? "s" : ""} cette semaine : l'aider à rattraper`);
+  if (st.hot && !st.dev7) out.push(`${st.hot} prospect${st.hot > 1 ? "s" : ""} chaud${st.hot > 1 ? "s" : ""} mais aucune prospection cette semaine`);
+  if (idle != null && idle > 7) out.push(`Aucune action depuis ${idle} jours`);
+  else if (st.dayTot && st.full7 <= 2 && st.dayDone < st.dayTot) out.push(`Plan du jour terminé seulement ${st.full7} jour${st.full7 > 1 ? "s" : ""} sur 7`);
+  return out;
+}
 const bravoMsg = (x, b) => `Bravo ${tmName(x.email)} ! ${b.charAt(0).toLowerCase() + b.slice(1)} : c'est exactement comme ça qu'on avance. Continue comme ça !`;
 function openTmDetail(e) {
   const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === e); if (!x) return;
@@ -1466,7 +1477,10 @@ function openTmDetail(e) {
       ${k(st.dev7, "actions de prospection (7 j)")}${k(st.list, "contacts dans la liste de noms")}
       ${k(`${st.hot} · ${st.warm} · ${st.cold}`, "prospects chauds · tièdes · froids")}${k(st.cl, "clients au total")}
       ${k(`${st.v} · ${euros(st.ca)}`, "ventes et CA du mois")}${k(st.nc + st.np, "nouveaux contacts du mois")}
-      ${k(st.rec, "recommandations demandées")}${k(st.last ? fmtLong(st.last) : "–", "dernière action")}</div>
+      ${k(st.rec, "recommandations demandées")}${k(st.last ? fmtLong(st.last) : "–", "dernière action")}
+      ${k(`${st.satOk} · ${st.satKo}`, "clients satisfaits · mitigés ou déçus (7 j)")}${k(st.care7, "clients recontactés après un avis mitigé (7 j)")}
+      ${k(st.ai7, "questions au coach IA (7 j)")}${k(st.aiP7, "dont pour prospecter")}</div>
+    ${(() => { const H = tmHelp(st); return H.length ? `<div class="card pad" style="margin-top:10px"><b>À aider</b>${H.map(h => `<p style="margin:6px 0 0">${esc(h)}</p>`).join("")}<button class="btn orange" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Préparer mon accompagnement avec le coach</button></div>` : ""; })()}
     ${B.length ? `<div class="card pad" style="margin-top:10px"><b>À féliciter</b>${B.map(b => `<p style="margin:6px 0 0">${esc(b)}</p>`).join("")}<a class="btn primary send" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, B[0]))}" target="_blank" rel="noopener">${I.wa}<span class="sl">Le féliciter sur WhatsApp</span></a></div>` : ""}
     <button class="btn soft" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Demander au coach comment l'accompagner</button>
     <button class="btn soft" style="margin-top:8px" data-act="teamOpen">Retour au réseau</button>
@@ -1479,8 +1493,10 @@ function teamPerf(t, title = "Les résultats de l'équipe", manage = false) {
   const rows = (t.members || []).map(x => { const [c, lab] = tmStatus(x.stats), st = x.stats;
     return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px" data-act="tmDetail" data-e="${esc(x.email)}">${esc(tmName(x.email))}</b>${x.group ? ` <small>· ${esc(x.group)}</small>` : ""}${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st && st.rap ? ` · <b>${euros(st.rap)} grâce à Recharge</b>` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}${manage && !x.me && !x.owner ? `<button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button>` : ""}</div>`; }).join("");
   const cheer = M.filter(x => !x.me).map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]);
+  const helpL = M.filter(x => !x.me).map(x => [x, tmHelp(x.stats)[0]]).filter(y => y[1]);
   return `<h4 style="margin:18px 0 8px">${esc(title)}</h4>
     ${cheer.length ? `<div class="card pad" style="margin-bottom:10px"><b>À féliciter</b>${cheer.slice(0, 5).map(([x, b]) => `<div class="row" style="align-items:center;margin-top:8px"><span style="min-width:0"><b style="font-weight:650">${esc(tmName(x.email))}</b><br><small>${esc(b)}</small></span><a class="chip" style="flex:none" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">Féliciter</a></div>`).join("")}</div>` : ""}
+    ${helpL.length ? `<div class="card pad" style="margin-bottom:10px"><b>À aider</b>${helpL.slice(0, 5).map(([x, h]) => `<div class="row" style="align-items:center;margin-top:8px"><span style="min-width:0"><b style="font-weight:650">${esc(tmName(x.email))}</b><br><small>${esc(h)}</small></span><button class="chip" style="flex:none" data-act="tmDetail" data-e="${esc(x.email)}">Voir</button></div>`).join("")}</div>` : ""}
     <div class="kstats" style="grid-template-columns:repeat(2,1fr)">
       <div style="grid-column:1/-1"><b class="num">${euros(tot("rap"))}</b><span>rapportés par Recharge ce mois-ci (relances, prospects devenus clients, recommandations)</span></div>
       <div><b class="num">${M.filter(x => x.stats.dayTot && x.stats.dayDone >= x.stats.dayTot).length} / ${M.length}</b><span>plans du jour terminés aujourd'hui</span></div>
@@ -1519,7 +1535,10 @@ function teamSpider(t) {
   return `<h4 style="margin:18px 0 8px">Mon réseau</h4>
     <svg viewBox="0 0 ${W} ${N === 1 ? W - 20 : W}" style="width:100%;max-width:360px;display:block;margin:0 auto" role="img" aria-label="Vue du réseau par groupe">${lines}
       <circle cx="${c}" cy="${c}" r="38" fill="url(#gO)"/><text x="${c}" y="${c + 4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${esc(t.name.length > 14 ? t.name.slice(0, 13) + "…" : t.name)}</text>${nodes}</svg>
-    <p class="hint" style="text-align:center">Appuyez sur un groupe pour voir ses partenaires. Contour vert : groupe actif · orange : à accompagner · rouge : décroche.</p>`;
+    <p class="hint" style="text-align:center">Appuyez sur un groupe pour voir ses partenaires. Contour vert : groupe actif · orange : à accompagner · rouge : décroche.</p>
+    <div class="card list" style="margin-top:8px">${gs.map(g => { const S2 = g.list.filter(m => m.stats), sum = f => S2.reduce((n, m) => n + (m.stats[f] || 0), 0);
+      const done = S2.filter(m => m.stats.dayTot && m.stats.dayDone >= m.stats.dayTot).length, help = S2.filter(m => tmHelp(m.stats).length).length;
+      return `<div class="row" style="align-items:center"><span style="min-width:0"><b style="font-weight:700">${esc(g.name)}</b> <small>· ${g.list.length} pers.</small><br><small><b>${euros(sum("rap"))}</b> rapportés · plan du jour ${done}/${S2.length} · ${sum("dev7")} prospections (7 j)${help ? ` · <b>${help} à aider</b>` : ""}</small></span><button class="chip" style="flex:none" data-act="spiderG" data-k="${esc(g.k)}">Détail</button></div>`; }).join("")}</div>`;
 }
 function openSpiderGroup(k) {
   const t = spiderTeam, g = t && spiderGroups(t.members).find(x => x.k === k); if (!g) return;
@@ -4670,6 +4689,9 @@ async function sendChat() {
   const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, m.res.message, m.res.conseil].filter(Boolean).join("\n") }));
   const local = isLocalAsk(q, imgs);
   chat.push({ role: "user", text: q, imgs }); const bot = { role: "assistant", pending: true, local }; chat.push(bot);
+  { const cl = S.coachLog || (S.coachLog = {}), k = today(), v = cl[k] || (cl[k] = [0, 0]);   // usage du coach par jour : questions, dont prospection (pour la tête de réseau, en total seulement)
+    v[0]++; if (local || /prospect|profil|recrut|contact|réseau|reseau|abord|inconnu|liste de noms/i.test(q)) v[1]++;
+    Object.keys(cl).sort().slice(0, -60).forEach(x => delete cl[x]); save(); }
   chatImgs = []; chatBusy = true; render(); scrollChat();
   try {
     const hd = { "Content-Type": "application/json", "X-Recharge-Device": deviceId() }; if (session && session.token) hd.Authorization = "Bearer " + session.token;
@@ -6055,7 +6077,7 @@ const actions = {
     const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === el.dataset.e), st = x && x.stats; if (!st) return;
     closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
     const ta = document.getElementById("chatQ"); if (!ta) return;
-    ta.value = `Je suis responsable d'équipe. Mon partenaire ${tmName(x.email)} : ${euros(st.rap)} rapportés par Recharge ce mois-ci, plan du jour ${st.dayDone}/${st.dayTot}, ${st.streak} jours d'affilée de plan terminé, ${st.full7}/7 jours complets cette semaine, ${st.r7} relances et ${st.dev7} actions de prospection en 7 jours, liste de noms de ${st.list} contacts, prospects ${st.hot} chauds / ${st.warm} tièdes / ${st.cold} froids, ${st.cl} clients, ${st.v} ventes ce mois-ci. Qu'est-ce qui va bien, quel est son point faible, et quel message lui envoyer cette semaine pour l'encourager sans pression ?`;
+    ta.value = `Je suis responsable d'équipe. Mon partenaire ${tmName(x.email)} : ${euros(st.rap)} rapportés par Recharge ce mois-ci, plan du jour ${st.dayDone}/${st.dayTot}, ${st.streak} jours d'affilée de plan terminé, ${st.full7}/7 jours complets cette semaine, ${st.r7} relances et ${st.dev7} actions de prospection en 7 jours, liste de noms de ${st.list} contacts, prospects ${st.hot} chauds / ${st.warm} tièdes / ${st.cold} froids, ${st.cl} clients, ${st.v} ventes ce mois-ci, cette semaine ${st.satOk} clients satisfaits et ${st.satKo} mitigés ou déçus, ${st.ai7} questions au coach dont ${st.aiP7} pour prospecter. Qu'est-ce qui va bien, quel est son point faible, et quel message lui envoyer cette semaine pour l'encourager sans pression ?`;
     ta.focus();
   },
   teamMove: el => {   // un responsable déplace quelqu'un de sa partie, ou nomme son groupe
