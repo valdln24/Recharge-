@@ -1347,7 +1347,7 @@ function pwAfter() { if (!pwFlow) return; pwFlow = false; if (!S.profile) setTim
 const CODE_KEY = "recharge.code";
 let privInfo = null;
 const privTier = () => privInfo && privInfo.team ? "equipe" : "pro";
-const privPrice = () => privInfo && upTier === privTier() ? privInfo[upPeriod === "year" ? "year" : "month"] : null;
+const privPrice = () => privInfo && (privInfo.team ? upTier === "equipe" : true) ? privInfo[upPeriod === "year" ? "year" : "month"] : null;
 async function loadPriv(code, quiet) {
   try { privInfo = await api("GET", "code?c=" + encodeURIComponent(code)); writeLS(CODE_KEY, privInfo.code); return true; }
   catch (e) { privInfo = null; writeLS(CODE_KEY, null); if (!quiet) toast(e.message || "Ce code n'est pas valable."); return false; }
@@ -1387,7 +1387,7 @@ async function openUpgrade(tier) {
     <div class="ofrs">${Object.keys(OFFERS).map(card).join("")}</div>
     ${team}
     ${privInfo && privInfo.team && upTier === "equipe" ? `<p class="hint" style="margin:10px 0 0">Vous rejoignez l'équipe <b>${esc(privInfo.team.name)}</b>${privInfo.team.group ? `, groupe <b>${esc(privInfo.team.group)}</b>` : ""}.</p>` : ""}
-    ${upTier !== privTier() && !(upTier === "pro" && !privInfo) ? "" : privInfo ? `<p class="hint" style="margin:10px 0 0">Code privé <b>${esc(privInfo.code)}</b> appliqué${pp ? "" : ` : valable ${privInfo.month ? "au mois" : "à l'année"} seulement`}. <button type="button" class="linkbtn" style="display:inline;padding:0" data-act="upCodeOff">Retirer</button></p>` : API_OK && !DEMO ? `<button type="button" class="linkbtn" data-act="upCode">J'ai un code privé</button>` : ""}
+    ${privInfo && privInfo.team && upTier !== "equipe" ? "" : privInfo ? `<p class="hint" style="margin:10px 0 0">Code privé <b>${esc(privInfo.code)}</b> appliqué${pp ? "" : ` : valable ${privInfo.month ? "au mois" : "à l'année"} seulement`}. <button type="button" class="linkbtn" style="display:inline;padding:0" data-act="upCodeOff">Retirer</button></p>` : API_OK && !DEMO ? `<button type="button" class="linkbtn" data-act="upCode">J'ai un code privé</button>` : ""}
     <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.${founder ? " J'accepte d'être recontacté pour donner mon avis après " + F.feedbackAfterDays + " jours (contrepartie du prix fondateur)." : ""}</span></label>
     <button class="btn orange" style="margin-top:14px" data-act="upGo">${join ? `Rejoindre l'équipe · essai ${PRICING.trialDays} jours` : upTier === "equipe" ? `Créer mon équipe · essai ${PRICING.trialDays} jours` : esc(OFFERS.pro.cta)}</button>
     <div class="pwpay" aria-label="Moyens de paiement"><span>Apple Pay</span><span>Google Pay</span><span>Carte bancaire</span></div>
@@ -1486,12 +1486,12 @@ function openTmDetail(e) {
     <button class="btn soft" style="margin-top:8px" data-act="teamOpen">Retour au réseau</button>
     <p class="hint">Seulement des totaux partagés avec son accord : aucun nom de client ne sort de son téléphone.</p>`);
 }
-function teamPerf(t, title = "Les résultats de l'équipe", manage = false) {
+function teamPerf(t, title = "Les résultats de l'équipe", manage = false, rowsOf = null) {
   const M = (t.members || []).filter(x => x.stats), tot = k => M.reduce((n, x) => n + (x.stats[k] || 0), 0);
   const S3 = { ok: 0, mid: 0, bad: 0 }; (t.members || []).forEach(x => { const s = tmStatus(x.stats)[0]; if (S3[s] != null) S3[s]++; });
   const dot = c => `<i class="tmdot ${c}"></i>`;
-  const rows = (t.members || []).map(x => { const [c, lab] = tmStatus(x.stats), st = x.stats;
-    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px" data-act="tmDetail" data-e="${esc(x.email)}">${esc(tmName(x.email))}</b>${x.group ? ` <small>· ${esc(x.group)}</small>` : ""}${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st && st.rap ? ` · <b>${euros(st.rap)} grâce à Recharge</b>` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}${manage && !x.me && !x.owner ? `<button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button>` : ""}</div>`; }).join("");
+  const rows = (rowsOf || t.members || []).map(x => { const [c, lab] = tmStatus(x.stats), st = x.stats;
+    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px" data-act="tmDetail" data-e="${esc(x.email)}">${esc(tmName(x.email))}</b>${x.group ? ` <small>· ${esc(x.group)}</small>` : ""}${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st && st.rap ? ` · <b>${euros(st.rap)} grâce à Recharge</b>` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner && !x.me ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}${manage && !x.me && !x.owner ? `<button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button>` : ""}</div>`; }).join("");
   const cheer = M.filter(x => !x.me).map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]);
   const helpL = M.filter(x => !x.me).map(x => [x, tmHelp(x.stats)[0]]).filter(y => y[1]);
   return `<h4 style="margin:18px 0 8px">${esc(title)}</h4>
@@ -1547,6 +1547,35 @@ function openSpiderGroup(k) {
     ${teamPerf({ members: g.list }, "Les résultats du groupe", true)}
     <button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
 }
+/* Équipes dans les équipes, sans limite : chaque personne qui a du monde sous elle est une équipe.
+   On part de sa propre place (tête de réseau ou responsable) et on descend d'un appui ; le fil d'Ariane permet de remonter. */
+function teamTree(t) {
+  const L = (t.owner ? t.members : t.sub) || [], by = new Map(L.map(x => [x.email, x]));
+  const root = t.owner ? (L.find(x => x.owner) || {}).email : (L.find(x => x.me) || {}).email;
+  const kids = new Map(L.map(x => [x.email, []]));
+  L.forEach(x => { if (x.email === root) return; const p = x.up && by.has(x.up) ? x.up : root; if (kids.has(p)) kids.get(p).push(x); });
+  const under = e => { const out = [], st = [...(kids.get(e) || [])]; while (st.length) { const x = st.pop(); out.push(x); st.push(...(kids.get(x.email) || [])); } return out; };
+  const name = e => { const x = by.get(e) || {}; return x.group || (x.owner ? t.name : tmName(e)); };
+  const path = e => { const p = []; for (let c = e, n = 0; c && n < 60; n++) { p.unshift(c); if (c === root) break; const x = by.get(c); c = x && x.up && by.has(x.up) ? x.up : root; } return p; };
+  return { L, by, root, kids, under, name, path, isTeam: e => (kids.get(e) || []).length > 0 };
+}
+function nodeHTML(t, e) {
+  const T = teamTree(t), me = T.by.get(e); if (!me) return "";
+  const all = [me, ...T.under(e)], ch = T.kids.get(e) || [], teamsC = ch.filter(x => T.isTeam(x.email)), solo = ch.filter(x => !T.isTeam(x.email));
+  const sum = (list, f) => list.reduce((n, m) => n + ((m.stats && m.stats[f]) || 0), 0);
+  const nTeams = all.filter(x => x.email !== e && T.isTeam(x.email)).length;
+  const crumbs = T.path(e);
+  return `${crumbs.length > 1 ? `<p class="hint" style="margin:10px 0 0">${crumbs.map((c, i) => i < crumbs.length - 1 ? `<a href="#" data-act="tmNode" data-e="${esc(c)}">${esc(T.name(c))}</a>` : `<b>${esc(T.name(c))}</b>`).join(" › ")}</p>` : ""}
+    <p class="lede" style="margin-top:8px"><b>${esc(T.name(e))}</b> · ${plural(all.length - 1, "personne", "personnes")}${nTeams ? ` · ${plural(nTeams, "équipe", "équipes")} dedans` : ""}</p>
+    ${teamsC.length ? `<h4 style="margin:16px 0 8px">Les équipes</h4><div class="card list">${teamsC.map(x => { const sub = [x, ...T.under(x.email)], help = sub.filter(m => tmHelp(m.stats).length).length, inner = sub.filter(m => m.email !== x.email && T.isTeam(m.email)).length;
+      return `<button class="row" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;align-items:center;cursor:pointer" data-act="tmNode" data-e="${esc(x.email)}"><span style="min-width:0"><b style="font-weight:700">${esc(T.name(x.email))}</b> <small>· ${sub.length} pers.${inner ? ` · ${inner} équipe${inner > 1 ? "s" : ""} dedans` : ""}</small><br><small><b>${euros(sum(sub, "rap"))}</b> rapportés · ${sum(sub, "dev7")} prospections (7 j)${help ? ` · <b>${help} à aider</b>` : ""}</small></span><span aria-hidden="true">›</span></button>`; }).join("")}</div>` : ""}
+    ${teamPerf({ members: all }, all.length > 1 ? `Les résultats de ${T.name(e)}` : "Mes résultats", true, [me, ...ch])}`;
+}
+function openNode(e) {
+  const t = spiderTeam; if (!t) return;
+  const T = teamTree(t); if (e === T.root) return openTeam();
+  openSheet(`<div class="shead"><h3>${esc(T.name(e))}</h3>${closeBtn}</div>${nodeHTML(t, e)}<button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour à mon équipe</button>`);
+}
 async function openTeam() {
   openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Chargement…</p>`);
   let r; try { r = await api("GET", "team"); } catch (e) { return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
@@ -1557,7 +1586,7 @@ async function openTeam() {
     <p class="lede" style="margin-top:8px">${t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
     ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <div class="card pad" style="margin-top:12px"><label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-act="teamShare" ${t.share ? "checked" : ""} style="width:22px;height:22px;margin-top:2px;flex:none"><span><b>Partager mes chiffres avec ma tête de réseau</b><br><small class="hint" style="margin:0">et avec la personne qui m'a fait entrer dans l'équipe</small><br><small class="hint" style="margin:0">Seulement des totaux : relances de la semaine, ventes et chiffre d'affaires du mois, nouveaux clients et prospects, recommandations demandées. Jamais le nom ni le numéro de vos clients. Modifiable à tout moment.</small></span></label></div>
-    ${t.sub ? teamPerf({ members: t.sub }, `${t.group || "Ma sous-équipe"} · ${t.sub.length - 1} personne${t.sub.length > 2 ? "s" : ""}`, true) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
+    ${t.sub ? `<h4 style="margin:18px 0 0">${esc(t.group || "Mon équipe dans le réseau")}</h4>` + nodeHTML(t, (t.sub.find(x => x.me) || {}).email) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
   const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
@@ -1567,7 +1596,7 @@ async function openTeam() {
     ${t.kpi ? `<div class="kstats" style="grid-template-columns:repeat(2,1fr)"><div><b class="num">${t.kpi.active}</b><span>parts payées</span></div><div><b class="num">${t.kpi.trial}</b><span>en essai</span></div>
       <div><b class="num">${t.kpi.week}</b><span>actifs cette semaine</span></div><div><b class="num">${t.kpi.new30}</b><span>arrivés ce mois-ci</span></div>
       <div><b class="num">${t.kpi.byMe}</b><span>venus grâce à vous</span></div><div><b class="num">${t.kpi.months}</b><span>mois gagnés</span></div></div>` : ""}
-    ${t.kpi ? teamSpider(t) + teamPerf(t, undefined, true) : ""}
+    ${t.kpi ? teamSpider(t) + nodeHTML(t, (t.members.find(x => x.owner) || {}).email) : ""}
     ${t.kpi ? `<button class="btn soft" style="margin-top:10px" data-act="teamCoach">Demander au coach comment faire progresser mon équipe</button>` : ""}
     <a class="btn primary send" style="margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Inviter sur WhatsApp</span></a>
     <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier le lien d'invitation</button>
@@ -3449,6 +3478,7 @@ function viewSettings() {
     ["💾", "Sauvegarder", "goto", "settings", "Sauvegarder mes clients"], ["📂", "Restaurer", "import", "", ""]];
   const modsHTML = L => `<div class="mods">${L.map(([e, l, a, t2, c2]) => `<button class="mod" data-act="${a}" data-t="${t2}" data-c="${esc(c2)}"><span>${e}</span><b>${l}</b></button>`).join("")}</div>`;
   let h = `<h1 class="title">Menu</h1><p class="lede">Tous les modules de Recharge, et vos réglages.</p>
+    ${teamEntry()}
     ${DEMO ? "" : `<button class="parcard" data-act="openParrain"><small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>En solo ou en équipe · 12 personnes = 1 an offert ›</span></button>`}
     <div class="section"><h2>L'essentiel</h2></div>${modsHTML(MODS)}
     <div class="section"><h2>Fidéliser et développer</h2></div>${modsHTML(GROW)}
@@ -4509,6 +4539,9 @@ function coachOpps() {
     `${fn(sleep.name)} n'a rien commandé depuis ${Math.round(diff(t, last[sleep.id]) / 30)} mois. Comment reprendre contact sans la gêner, et lui redonner envie ?`]);
   return out.slice(0, 3);
 }
+/* Accès direct à « Mon équipe » pour les responsables et les membres d'une équipe (sous le coach, et en haut du menu) */
+const teamEntry = () => !DEMO && session && (session.team || session.plan === "equipe")
+  ? `<button class="parcard" data-act="teamOpen" style="margin:14px 0"><small>Mon équipe</small><b>Mes équipes et leurs résultats</b><span>Qui a fait son plan du jour, qui aider, qui féliciter ›</span></button>` : "";
 function viewCoach() {
   const full = todayList(), w = worth(today().slice(0, 8) + "01");
   const msgs = chat.length ? chat : DEMO ? demoChat() : [];
@@ -4546,6 +4579,7 @@ function viewCoach() {
   h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans le Pro · <a href="#" data-act="accUpgrade">Essayer le Pro 7 jours</a></p>` : ""}
     <p class="chatpriv">🔒 Les captures sont oubliées après la réponse. Évitez les informations sensibles (santé, adresse…).</p>
     ${COACH_OK || DEMO ? "" : `<div class="miss">⏳ Le coach IA sera bientôt activé.</div>`}</section>`;
+  h += teamEntry();
   const mem = memList();
   /* Plus d'outils : la mémoire, les raccourcis et le développement, repliés pour garder le chat épuré (rien n'est supprimé) */
   h += `<details class="mfold coachmore" ${coachMoreOpen ? "open" : ""}><summary>Plus d'outils du coach</summary>`;
@@ -6071,8 +6105,9 @@ const actions = {
       .catch(e => { el.checked = !on; toast(e.message); });
     return true;
   },
-  spiderG: el => openSpiderGroup(el.dataset.k),
+  spiderG: el => openNode(el.dataset.k),
   tmDetail: el => openTmDetail(el.dataset.e),
+  tmNode: el => openNode(el.dataset.e),
   tmAsk: el => {   // l'IA analyse les chiffres du partenaire (rien d'autre n'est envoyé)
     const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === el.dataset.e), st = x && x.stats; if (!st) return;
     closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);

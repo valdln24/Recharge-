@@ -267,7 +267,7 @@ async function verifyLink(request, env) {
   // Lien à usage unique : on le marque d'abord (seule la première requête passe)
   const upd = await env.DB.prepare("UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL").bind(now(), h).run();
   if (!upd.meta || !upd.meta.changes) throw new HttpError(400, "Ce lien a déjà servi. Demandez-en un nouveau.");
-  let user = await env.DB.prepare("SELECT id, email, plan, created_at FROM users WHERE email = ?").bind(row.email).first();
+  let user = await env.DB.prepare("SELECT id, email, plan, created_at, team_id FROM users WHERE email = ?").bind(row.email).first();   // team_id : « Mon équipe » visible dès la connexion
   let isNew = false;
   if (!user) {
     user = { id: crypto.randomUUID(), email: row.email, plan: "free", created_at: now() };
@@ -522,7 +522,7 @@ async function billingCheckout(request, env, url) {
     if (pc.team_id) {   // code rattaché à une équipe : la personne rejoint cette équipe, au prix du code
       const tc = await env.DB.prepare("SELECT code FROM teams WHERE id = ?").bind(pc.team_id).first();
       if (!tc || tier !== "equipe" || teamCode !== tc.code) throw new HttpError(400, "Ce code est réservé à une équipe : rouvrez le lien reçu.");
-    } else if (tier !== "pro" || special) throw new HttpError(400, "Ce code s'applique à l'offre Pro.");
+    }   // sans équipe : le prix bêta vaut pour le Pro comme pour une équipe, il remplace tout autre prix (jamais cumulé)
     const period = body.period === "year" ? "year" : "month";
     if (!pc["price_" + period]) throw new HttpError(400, period === "year" ? "Ce code est valable pour le paiement au mois." : "Ce code est valable pour le paiement à l'année.");
     special = { month: pc.price_month || null, year: pc.price_year || null }; privCode = pc.code;
@@ -597,7 +597,7 @@ async function teamInfo(request, env, url) {
     const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
     let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
     list[i].stats = memberStats(data, T); };
-  rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l && l.id !== t.owner_id) list[i].lead = l.group_name || l.email; });
+  rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l) list[i].up = l.email; if (l && l.id !== t.owner_id) list[i].lead = l.group_name || l.email; });   // up : la personne du dessus (arbre sans limite de niveaux)
   // Vue araignée : chaque membre appartient au groupe de la personne placée directement sous la tête de réseau
   rows0.forEach((x, i) => { if (x.id === t.owner_id) return; let c = x;
     for (let n = 0; n < 50; n++) { const pa = byId.get(c.referred_by); if (!pa || pa.id === t.owner_id) break; c = pa; }
