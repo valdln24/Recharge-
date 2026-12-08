@@ -1656,7 +1656,9 @@ function teamTree(t) {
   const under = e => { const out = [], st = [...(kids.get(e) || [])]; while (st.length) { const x = st.pop(); out.push(x); st.push(...(kids.get(x.email) || [])); } return out; };
   const name = e => { const x = by.get(e) || {}; return x.group || (x.owner ? t.name : tmName(e)); };
   const path = e => { const p = []; for (let c = e, n = 0; c && n < 60; n++) { p.unshift(c); if (c === root) break; const x = by.get(c); c = x && x.up && by.has(x.up) ? x.up : root; } return p; };
-  return { L, by, root, kids, under, name, path, isTeam: e => (kids.get(e) || []).length > 0 };
+  /* Une équipe, c'est 5 personnes minimum, responsable comprise ; en dessous, c'est une équipe en construction */
+  const size = e => 1 + under(e).length;
+  return { L, by, root, kids, under, name, path, size, TEAM_MIN: 5, hasKids: e => (kids.get(e) || []).length > 0, isTeam: e => (kids.get(e) || []).length > 0 && size(e) >= 5 };
 }
 function nodeHTML(t, e) {
   const T = teamTree(t), me = T.by.get(e); if (!me) return "";
@@ -1692,10 +1694,11 @@ function tcTodayLine(x) {
 function tcTeamCard(T, x) {
   const sub = [x, ...T.under(x.email)], on = sub.filter(tcAct).length, inner = sub.filter(m => m.email !== x.email && T.isTeam(m.email)).length;
   const rap = sub.reduce((n, m) => n + ((m.stats && m.stats.rap) || 0), 0), help = sub.filter(m => tmHelp(m.stats).length).length;
-  return `<button class="tc-c" data-act="tcGo" data-e="${esc(x.email)}"><span class="tc-av">${tcIni(T.name(x.email))}</span><span class="tc-b"><b>${esc(T.name(x.email))}</b>
+  const build = !T.isTeam(x.email);
+  return `<button class="tc-c" data-act="tcGo" data-e="${esc(x.email)}"><span class="tc-av"${build ? ' style="background:var(--surface-2);color:var(--ink);border:1.5px dashed var(--line-2)"' : ""}>${tcIni(T.name(x.email))}</span><span class="tc-b"><b>${esc(T.name(x.email))}</b>
     <small>${esc(tmName(x.email))} · ${sub.length} pers.${inner ? ` · ${inner} équipe${inner > 1 ? "s" : ""} dedans` : ""}</small>
     <small class="k">${on}/${sub.length} actifs aujourd'hui · ${euros(rap)} rapportés${help ? ` · <b style="display:inline;font-size:inherit">${help} à aider</b>` : ""}</small>
-    <span class="tc-mini" style="display:block"><span style="width:${Math.round(100 * on / sub.length)}%"></span></span></span><span class="tc-go" aria-hidden="true">›</span></button>`;
+    <span class="tc-mini" style="display:block"><span style="width:${Math.round(100 * on / sub.length)}%"></span></span></span>${build ? `<span class="tc-tag">${sub.length}/5</span>` : `<span class="tc-go" aria-hidden="true">›</span>`}</button>`;
 }
 function tcPersonCard(x, me) {
   const [c] = tmStatus(x.stats), d = (x.stats && x.stats.tod) || {}, full = d.tot && d.done >= d.tot;
@@ -1717,13 +1720,13 @@ function tcRender() {
   const t = spiderTeam; if (!t) return;
   const T = teamTree(t), e = tcView.e && T.by.has(tcView.e) ? tcView.e : T.root, tab = tcView.tab, isRoot = e === T.root;
   const node = T.by.get(e) || {}, all = [node, ...T.under(e)], kids = T.kids.get(e) || [];
-  const teams = kids.filter(x => T.isTeam(x.email)), solo = kids.filter(x => !T.isTeam(x.email));
+  const teams = kids.filter(x => T.isTeam(x.email)), build = kids.filter(x => T.hasKids(x.email) && !T.isTeam(x.email)), solo = kids.filter(x => !T.hasKids(x.email));
   const on = all.filter(tcAct).length, sum = f => all.reduce((n, m) => n + ((m.stats && m.stats[f]) || 0), 0);
   const nT = all.filter(x => x.email !== e && T.isTeam(x.email)).length, me = (T.L.find(x => x.me) || {}).email;
   const crumbs = T.path(e);
   const head = `<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div>
     ${crumbs.length > 1 ? `<div class="tc-crumbs">${crumbs.map((c, i) => `<button class="${i === crumbs.length - 1 ? "on" : ""}" data-act="tcGo" data-e="${esc(c)}">${esc(T.name(c))}</button>`).join("")}</div>` : ""}
-    <div class="tc-hero"><small>${isRoot && t.owner ? "Mon réseau" : isRoot ? "Mon équipe" : "Équipe"}</small><h2>${esc(T.name(e))}</h2>
+    <div class="tc-hero"><small>${isRoot && t.owner ? "Mon réseau" : all.length < 5 ? `Équipe en construction · ${all.length}/5` : isRoot ? "Mon équipe" : "Équipe"}</small><h2>${esc(T.name(e))}</h2>
       <p>${isRoot ? (t.owner ? "Vous êtes la tête de réseau" : `Vous êtes responsable · dans « ${esc(t.name)} »`) : `Responsable : ${esc(tmName(e))}`} · ${all.length} pers.${nT ? ` · ${nT} équipe${nT > 1 ? "s" : ""}` : ""}</p>
       <div class="tc-hs"><div><b>${on}/${all.length}</b><span>actifs aujourd'hui</span></div><div><b>${sum("full7")}</b><span>plans terminés (7 j)</span></div><div><b>${euros(sum("rap"))}</b><span>rapportés ce mois</span></div></div>
       <div class="tc-bar"><span style="width:${Math.round(100 * on / Math.max(1, all.length))}%"></span></div></div>
@@ -1736,10 +1739,12 @@ function tcRender() {
     body = `${cheer.length ? `<div class="tc-h">À féliciter <em>${cheer.length}</em></div>${cheer.slice(0, 4).map(([x, b]) => `<div class="tc-c" style="cursor:default"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="ok"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(b)}</small></span><span class="tc-acts"><button class="chip" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button><a class="chip" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a></span></div>`).join("")}` : ""}
       ${help.length ? `<div class="tc-h">À aider <em>${help.length}</em></div>${help.slice(0, 4).map(([x, h]) => `<button class="tc-c" data-act="tmDetail" data-e="${esc(x.email)}"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="${tmStatus(x.stats)[0]}"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(h)}</small></span><span class="tc-go">›</span></button>`).join("")}` : ""}
       ${teams.length ? `<div class="tc-h">Les équipes <em>${teams.length}</em></div>${teams.map(x => tcTeamCard(T, x)).join("")}` : ""}
+      ${build.length ? `<div class="tc-h">En construction <em>moins de 5</em></div>${build.map(x => tcTeamCard(T, x)).join("")}` : ""}
       <div class="tc-h">${teams.length ? "Partenaires directs" : "Partenaires"} <em>${solo.length + 1}</em></div>${[node, ...solo].map(x => tcPersonCard(x, me)).join("")}`;
   } else if (tab === "teams") {
-    body = `${isRoot && t.owner ? teamSpider({ ...t, members: t.members }) : ""}
-      <div class="tc-h">Équipes directes <em>${teams.length}</em></div>${teams.length ? teams.map(x => tcTeamCard(T, x)).join("") : `<p class="tc-note">Pas encore d'équipe sous ${isRoot ? "vous" : esc(tmName(e))}. Dès qu'un partenaire fait venir quelqu'un avec son lien, son équipe apparaît ici.</p>`}
+    body = `${isRoot && t.owner ? teamSpider(t).split('<div class="card list" style="margin-top:8px">')[0].replace('<h4 style="margin:18px 0 8px">Mon réseau</h4>', '<div class="tc-h">Vue du réseau</div>') : ""}
+      ${teams.length || !build.length ? `<div class="tc-h">Équipes directes <em>${teams.length}</em></div>` : ""}${teams.length ? teams.map(x => tcTeamCard(T, x)).join("") : build.length ? "" : `<p class="tc-note">Pas encore d'équipe sous ${isRoot ? "vous" : esc(tmName(e))}. Dès qu'un partenaire fait venir quelqu'un avec son lien, son équipe apparaît ici.</p>`}
+      ${build.length ? `<div class="tc-h">Équipes en construction <em>${build.length}</em></div>${build.map(x => tcTeamCard(T, x)).join("")}<p class="tc-note">Une équipe compte 5 personnes minimum, responsable comprise. Encore un peu et elles y sont.</p>` : ""}
       <div class="tc-h">Partenaires sans équipe <em>${solo.length}</em></div>${solo.length ? solo.map(x => tcPersonCard(x, me)).join("") : `<p class="tc-note">Personne pour l'instant.</p>`}
       <p class="tc-note">Chaque niveau ne montre que ce qui est juste en dessous. Appuyez sur une équipe pour descendre, sur le fil en haut pour remonter.</p>`;
   } else if (tab === "res") {
