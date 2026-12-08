@@ -625,7 +625,7 @@ const OUT_TYPES = ["gen", "care", "relance", "pcontact", "suivi", "bouche", "new
 function memberStats(raw, T) {
   let d; try { d = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { d = null; }
   const day = ms => new Date(ms).toISOString().slice(0, 10), w7 = day(T - 7 * 864e5), m0 = day(T).slice(0, 8) + "01";
-  if (!d) return { r7: 0, v: 0, ca: 0, rap: 0, nc: 0, np: 0, rec: 0, last: null };
+  if (!d) return { rap: 0, r7: 0, v: 0, ca: 0, nc: 0, np: 0, rec: 0, last: null, cl: 0, dev7: 0, list: 0, hot: 0, warm: 0, cold: 0, dayDone: 0, dayTot: 0, streak: 0, full7: 0 };
   const real = a => (Array.isArray(a) ? a : []).filter(x => x && !x.example);
   const ev = real(d.events).filter(e => !e.skip), sales = real(d.sales), month = sales.filter(x => (x.date || "") >= m0);
   const dates = ev.filter(e => OUT_TYPES.includes(e.type)).map(e => e.date).concat(sales.map(x => x.date), real(d.clients).map(c => c.createdAt), real(d.prospects).map(c => c.createdAt)).filter(Boolean).sort();
@@ -638,7 +638,18 @@ function memberStats(raw, T) {
     if (f && (c.referredBy || c.referredByName)) return true;
     return ev.some(e => e.clientId === c.id && OUT_TYPES.includes(e.type) && e.saleId !== x.id && e.date <= x.date && dd(x.date, e.date) <= 30); };
   const rap = Math.round(month.filter(why).reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0));
-  return { rap, r7: ev.filter(e => OUT_TYPES.includes(e.type) && (e.date || "") >= w7).length, v: month.length,
+  /* Activité : plan du jour (fait / prévu, journal tenu par l'appli), série de jours où le plan est terminé, prospection, liste de noms, chaud / tiède / froid */
+  const dl = d.dayLog && typeof d.dayLog === "object" ? d.dayLog : {}, today0 = day(T);
+  const full = k => { const v = dl[k]; return Array.isArray(v) && v[1] > 0 && v[0] >= v[1]; };
+  let streak = 0; for (let i = full(today0) ? 0 : 1; i < 60; i++) { if (full(day(T - i * 864e5))) streak++; else break; }
+  let full7 = 0; for (let i = 0; i < 7; i++) if (full(day(T - i * 864e5))) full7++;
+  const pr = real(d.prospects).filter(x => x.status === "open"), heat = x => ["chaud", "tiede", "froid"].includes(x.heat) ? x.heat : "tiede";
+  const td = Array.isArray(dl[today0]) ? dl[today0] : [0, 0];
+  const act = { cl: real(d.clients).length, dev7: ev.filter(e => ["pcontact", "gen", "bouche"].includes(e.type) && (e.date || "") >= w7).length,
+    list: real(d.prospects).filter(x => x.note === "Liste de noms" || x.mkt === "w").length,
+    hot: pr.filter(x => heat(x) === "chaud").length, warm: pr.filter(x => heat(x) === "tiede").length, cold: pr.filter(x => heat(x) === "froid").length,
+    dayDone: +td[0] || 0, dayTot: +td[1] || 0, streak, full7 };
+  return { ...act, rap, r7: ev.filter(e => OUT_TYPES.includes(e.type) && (e.date || "") >= w7).length, v: month.length,
     ca: Math.round(month.reduce((t, x) => t + (+x.price || 0) * (+x.qty || 1), 0)),
     nc: real(d.clients).filter(c => (c.createdAt || "") >= m0).length, np: real(d.prospects).filter(c => (c.createdAt || "") >= m0).length,
     rec: ev.filter(e => e.type === "bouche" && (e.date || "") >= m0).length, last: dates.length ? dates[dates.length - 1] : null };

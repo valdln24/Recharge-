@@ -1439,15 +1439,54 @@ function tmStatus(st) {
   const d = st.last ? Math.floor((Date.now() - new Date(st.last + "T12:00:00")) / 864e5) : 999;
   return d <= 7 ? ["ok", "Actif"] : d <= 21 ? ["mid", "À accompagner"] : ["bad", st.last ? "Décroche" : "Pas encore démarré"];
 }
+/* Félicitations suggérées à la tête de réseau, à partir des chiffres partagés (rien d'inventé) */
+function tmBravo(st) {
+  if (!st) return [];
+  const out = [];
+  if (st.streak >= 7) out.push(`${st.streak} jours d'affilée avec son plan du jour terminé`);
+  if (st.rap >= 100) out.push(`${euros(st.rap)} gagnés grâce à ses relances ce mois-ci`);
+  if (st.dev7 >= 10) out.push(`${st.dev7} actions de prospection cette semaine`);
+  if (st.streak >= 3 && st.streak < 7) out.push(`${st.streak} jours d'affilée avec son plan du jour terminé`);
+  if (st.dayTot && st.dayDone >= st.dayTot && st.streak < 3) out.push("Plan du jour terminé aujourd'hui");
+  if (st.list >= 20) out.push(`Une liste de noms de ${st.list} contacts`);
+  return out;
+}
+const bravoMsg = (x, b) => `Bravo ${tmName(x.email)} ! ${b.charAt(0).toLowerCase() + b.slice(1)} : c'est exactement comme ça qu'on avance. Continue comme ça !`;
+function openTmDetail(e) {
+  const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === e); if (!x) return;
+  const st = x.stats, nm = tmName(x.email), [c, lab] = tmStatus(st);
+  if (!st) return openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(nm)} n'a pas encore choisi de partager ses chiffres. Il ou elle peut cocher « Partager mes chiffres » dans « Mon équipe ».</p><button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
+  const B = tmBravo(st), k = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
+  openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px"><i class="tmdot ${c}"></i>${esc(lab)}${x.group ? ` · ${esc(x.group)}` : ""}</p>
+    <div class="kstats" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
+      <div style="grid-column:1/-1"><b class="num">${euros(st.rap)}</b><span>rapportés par Recharge ce mois-ci</span></div>
+      ${k(st.dayTot ? `${st.dayDone} / ${st.dayTot}` : "–", "actions du plan du jour faites")}${k(st.streak, "jours d'affilée plan terminé")}
+      ${k(`${st.full7} / 7`, "jours complets cette semaine")}${k(st.r7, "relances cette semaine")}
+      ${k(st.dev7, "actions de prospection (7 j)")}${k(st.list, "contacts dans la liste de noms")}
+      ${k(`${st.hot} · ${st.warm} · ${st.cold}`, "prospects chauds · tièdes · froids")}${k(st.cl, "clients au total")}
+      ${k(`${st.v} · ${euros(st.ca)}`, "ventes et CA du mois")}${k(st.nc + st.np, "nouveaux contacts du mois")}
+      ${k(st.rec, "recommandations demandées")}${k(st.last ? fmtLong(st.last) : "–", "dernière action")}</div>
+    ${B.length ? `<div class="card pad" style="margin-top:10px"><b>À féliciter</b>${B.map(b => `<p style="margin:6px 0 0">${esc(b)}</p>`).join("")}<a class="btn primary send" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, B[0]))}" target="_blank" rel="noopener">${I.wa}<span class="sl">Le féliciter sur WhatsApp</span></a></div>` : ""}
+    <button class="btn soft" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Demander au coach comment l'accompagner</button>
+    <button class="btn soft" style="margin-top:8px" data-act="teamOpen">Retour au réseau</button>
+    <p class="hint">Seulement des totaux partagés avec son accord : aucun nom de client ne sort de son téléphone.</p>`);
+}
 function teamPerf(t, title = "Les résultats de l'équipe", manage = false) {
   const M = (t.members || []).filter(x => x.stats), tot = k => M.reduce((n, x) => n + (x.stats[k] || 0), 0);
   const S3 = { ok: 0, mid: 0, bad: 0 }; (t.members || []).forEach(x => { const s = tmStatus(x.stats)[0]; if (S3[s] != null) S3[s]++; });
   const dot = c => `<i class="tmdot ${c}"></i>`;
   const rows = (t.members || []).map(x => { const [c, lab] = tmStatus(x.stats), st = x.stats;
-    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700">${esc(tmName(x.email))}</b>${x.group ? ` <small>· ${esc(x.group)}</small>` : ""}${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st && st.rap ? ` · <b>${euros(st.rap)} grâce à Recharge</b>` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}${manage && !x.me && !x.owner ? `<button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button>` : ""}</div>`; }).join("");
+    return `<div class="row" style="align-items:flex-start"><span style="min-width:0">${dot(c)}<b style="font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px" data-act="tmDetail" data-e="${esc(x.email)}">${esc(tmName(x.email))}</b>${x.group ? ` <small>· ${esc(x.group)}</small>` : ""}${x.me ? " <small>(vous)</small>" : ""}<br><small>${esc(lab)}${x.lead ? ` · groupe de ${esc(tmName(x.lead))}` : ""}${st && st.rap ? ` · <b>${euros(st.rap)} grâce à Recharge</b>` : ""}${st ? ` · ${st.r7} relance${st.r7 > 1 ? "s" : ""} cette semaine · ${st.v} vente${st.v > 1 ? "s" : ""} · ${euros(st.ca)} · ${st.nc + st.np} nouveaux contacts · ${st.rec} reco.` : ""}</small></span>${st && c !== "ok" && !x.owner ? `<button class="chip" style="flex:none" data-act="teamCoachM" data-n="${esc(tmName(x.email))}" data-l="${esc(lab)}">Accompagner</button>` : ""}${manage && !x.me && !x.owner ? `<button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button>` : ""}</div>`; }).join("");
+  const cheer = M.filter(x => !x.me).map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]);
   return `<h4 style="margin:18px 0 8px">${esc(title)}</h4>
+    ${cheer.length ? `<div class="card pad" style="margin-bottom:10px"><b>À féliciter</b>${cheer.slice(0, 5).map(([x, b]) => `<div class="row" style="align-items:center;margin-top:8px"><span style="min-width:0"><b style="font-weight:650">${esc(tmName(x.email))}</b><br><small>${esc(b)}</small></span><a class="chip" style="flex:none" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">Féliciter</a></div>`).join("")}</div>` : ""}
     <div class="kstats" style="grid-template-columns:repeat(2,1fr)">
       <div style="grid-column:1/-1"><b class="num">${euros(tot("rap"))}</b><span>rapportés par Recharge ce mois-ci (relances, prospects devenus clients, recommandations)</span></div>
+      <div><b class="num">${M.filter(x => x.stats.dayTot && x.stats.dayDone >= x.stats.dayTot).length} / ${M.length}</b><span>plans du jour terminés aujourd'hui</span></div>
+      <div><b class="num">${tot("dev7")}</b><span>actions de prospection cette semaine</span></div>
+      <div><b class="num">${tot("cl")}</b><span>clients suivis au total</span></div>
+      <div><b class="num">${tot("hot")} · ${tot("warm")} · ${tot("cold")}</b><span>prospects chauds · tièdes · froids</span></div>
       <div><b class="num">${tot("r7")}</b><span>relances cette semaine</span></div>
       <div><b class="num">${tot("v")} · ${euros(tot("ca"))}</b><span>ventes du mois</span></div>
       <div><b class="num">${tot("nc") + tot("np")}</b><span>nouveaux clients et prospects du mois</span></div>
@@ -3010,9 +3049,13 @@ function goFurther(extra) {
   return h + `</div>`;
 }
   // jamais plus de 10 contacts par jour : les autres attendent demain
+let dlSaved = "";
 function viewToday() {
   const full = todayList().concat(S.settings.ideas === false ? [] : ideaItems()), dayBefore = JSON.stringify(S.day || null), plan = dayPlan(full), all = coachF ? plan.todo.filter(x => x.type === "idea" ? coachF === "prospect" : coachMeta(x).dom === coachF) : plan.todo, list = all;
-  if (JSON.stringify(S.day) !== dayBefore) save();
+  { const dl = S.dayLog || (S.dayLog = {}), v = [plan.done.length, plan.todo.length + plan.done.length];   // journal du plan : fait / prévu, par jour (60 jours)
+    if (!DEMO && JSON.stringify(dl[today()]) !== JSON.stringify(v)) { dl[today()] = v; Object.keys(dl).sort().slice(0, -60).forEach(k => delete dl[k]); }
+  }
+  if (JSON.stringify(S.day) !== dayBefore || (S.dayLog && JSON.stringify(S.dayLog[today()]) !== dlSaved)) { dlSaved = JSON.stringify((S.dayLog || {})[today()]); save(); }
   const n = new Set(list.map(x => x.who)).size;
   const t = today();
   const doneToday = new Set(S.events.filter(e => e.date === t && ["relance", "pcontact", "hint", "plater", "report", "gift", "suivi", "bouche", "news", "promo", "care", "wake"].includes(e.type)).map(e => e.saleId || e.prospectId || e.clientId)).size;
@@ -6007,6 +6050,14 @@ const actions = {
     return true;
   },
   spiderG: el => openSpiderGroup(el.dataset.k),
+  tmDetail: el => openTmDetail(el.dataset.e),
+  tmAsk: el => {   // l'IA analyse les chiffres du partenaire (rien d'autre n'est envoyé)
+    const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === el.dataset.e), st = x && x.stats; if (!st) return;
+    closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
+    const ta = document.getElementById("chatQ"); if (!ta) return;
+    ta.value = `Je suis responsable d'équipe. Mon partenaire ${tmName(x.email)} : ${euros(st.rap)} rapportés par Recharge ce mois-ci, plan du jour ${st.dayDone}/${st.dayTot}, ${st.streak} jours d'affilée de plan terminé, ${st.full7}/7 jours complets cette semaine, ${st.r7} relances et ${st.dev7} actions de prospection en 7 jours, liste de noms de ${st.list} contacts, prospects ${st.hot} chauds / ${st.warm} tièdes / ${st.cold} froids, ${st.cl} clients, ${st.v} ventes ce mois-ci. Qu'est-ce qui va bien, quel est son point faible, et quel message lui envoyer cette semaine pour l'encourager sans pression ?`;
+    ta.focus();
+  },
   teamMove: el => {   // un responsable déplace quelqu'un de sa partie, ou nomme son groupe
     const t = spiderTeam; if (!t) return; const L = (t.owner ? t.members : t.sub) || [], x = L.find(m => m.email === el.dataset.e); if (!x) return;
     openSheet(`<div class="shead"><h3>${esc(tmName(x.email))}</h3>${closeBtn}</div>
