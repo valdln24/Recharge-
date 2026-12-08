@@ -151,6 +151,64 @@ export async function adminRoute(p, m, request, env, url, h) {
     await log("code privé", code, body.active ? "réactivé" : "désactivé");
     return json({ ok: true });
   }
+  /* Pyramide : les membres d'une équipe, qui est sous qui, nom de groupe, lien d'invitation de chacun */
+  if (p === "/api/admin/team-members" && m === "GET") {
+    const code = String(url.searchParams.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    const t = await env.DB.prepare("SELECT id, name, code, owner_id, price_month FROM teams WHERE code = ?").bind(code).first();
+    if (!t) throw new HttpError(404, "Équipe introuvable.");
+    const rows = (await env.DB.prepare("SELECT id, email, plan, referred_by, group_name, ref_code FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all()).results || [];
+    const byId = new Map(rows.map(x => [x.id, x])), origin = env.APP_ORIGIN || url.origin;
+    const out = [];
+    for (const x of rows) {
+      const rc = x.ref_code || await h.ensureRefCode(env, x);
+      out.push({ email: x.email, plan: x.plan, owner: x.id === t.owner_id, under: (byId.get(x.referred_by) || {}).email || null, group: x.group_name || "", link: `${origin}/app/?rejoindre=${t.code}&parrain=${rc}` });
+    }
+    return json({ team: { name: t.name, code: t.code, price: t.price_month }, members: out });
+  }
+  if (p === "/api/admin/place" && m === "POST") {
+    needConfirm();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new HttpError(400, "Cette adresse email ne semble pas valide.");
+    const code = String(body.teamCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    const team = await env.DB.prepare("SELECT id, name, owner_id FROM teams WHERE code = ?").bind(code).first();
+    if (!team) throw new HttpError(404, "Équipe introuvable.");
+    let t = await target();
+    if (!t) { await env.DB.prepare("INSERT INTO users (id, email, plan, created_at, last_seen_at) VALUES (?, ?, 'free', ?, NULL)").bind(crypto.randomUUID(), email, now).run(); t = await target(); }
+    const cur = await env.DB.prepare("SELECT team_id FROM users WHERE id = ?").bind(t.id).first();
+    if (cur && cur.team_id && cur.team_id !== team.id) {
+      const own = await env.DB.prepare("SELECT name FROM teams WHERE owner_id = ? AND id = ?").bind(t.id, cur.team_id).first();
+      if (own) throw new HttpError(409, `Cette personne gère déjà l'équipe « ${own.name} ». Placez plutôt ses membres directement.`);
+    }
+    // « sous qui » : un membre de la même équipe ; on refuse une boucle (quelqu'un sous sa propre sous-équipe)
+    let under = null;
+    const ue = String(body.under || "").trim().toLowerCase();
+    if (ue) {
+      const uu = await env.DB.prepare("SELECT id, referred_by, team_id FROM users WHERE email = ?").bind(ue).first();
+      if (!uu || (uu.team_id !== team.id && !(uu.id === team.owner_id))) throw new HttpError(400, "La personne du dessus doit faire partie de cette équipe.");
+      if (uu.id === t.id) throw new HttpError(400, "Une personne ne peut pas être sous elle-même.");
+      for (let p2 = uu.referred_by, n = 0; p2 && n < 50; n++) {
+        if (p2 === t.id) throw new HttpError(400, "Impossible : cela ferait une boucle dans la pyramide.");
+        const r = await env.DB.prepare("SELECT referred_by FROM users WHERE id = ?").bind(p2).first(); p2 = r && r.referred_by;
+      }
+      under = uu.id;
+    } else under = t.id === team.owner_id ? null : team.owner_id;
+    const group = String(body.group || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || null;
+    await env.DB.prepare("UPDATE users SET team_id = ?, referred_by = ?, group_name = ? WHERE id = ?").bind(team.id, under, group, t.id).run();
+    if (body.gift === true && !(t.stripe_sub && t.plan !== "free")) await env.DB.prepare("UPDATE users SET plan = 'offert', gift_note = COALESCE(gift_note, ?) WHERE id = ?").bind("équipe " + team.name, t.id).run();
+    await log("placement", email, `${team.name}${ue ? " · sous " + ue : ""}${group ? " · groupe " + group : ""}${body.gift === true ? " · accès offert" : ""}`);
+    return json({ ok: true });
+  }
+  if (p === "/api/admin/invite-send" && m === "POST") {
+    needConfirm();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new HttpError(400, "Cette adresse email ne semble pas valide.");
+    if (!env.RESEND_API_KEY) throw new HttpError(503, "L'envoi d'emails n'est pas configuré.");
+    const link = String(body.link || "");
+    if (!/^https?:\/\/[^\s"<>]+\/app\/\?rejoindre=[A-Z0-9]+&parrain=[A-Za-z0-9]+$/.test(link)) throw new HttpError(400, "Lien d'invitation invalide.");
+    const title = String(body.title || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80) || "Invitation Recharge";
+    const ok = await sendInviteMail(env, email, title, link);
+    if (!ok) throw new HttpError(502, "L'email n'est pas parti. Réessayez dans un instant.");
+    await log("invitation envoyée", email, title);
+    return json({ ok: true });
+  }
   if (p === "/api/admin/team" && m === "POST") {
     needConfirm();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new HttpError(400, "Cette adresse email ne semble pas valide.");
@@ -237,4 +295,24 @@ async function sendCodeMail(env, email, pc, link) {
     if (!r.ok) { console.error("admin: email code privé", r.status); return false; }
     return true;
   } catch (e) { return false; }
+}
+
+/* Invitation dans un groupe d'équipe (ex. « Team Aura · invitation · prix bêta fondateur ») */
+async function sendInviteMail(env, email, title, link) {
+  const e = x => String(x).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const html = `<!doctype html><html><body style="margin:0;background:#f7f5f2"><div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1c1a22">
+    <p style="font-size:20px;font-weight:bold;margin:0 0 14px">${e(title)}</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Vous êtes invité à rejoindre l'équipe sur Recharge, au tarif réservé.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Recharge vous dit chaque jour quels clients relancer, au bon moment, avec le message prêt à envoyer.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 22px">Un essai gratuit pour commencer, sans engagement, résiliable en ligne.</p>
+    <p style="margin:0 0 24px"><a href="${e(link)}" style="display:inline-block;background:#ff5e1f;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 26px;border-radius:999px">Rejoindre l'équipe</a></p>
+    <p style="font-size:13px;color:#6b706e;line-height:1.5;margin:0">Cette invitation est personnelle. Vous n'attendiez pas cet email ? Ignorez-le simplement.</p>
+  </div></body></html>`;
+  const text = `${title}\n\nVous êtes invité à rejoindre l'équipe sur Recharge, au tarif réservé.\nPour rejoindre : ${link}`;
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [email], reply_to: env.EMAIL_REPLY_TO || undefined, subject: title, html, text }) });
+    if (!r.ok) { console.error("admin: invitation", r.status); return false; }
+    return true;
+  } catch (err) { return false; }
 }

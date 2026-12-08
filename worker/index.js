@@ -99,7 +99,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/playbook" && m === "POST") return playbookSignup(request, env, url, ctx);
   if (p === "/api/playbook/desinscription" && (m === "GET" || m === "POST")) return playbookUnsubscribe(request, env, url);
   if (p === "/api/admin/prospects" && (m === "GET" || m === "DELETE")) return adminProspects(request, env, url, await adminSession(request, env));
-  if (p.startsWith("/api/admin/")) return adminRoute(p, m, request, env, url, { auth, json, HttpError, readJson, requestLink, deleteUserData, createTeam });
+  if (p.startsWith("/api/admin/")) return adminRoute(p, m, request, env, url, { auth, json, HttpError, readJson, requestLink, deleteUserData, createTeam, ensureRefCode });
   if (p === "/api/lead" && m === "POST") return saveLead(request, env, url);
   if (p === "/api/stats" && m === "GET") return stats(request, env);
   if (p === "/api/referral" && m === "GET") return referral(request, env, url);
@@ -576,10 +576,10 @@ async function teamInfo(request, env, url) {
   const t = await env.DB.prepare("SELECT id, name, owner_id, code FROM teams WHERE id = ?").bind(u.team_id).first();
   if (!t) return json({ team: null });
   const owner = t.owner_id === u.id, min = TIERS.equipe.minSeats;
-  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
+  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
-    trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at }));
+    trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined }));
   /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
   const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
   const under = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
@@ -587,7 +587,7 @@ async function teamInfo(request, env, url) {
     const b = await env.DB.prepare("SELECT data FROM backups WHERE user_id = ?").bind(x.id).first();
     let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
     list[i].stats = memberStats(data, T); };
-  rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l && l.id !== t.owner_id) list[i].lead = l.email; });   // pour la tête de réseau : qui est dans quel groupe
+  rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l && l.id !== t.owner_id) list[i].lead = l.group_name || l.email; });   // pour la tête de réseau : qui est dans quel groupe
   let sub;
   if (!owner) {
     const idx = rows0.map((x, i) => under(x, u.id) ? i : -1).filter(i => i >= 0);
@@ -604,7 +604,7 @@ async function teamInfo(request, env, url) {
   }
   const paying = list.filter(x => x.active).length;
   return json({ team: { share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe",
-    code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, kpi } });
+    code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
    recommandations demandées, dernière activité (pour le statut actif / à accompagner / décroche). Aucun nom de client n'en sort. */
