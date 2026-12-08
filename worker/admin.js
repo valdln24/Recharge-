@@ -147,9 +147,13 @@ export async function adminRoute(p, m, request, env, url, h) {
     const c = v => { const x = Math.round(parseFloat(String(v == null ? "" : v).replace(",", ".")) * 100); return x >= 100 && x <= 100000 ? x : null; };
     const pm = c(body.month), py = c(body.year);
     if (!pm && !py) throw new HttpError(400, "Indiquez au moins un prix (mois ou an).");
-    const prefix = String(body.prefix || "BETA").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "BETA";
+    const typed = String(body.prefix || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
     const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = crypto.getRandomValues(new Uint8Array(5));
-    const code = prefix + "-" + Array.from(rnd, b => abc[b % abc.length]).join("");   // suffixe au hasard : impossible à deviner
+    // Code choisi tel quel (ex. ORA) si « au hasard » n'est pas coché ; sinon début + 5 caractères au hasard (impossible à deviner)
+    const exact = !!typed && body.random !== true;
+    if (exact && typed.length < 3) throw new HttpError(400, "Le code doit faire au moins 3 lettres ou chiffres.");
+    const code = exact ? typed : (typed || "BETA") + "-" + Array.from(rnd, b => abc[b % abc.length]).join("");
+    if (await env.DB.prepare("SELECT code FROM private_codes WHERE code = ?").bind(code).first()) throw new HttpError(409, `Le code ${code} existe déjà : choisissez-en un autre, ou réactivez-le dans la liste.`);
     const max = Math.max(0, Math.min(10000, parseInt(body.max, 10) || 0)) || null;
     const label = String(body.label || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
     // Rattachement facultatif : une équipe, et la personne sous qui arriver (ex. SD Marketing, sous Team Aura)

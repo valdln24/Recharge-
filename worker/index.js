@@ -561,7 +561,7 @@ async function codeAlreadyUsed(env, userId) {
 }
 async function privateCode(env, raw) {
   const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
-  if (code.length < 6) return null;
+  if (code.length < 3) return null;
   try { return await env.DB.prepare("SELECT code, price_month, price_year, team_id, under_id FROM private_codes WHERE code = ? AND active = 1 AND (max_uses IS NULL OR uses < max_uses)").bind(code).first(); } catch { return null; }
 }
 async function founderLeft(env) {

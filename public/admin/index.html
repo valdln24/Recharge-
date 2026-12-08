@@ -101,10 +101,11 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
 
   <div class="card">
     <h2>Codes privés</h2>
-    <p class="muted" style="margin:-4px 0 12px">Un prix réservé (offre Pro), jamais affiché publiquement. Donnez le code ou le lien en privé : la personne voit son prix dans l'écran d'offre, puis dans Stripe. Le code finit par 5 caractères au hasard, impossible à deviner. Sans limite si « Utilisations max » est vide.</p>
+    <p class="muted" style="margin:-4px 0 12px">Un prix réservé (offre Pro), jamais affiché publiquement. Donnez le code ou le lien en privé : la personne voit son prix dans l'écran d'offre, puis dans Stripe. Écrivez le code que vous voulez (ex. : ORA), il sera tel quel. Sans limite si « Utilisations max » est vide : pour un code court, mettez plutôt un maximum.</p>
     <form id="fPriv">
       <div class="gift"><input id="cLabel" maxlength="60" placeholder="Pour qui (ex. : bêta fondateur)" aria-label="Pour qui">
-        <input id="cPrefix" maxlength="12" placeholder="Début du code (ex. : BETA)" value="BETA" aria-label="Début du code"></div>
+        <input id="cPrefix" maxlength="16" placeholder="Le code (ex. : ORA)" aria-label="Le code"></div>
+      <label class="muted" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="cRandom"> Ajouter 5 caractères au hasard (code impossible à deviner). Vide = BETA-XXXXX.</label>
       <div class="gift" style="margin-top:8px"><input id="cMonth" inputmode="decimal" placeholder="Prix €/mois (ex. : 4,90)" aria-label="Prix par mois">
         <input id="cYear" inputmode="decimal" placeholder="Prix €/an (vide = au mois seulement)" aria-label="Prix par an">
         <input id="cMax" inputmode="numeric" placeholder="Utilisations max" aria-label="Utilisations max"></div>
@@ -349,8 +350,8 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     e.preventDefault();
     var mo = $("cMonth").value.trim(), an = $("cYear").value.trim();
     if (!confirm("Créer un code privé à " + (mo ? mo + " €/mois" : "") + (mo && an ? " et " : "") + (an ? an + " €/an" : "") + " ?")) return;
-    api("POST", "admin/code", { label: $("cLabel").value, prefix: $("cPrefix").value, month: mo, year: an, max: $("cMax").value, teamCode: $("cTeam").value, under: $("cUnder").value, confirm: true }).then(function (j) {
-      done($("cMsg"), "Code créé : " + j.code + " · lien : " + j.link); $("fPriv").reset(); $("cPrefix").value = "BETA"; codes();
+    api("POST", "admin/code", { label: $("cLabel").value, prefix: $("cPrefix").value, random: $("cRandom").checked, month: mo, year: an, max: $("cMax").value, teamCode: $("cTeam").value, under: $("cUnder").value, confirm: true }).then(function (j) {
+      done($("cMsg"), "Code créé : " + j.code + " · lien : " + j.link); $("fPriv").reset(); codes();
     }).catch(function (x) { $("cMsg").className = "err"; $("cMsg").textContent = x.message; });
   });
   function done(el, msg) { el.className = "ok"; el.textContent = msg; overview(); users(); logs(); }
