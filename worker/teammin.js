@@ -29,7 +29,7 @@ async function mail(env, to, subject, lines, origin) {
 
 /* Un produit Stripe par offre, créé une seule fois (identifiant fixe) */
 const made = new Set();
-async function product(env, tier) {
+export async function product(env, tier) {
   const id = `recharge_part_${tier}`;
   if (made.has(id)) return id;
   made.add(id);
@@ -95,4 +95,12 @@ export async function teamMinCheck(env) {
     }
   }
   return out;
+}
+
+/* Un code privé ne sert qu'une fois : un abonnement repris avec un code déjà utilisé repasse au prix normal à la prochaine échéance */
+export async function toNormalPrice(env, subId, tier) {
+  const sub = await stripe(env, "GET", `subscriptions/${subId}`);
+  const it = sub.items && sub.items.data && sub.items.data[0], iv = it && it.price && it.price.recurring && it.price.recurring.interval === "year" ? "year" : "month";
+  if (!it || !TIERS[tier]) return;
+  await stripe(env, "POST", `subscriptions/${subId}`, { items: { 0: { id: it.id, price_data: { currency: "eur", product: await product(env, tier), unit_amount: TIERS[tier][iv], recurring: { interval: iv } } } }, proration_behavior: "none", metadata: { private_code: "" } });
 }

@@ -12,7 +12,7 @@ import { Store, storeDb } from "./store.js";
 import { sameKey } from "./util.js";
 import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
-import { teamMinCheck } from "./teammin.js";
+import { teamMinCheck, toNormalPrice } from "./teammin.js";
 import { adminRoute, isAdmin } from "./admin.js";
 import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError, stripe as stripeApi, netAmount as netAmountOf } from "./billing.js";
 export { Quota, Store };
@@ -526,6 +526,7 @@ async function billingCheckout(request, env, url) {
   if (body.code) {
     const pc = await privateCode(env, body.code);
     if (!pc) throw new HttpError(404, "Ce code n'est pas valable.");
+    if (u && await codeAlreadyUsed(env, u.id)) throw new HttpError(400, "Ce code n'est valable que pour un premier abonnement. Vous pouvez vous réabonner au prix normal.");
     if (pc.team_id) {   // code rattaché à une équipe : la personne rejoint cette équipe, au prix du code
       const tc = await env.DB.prepare("SELECT code FROM teams WHERE id = ?").bind(pc.team_id).first();
       if (!tc || tier !== "equipe" || teamCode !== tc.code) throw new HttpError(400, "Ce code est réservé à une équipe : rouvrez le lien reçu.");
@@ -549,6 +550,15 @@ async function billingCheckout(request, env, url) {
   return json({ url: await checkout(env, sameOrigin(env, url), offer, u, { invited, refMonths }) });
 }
 /* Prix fondateur : les 100 premiers comptes abonnés (pricing.json), jusqu’au 31/01/2027 (un abonnement arrêté libère la place) */
+/* Code privé déjà utilisé par cette personne ? (colonne code_used, ou un ancien abonnement Stripe pris avec un code) */
+async function codeAlreadyUsed(env, userId) {
+  const r = await env.DB.prepare("SELECT code_used, stripe_customer FROM users WHERE id = ?").bind(userId).first().catch(() => null);
+  if (!r) return false;
+  if (r.code_used) return true;
+  if (!r.stripe_customer || !env.STRIPE_SECRET_KEY) return false;
+  try { const l = await stripeApi(env, "GET", "subscriptions", { customer: r.stripe_customer, status: "all", limit: 30 });
+    return (l.data || []).some(x => x.metadata && x.metadata.private_code); } catch { return false; }
+}
 async function privateCode(env, raw) {
   const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
   if (code.length < 6) return null;
@@ -949,6 +959,10 @@ async function billingConfirm(request, env) {
     isNew = true;
     if (c.refCode) await attachReferrer(env, user.id, c.refCode);   // invitée venue avec un lien de parrainage
   }
+  if (c.privateCode && !isNew && await codeAlreadyUsed(env, user.id)) {
+    try { await toNormalPrice(env, c.sub, c.tier); } catch (e) { console.error("code déjà utilisé : prix normal", e && e.message); }
+  }
+  if (c.privateCode) await env.DB.prepare("UPDATE users SET code_used = ? WHERE id = ?").bind(c.privateCode, user.id).run();
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET plan = ?, tier = ?, founder = ?, stripe_customer = ?, stripe_sub = ?, plan_checked_at = ?, ref_pending = MAX(0, ref_pending - ?), trial_end = ?, trial_reminded_at = NULL WHERE id = ?").bind(c.tier, c.tier, c.founder ? 1 : 0, c.customer, c.sub, now(), c.refMonths || 0, c.trialEnd || null, user.id),
     env.DB.prepare("INSERT INTO checkout_used (id, used_at) VALUES (?, ?)").bind(id, now()),
