@@ -1004,6 +1004,9 @@ h1,h2,h3,h4,.title,.obq{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Dis
 .tc-pod:nth-child(1) em{background:#ffd76a}.tc-pod:nth-child(2) em{background:#e3e6ea}.tc-pod:nth-child(3) em{background:#f3c9a6}
 .tc-acts{display:flex;gap:6px;flex:none}
 .tc-note{font-size:.78rem;color:var(--ink-3);font-weight:650;line-height:1.45;margin:10px 4px 0}
+.fu-card{display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--b-soft);border-radius:20px;padding:12px 14px;margin-top:12px}
+.fu-card b{display:block;font-size:.94rem;font-weight:780}.fu-card small{display:block;color:var(--ink-2);font-weight:650;font-size:.8rem;line-height:1.35;margin-top:2px}
+.og-fu{display:inline-block!important;margin-top:3px;font-size:.72rem!important;font-weight:800!important;color:var(--b-text)!important;background:var(--b-soft);border-radius:99px;padding:2px 8px}.og-fu.now{color:var(--o-text)!important;background:var(--o-soft)}
 /* Onglet Équipe : page plein écran et organigramme */
 .tp-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.tp-top .title{margin-bottom:0}
 .tp-role{flex:none;font-size:.74rem;font-weight:800;border-radius:99px;padding:6px 11px;background:var(--o-soft);color:var(--o-text)}
@@ -1535,10 +1538,11 @@ const bravoMsg = (x, b) => `Bravo ${tmName(x.email)} ! ${b.charAt(0).toLowerCase
 function openTmDetail(e) {
   const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === e); if (!x) return;
   const st = x.stats, nm = tmName(x.email), [c, lab] = tmStatus(st);
-  if (!st) return openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(nm)} n'a pas encore commencé à utiliser Recharge. Ses chiffres apparaîtront ici dès ses premières actions.</p><button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
+  const fu = x.me ? "" : fuCard(x.email);
+  if (!st) return openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(nm)} n'a pas encore commencé à utiliser Recharge. Ses chiffres apparaîtront ici dès ses premières actions.</p>${fu}<button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour au réseau</button>`);
   const B = tmBravo(st), k = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
   openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div>
-    <p class="lede" style="margin-top:8px"><i class="tmdot ${c}"></i>${esc(lab)}${x.group ? ` · ${esc(x.group)}` : ""}</p>
+    <p class="lede" style="margin-top:8px"><i class="tmdot ${c}"></i>${esc(lab)}${x.group ? ` · ${esc(x.group)}` : ""}</p>${fu}
     <div class="kstats" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
       ${(() => { const d = st.tod || {}; return `<div style="grid-column:1/-1;text-align:left"><b style="font-size:15px">Aujourd'hui</b><span>${d.tot ? `plan ${d.done}/${d.tot}` : "plan pas encore ouvert"} · ${d.dev || 0} prospection${d.dev > 1 ? "s" : ""} · ${d.hot || 0} contact${d.hot > 1 ? "s" : ""} chaud${d.hot > 1 ? "s" : ""} · ${d.rel || 0} relance${d.rel > 1 ? "s" : ""} · ${d.nc || 0} nouveau${d.nc > 1 ? "x" : ""} contact${d.nc > 1 ? "s" : ""} · ${d.rec || 0} reco.</span></div>`; })()}
       <div style="grid-column:1/-1"><b class="num">${euros(st.rap)}</b><span>rapportés par Recharge ce mois-ci</span></div>
@@ -1705,6 +1709,45 @@ function openNode(e) {
   const T = teamTree(t); if (e === T.root) return openTeam();
   openSheet(`<div class="shead"><h3>${esc(T.name(e))}</h3>${closeBtn}</div>${nodeHTML(t, e)}<button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour à mon équipe</button>`);
 }
+/* ---------- Suivi partenaire ----------
+   Le prochain rendez-vous (date, heure, objectif) et des notes, pour chaque partenaire qu'on accompagne.
+   Rangé dans les données de la personne qui accompagne, comme ses clients : le partenaire ne le voit pas, rien n'en sort dans les chiffres d'équipe. */
+const fuOf = e => (S.follow && S.follow[e]) || null;
+const fuDate = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+const tmFacts = st => st ? `${euros(st.rap)} rapportés par Recharge ce mois-ci, plan du jour ${st.dayDone}/${st.dayTot}, ${st.streak} jours d'affilée de plan terminé, ${st.full7}/7 jours complets cette semaine, ${st.r7} relances et ${st.dev7} actions de prospection en 7 jours, liste de noms de ${st.list} contacts, prospects ${st.hot} chauds / ${st.warm} tièdes / ${st.cold} froids, ${st.cl} clients, ${st.v} ventes ce mois-ci, cette semaine ${st.satOk} clients satisfaits et ${st.satKo} mitigés ou déçus, ${st.ai7} questions au coach dont ${st.aiP7} pour prospecter` : "pas encore de chiffres (elle ou il démarre sur Recharge)";
+function fuLine(e) {
+  const f = fuOf(e); if (!f || !f.at) return "";
+  const late = f.at < today();
+  return `${late ? "Point en retard · " : f.at === today() ? "Point aujourd'hui · " : "Prochain point · "}${fuDate(f.at)}${f.hour ? ` à ${f.hour}` : ""}${f.goal ? ` · ${f.goal}` : ""}`;
+}
+function fuCard(e) {
+  const f = fuOf(e), line = fuLine(e);
+  return `<div class="fu-card"><div style="min-width:0"><b>Suivi et rendez-vous</b><small>${line ? esc(line) : "Pas de rendez-vous prévu"}${f && f.notes && f.notes.length ? ` · ${f.notes.length} note${f.notes.length > 1 ? "s" : ""}` : ""}</small></div><button class="btn sm primary" style="flex:none" data-act="fuOpen" data-e="${esc(e)}">${line ? "Ouvrir" : "Prévoir"}</button></div>`;
+}
+function openFollow(e) {
+  const nm = tmName(e), f = fuOf(e) || {}, N = (f.notes || []).slice().reverse();
+  const wa = f.at ? `On fait notre point le ${fuDate(f.at)}${f.hour ? ` à ${f.hour}` : ""} ?${f.goal ? ` Au programme : ${f.goal}.` : ""}` : "";
+  openSheet(`<div class="shead"><h3>Suivi de ${esc(nm)}</h3>${closeBtn}</div>
+    <div class="tc-h" style="margin-top:6px">Prochain rendez-vous</div>
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px"><label class="field" style="margin:0"><span>Le</span><input class="input" type="date" id="fuAt" value="${esc(f.at || "")}" min="${today()}"></label><label class="field" style="margin:0"><span>À</span><input class="input" type="time" id="fuHour" value="${esc(f.hour || "")}"></label></div>
+    <label class="field"><span>L'objectif</span><input class="input" id="fuGoal" maxlength="120" placeholder="ex. : lancer sa liste de noms, préparer sa première soirée" value="${esc(f.goal || "")}"></label>
+    <button class="btn primary" style="margin-top:12px" data-act="fuSave" data-e="${esc(e)}">Enregistrer le rendez-vous</button>
+    ${f.at ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><a class="btn soft" href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener">${I.wa} Lui proposer</a><button class="btn soft" data-act="fuDone" data-e="${esc(e)}">C'est fait</button></div>` : ""}
+    <button class="btn orange" style="margin-top:8px" data-act="fuPrep" data-e="${esc(e)}">Préparer ce rendez-vous avec le coach</button>
+    <div class="tc-h">Mes notes</div>
+    <textarea class="input" id="fuNote" rows="2" maxlength="400" placeholder="Ce qu'on s'est dit, ce qu'elle ou il veut essayer…" style="min-height:70px"></textarea>
+    <button class="btn soft" style="margin-top:8px" data-act="fuNoteAdd" data-e="${esc(e)}">Ajouter la note</button>
+    ${N.length ? `<div class="card list" style="margin-top:10px">${N.slice(0, 20).map((n, i) => `<div class="row" style="align-items:flex-start"><span style="min-width:0"><small>${esc(fmtLong(n.d))}</small><br>${esc(n.t)}</span><button class="x" data-act="fuNoteDel" data-e="${esc(e)}" data-i="${N.length - 1 - i}" aria-label="Effacer la note">${I.x}</button></div>`).join("")}</div>` : ""}
+    <p class="tc-note">Vos notes et vos rendez-vous restent dans vos données, comme vos clients : ${esc(nm)} ne les voit pas, et ils n'apparaissent dans aucun chiffre d'équipe.</p>`);
+}
+function fuSet(e, patch) { S.follow = S.follow || {}; S.follow[e] = { ...(S.follow[e] || {}), name: tmName(e), ...patch }; save(); }
+/* Dans le plan du jour : les points d'équipe prévus aujourd'hui (ou en retard) */
+function followToday() {
+  if (DEMO || !S.follow) return "";
+  const L = Object.entries(S.follow).filter(([, f]) => f && f.at && f.at <= today()).sort((a, b) => a[1].at.localeCompare(b[1].at)).slice(0, 3);
+  return L.map(([e, f]) => `<div class="fu-card today"><div style="min-width:0"><b>${f.at < today() ? "Point à replanifier" : "Point d'équipe aujourd'hui"} : ${esc(f.name || tmName(e))}</b><small>${f.at < today() ? `prévu le ${esc(fuDate(f.at))}` : f.hour ? `à ${esc(f.hour)}` : "aujourd'hui"}${f.goal ? ` · ${esc(f.goal)}` : ""}</small></div>
+    <div style="display:flex;gap:6px;flex:none"><button class="chip" data-act="fuPrep" data-e="${esc(e)}">Préparer</button><button class="chip" data-act="fuOpen" data-e="${esc(e)}">Ouvrir</button></div></div>`).join("");
+}
 /* ---------- Onglet Équipe ----------
    Pour toute personne d'une équipe, l'onglet du bas « Équipe » remplace « Clients » (les clients restent dans le Menu).
    On y voit sa place (sa lignée au-dessus, les noms seulement), son organigramme (tout ce qui est sous soi, jamais les branches à côté),
@@ -1760,11 +1803,11 @@ function ogNode(T, x, depth, me) {
   const kids = T.kids.get(x.email) || [], open = depth === 0 || ogOpen.has(x.email), deep = depth >= 4 && kids.length;
   const sz = T.under(x.email).filter(m => !m.spot).length;
   const sub = x.spot ? `place en attente${kids.length ? ` · ${sz} dessous` : ""}` : kids.length ? `${T.isTeam(x.email) ? "équipe" : `en construction · ${sz + 1}/5`}${T.isTeam(x.email) ? ` · ${sz + 1} pers.` : ""}` : x.stats ? tcTodayLine(x) : "partenaire";
-  const nm = tmName(x.email);
+  const nm = tmName(x.email), fl = !x.me && fuOf(x.email) && fuOf(x.email).at ? fuOf(x.email).at : "";
   return `<div class="og-n">
     <div class="og-r">${kids.length && !deep ? `<button class="og-t${open ? " on" : ""}" data-act="ogTog" data-e="${esc(x.email)}" aria-label="${open ? "Replier" : "Déplier"} ${esc(nm)}" aria-expanded="${open}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>` : `<span class="og-t0"></span>`}
       <button class="og-p" data-act="${x.spot ? "ogSpot" : "tmDetail"}" data-e="${esc(x.email)}"><span class="og-av${x.spot ? " sp" : ""}${x.me ? " me" : ""}">${tcIni(nm)}${x.spot ? "" : `<i class="${tmStatus(x.stats)[0]}"></i>`}</span>
-        <span class="tc-b"><b>${esc(nm)}${x.email === me ? " (vous)" : ""}${x.group && !x.owner ? ` <em>· ${esc(x.group)}</em>` : ""}</b><small>${esc(sub)}</small></span></button>
+        <span class="tc-b"><b>${esc(nm)}${x.email === me ? " (vous)" : ""}${x.group && !x.owner ? ` <em>· ${esc(x.group)}</em>` : ""}</b><small>${esc(sub)}</small>${fl ? `<small class="og-fu${fl <= today() ? " now" : ""}">Point ${fl === today() ? "aujourd'hui" : fl < today() ? "en retard" : esc(fuDate(fl))}</small>` : ""}</span></button>
       ${deep ? `<button class="chip" style="flex:none" data-act="tcGo" data-e="${esc(x.email)}">${kids.length} ›</button>` : ""}</div>
     ${open && kids.length && !deep ? `<div class="og-k">${kids.map(k => ogNode(T, k, depth + 1, me)).join("")}</div>` : ""}</div>`;
 }
@@ -3579,6 +3622,7 @@ function viewToday() {
   // conseil du jour, rappel de sauvegarde et fiches d'exemple : sous le plan (voir plus bas)
   if (!SIMPLE_HOME) { h += backupReminder(); h += tipCard(); h += exampleNotice(); }
 
+  h += followToday();
   const keys = list.map(x => x.k);
   if (!keys.includes(openCard) && openCard !== "none") openCard = keys[0] || null;
   if (coachF) h += `<p class="hint" style="margin-top:14px">Filtre : <b>${DOMAINS[coachF][1]}</b> · <button class="linkbtn" style="display:inline;margin:0" data-act="coachF" data-d="${coachF}">tout afficher</button></p>`;
@@ -6446,6 +6490,22 @@ const actions = {
   chTgt: el => { chKeep(); chalDraft.target = Math.max(1, Math.min(chalDraft.kind === "plan" ? chalDraft.days : 999, chalDraft.target + (+el.dataset.v))); openChalNew(); },
   chLaunch: async () => { chKeep(); try { await api("POST", "team/challenges", chalDraft); toast("C'est lancé : toute votre équipe le voit dans son appli."); chalDraft.prize = ""; openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
   chalStop2: async el => { if (!confirm("Arrêter pour toute l'équipe ?")) return; try { await api("POST", "team/challenges", { stop: el.dataset.id }); openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
+  fuOpen: el => openFollow(el.dataset.e),
+  fuSave: el => { const at = document.getElementById("fuAt").value, hour = document.getElementById("fuHour").value, goal = document.getElementById("fuGoal").value.trim().slice(0, 120);
+    if (!at) return toast("Choisissez une date."); fuSet(el.dataset.e, { at, hour, goal }); toast("Rendez-vous noté : il apparaîtra dans votre plan du jour."); openFollow(el.dataset.e); if (tab !== "coach") render(); },
+  fuDone: el => { const f = fuOf(el.dataset.e) || {}; fuSet(el.dataset.e, { at: "", hour: "", last: f.at || today(), notes: [...(f.notes || []), { d: today(), t: `Rendez-vous fait${f.goal ? ` (${f.goal})` : ""}` }].slice(-60) });
+    openFollow(el.dataset.e); render(); setTimeout(() => { const n = document.getElementById("fuNote"); if (n) n.focus(); }, 150); toast("Bravo ! Notez ce que vous vous êtes dit, et fixez le prochain point."); },
+  fuNoteAdd: el => { const t = (document.getElementById("fuNote").value || "").trim().slice(0, 400); if (!t) return; const f = fuOf(el.dataset.e) || {};
+    fuSet(el.dataset.e, { notes: [...(f.notes || []), { d: today(), t }].slice(-60) }); openFollow(el.dataset.e); },
+  fuNoteDel: el => { const f = fuOf(el.dataset.e); if (!f || !f.notes) return; f.notes.splice(+el.dataset.i, 1); save(); openFollow(el.dataset.e); },
+  fuPrep: el => {   // le coach prépare le rendez-vous : ses chiffres (des totaux), l'objectif et mes dernières notes
+    const e = el.dataset.e, t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === e), f = fuOf(e) || {}, nm = (f.name || tmName(e));
+    const notes = (f.notes || []).slice(-2).map(n => `« ${n.t} » (${fmtLong(n.d)})`).join(" ; ");
+    closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
+    const ta = document.getElementById("chatQ"); if (!ta) return;
+    ta.value = `Je suis responsable d'équipe et je prépare mon rendez-vous avec mon partenaire ${nm}${f.at ? ` (${fuDate(f.at)}${f.hour ? ` à ${f.hour}` : ""})` : ""}.${f.goal ? ` Objectif du rendez-vous : ${f.goal}.` : ""} Ses chiffres : ${tmFacts(x && x.stats)}.${notes ? ` Mes notes du dernier point : ${notes}.` : ""} Prépare-moi ce rendez-vous : ce que je peux féliciter, ses blocages probables, 3 questions à lui poser, et un petit objectif réaliste pour la semaine prochaine. Bienveillant, sans pression.`;
+    ta.focus();
+  },
   ogTog: el => { const e = el.dataset.e; if (ogOpen.has(e)) ogOpen.delete(e); else ogOpen.add(e); render(); },
   ogAll: el => { const t = spiderTeam; if (!t) return; if (el.dataset.v === "1") { const T = teamTree(t); [T.root, ...T.under(T.root).map(x => x.email)].forEach(e => ogOpen.add(e)); } else ogOpen.clear(); render(); },
   ogSpot: el => openSpot(el.dataset.e),
@@ -6616,7 +6676,7 @@ const actions = {
     const t = spiderTeam, x = t && [...(t.members || []), ...(t.sub || [])].find(m => m.email === el.dataset.e), st = x && x.stats; if (!st) return;
     closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
     const ta = document.getElementById("chatQ"); if (!ta) return;
-    ta.value = `Je suis responsable d'équipe. Mon partenaire ${tmName(x.email)} : ${euros(st.rap)} rapportés par Recharge ce mois-ci, plan du jour ${st.dayDone}/${st.dayTot}, ${st.streak} jours d'affilée de plan terminé, ${st.full7}/7 jours complets cette semaine, ${st.r7} relances et ${st.dev7} actions de prospection en 7 jours, liste de noms de ${st.list} contacts, prospects ${st.hot} chauds / ${st.warm} tièdes / ${st.cold} froids, ${st.cl} clients, ${st.v} ventes ce mois-ci, cette semaine ${st.satOk} clients satisfaits et ${st.satKo} mitigés ou déçus, ${st.ai7} questions au coach dont ${st.aiP7} pour prospecter. Qu'est-ce qui va bien, quel est son point faible, et quel message lui envoyer cette semaine pour l'encourager sans pression ?`;
+    ta.value = `Je suis responsable d'équipe. Mon partenaire ${tmName(x.email)} : ${tmFacts(st)}. Qu'est-ce qui va bien, quel est son point faible, et quel message lui envoyer cette semaine pour l'encourager sans pression ?`;
     ta.focus();
   },
   teamMove: el => {   // un responsable déplace quelqu'un de sa partie, ou nomme son groupe
