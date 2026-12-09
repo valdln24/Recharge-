@@ -1410,7 +1410,7 @@ async function openUpgrade(tier) {
   const team = upTier !== "equipe" ? "" : `<div class="ofteam">
       <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
       ${upTeam.mode === "new" ? `<label class="field"><span>Le nom de votre équipe</span><input class="input" id="upTeamName" value="${esc(upTeam.name)}" placeholder="ex. : Les Étoiles de Laura" maxlength="60"></label>
-        <p class="hint" style="margin:10px 0 0">Vous payez votre part. Vous recevez ensuite un code à partager : chaque filleul rejoint l'équipe avec ce code et paie la sienne. L'offre est prévue à partir de ${TEAM_MIN} personnes, vous comprise.</p>`
+        <p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.</p>`
       : `<p class="hint" style="margin:12px 0 0">Tapez le code que votre chef de réseau ou votre marraine vous a donné : vous avez <b>1 mois offert</b>, puis le prix Équipe, moins cher.</p>
         <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>`}</div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
@@ -3013,13 +3013,14 @@ function viewGate() {
     <div class="gate-links"><button class="linkbtn" data-act="accUpgrade">Voir les offres</button><a class="linkbtn" href="./?demo">Essayer avec des exemples</a></div>
   </div>`;
 }
+let planLeft = null;   // actions restantes du plan du jour (calculé par l'accueil), pour la pastille de l'onglet
 function render() {
   document.body.classList.toggle("gated", gated());
   if (gated()) { app.innerHTML = viewGate(); return; }
   if (DEMO_ONLY) { tab = "coach"; document.body.classList.add("only-coach"); }
   document.body.dataset.view = tab;   // pour adapter la mise en page (coach plein écran sur tablette). Surtout pas data-tab : le clic global le prendrait pour un bouton d'onglet
   document.querySelectorAll("nav.tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  const n = Math.min(MAX_TODAY, todayList().length);
+  const n = planLeft != null ? planLeft : Math.min(MAX_TODAY, todayList().length);   // le même nombre que « actions dans votre plan du jour »
   document.getElementById("tabDot").innerHTML = n ? `<span class="dot num">${n}</span>` : "";
   document.getElementById("topMeta").textContent = cap(parse(today()).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }));
   if (tab === "dev" || tab === "map") document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
@@ -3029,6 +3030,7 @@ function render() {
   if (tab === "dev") mountDev();
   if (tab === "coach" && isPaidS()) maybeCoachQuiz();
   if (tab === "map") mountMap();
+  if (tab === "today" && planLeft != null) document.getElementById("tabDot").innerHTML = planLeft ? `<span class="dot num">${planLeft}</span>` : "";
   fitAreas(); initScrollers(app);
   if (OLD_HOST && (tab === "today" || tab === "settings")) app.insertAdjacentHTML("afterbegin", moveBanner());
   if (!storageOk) app.insertAdjacentHTML("afterbegin", `<div class="notice warn">Ce navigateur bloque l'enregistrement (navigation privée ?). Vos données risquent d'être perdues.</div>`);
@@ -3144,7 +3146,7 @@ function cityTags(city) {
 }
 const NAME_HINTS = ["👪 Famille", "💛 Amis", "💼 Collègues et anciens collègues", "🏡 Voisins", "🎒 Parents de l'école", "⚽ Sport, associations", "💇 Coiffeuse, esthéticienne, commerçants", "📱 Contacts du téléphone et réseaux"];
 function findBlock() {
-  return section("Trouver de nouveaux clients") + `<div class="fgrid">
+  return section("Mes outils de prospection") + `<div class="fgrid">
     <button class="fc" data-act="findOpen" data-w="names">${mk("list")}<b>Ma liste de noms</b><small>Les gens que vous connaissez déjà</small></button>
     <button class="fc" data-act="findOpen" data-w="tags">${mk("hash")}<b>Hashtags de ma ville</b><small>Qui publie près de chez vous</small></button>
     <button class="fc" data-act="findOpen" data-w="places">${mk("pin")}<b>Lieux pour un événement</b><small>Atelier, stand, marché</small></button>
@@ -3382,7 +3384,7 @@ function viewToday() {
   const total = plan.todo.length + plan.done.length;
   const st = stats("month");
   const hr = new Date().getHours(), hi = hr >= 18 ? "Bonsoir" : "Bonjour", who = myName();
-  const left = plan.todo.length, pct = plan.planned ? Math.min(100, Math.round(plan.used / Math.max(plan.planned, 1) * 100)) : 0;
+  const left = plan.todo.length; planLeft = left; const pct = plan.planned ? Math.min(100, Math.round(plan.used / Math.max(plan.planned, 1) * 100)) : 0;
   const line = left ? `Votre plan pour ${fmtMin(S.day.min)} : ${plural(left, "action", "actions")}, environ ${plan.planned - plan.used} min`
     : plan.done.length ? "Plan terminé pour aujourd'hui. Bravo !" : full.length ? "Rien d'urgent dans votre plan. Allez plus loin ci-dessous." : "Rien d'urgent aujourd'hui : c'est le moment de développer.";
   const donePct = total ? plan.done.length / total : 0, RC = 2 * Math.PI * 42;
@@ -3742,20 +3744,24 @@ function viewResults() {
 
 const tog = (id, label, on) => `<label class="field" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="margin:0">${label}</span><input type="checkbox" id="${id}" ${on ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--o1);flex:none"></label>`;
 const SET_INDEX = ["Mon profil", "Mon plan du jour", "Coach IA", "Mes relances", "Mes produits", "Carte fidélité", "Promo du moment", "Message régulier", "Ton des messages", "Mon équipe", "Mon compte", "Sauvegarder mes clients", "Actions reportées", "Rappels et appli"];
+let setPage = false;   // false = le Menu (tuiles) ; true = la page Réglages
 function viewSettings() {
-  const MODS = [["🛍️", "Clients", "goto", "clients", "clients"], ["👋", "Prospects", "goto", "clients", "prospects"], ["📸", "Importer", "openImport", "", ""], ["📊", "Résultats", "goto", "results", ""]];
+  const MODS = [["🛍️", "Clients", "goto", "clients", "clients"], ["👋", "Prospects", "goto", "clients", "prospects"], ["📸", "Importer", "openImport", "", ""], ["📊", "Résultats", "goto", "results", ""]]
+    .concat(DEMO ? [] : [["👥", "Mon équipe", "teamOpen", "", ""]]);
   const GROW = [["💳", "Fidélité", "goto", "settings", "Carte fidélité"], ["📣", "Promo", "newPromo", "", ""], ["🌱", "Développer", "goto", "dev", ""], ["🎁", "Parrainage", "openParrain", "", ""]];
   /* Plus de fonctionnalités : le coach les propose dans le plan au bon moment, on peut aussi les gérer ici */
-  const MORE = [["🗓️", "Bilan du mois", "openBilan", "", ""], ["👥", "Équipe", "goto", "settings", "Mon équipe"], ["🗺️", "Carte", "goto", "map", ""], ["✨", "Revoir le guide", "spotStart", "", ""],
+  const MORE = [["🗓️", "Bilan du mois", "openBilan", "", ""], ["🗺️", "Carte", "goto", "map", ""], ["✨", "Revoir le guide", "spotStart", "", ""],
     ["💾", "Sauvegarder", "goto", "settings", "Sauvegarder mes clients"], ["📂", "Restaurer", "import", "", ""]];
   const modsHTML = L => `<div class="mods">${L.map(([e, l, a, t2, c2]) => `<button class="mod" data-act="${a}" data-t="${t2}" data-c="${esc(c2)}"><span>${e}</span><b>${l}</b></button>`).join("")}</div>`;
-  let h = `<h1 class="title">Menu</h1><p class="lede">Tous les modules de Recharge, et vos réglages.</p>
+  /* Le Menu : seulement des tuiles. Les réglages ont leur propre page (setPage), ouverte depuis « Réglages » ou une tuile qui y mène. */
+  if (!setPage) return `<h1 class="title">Menu</h1>
     ${teamEntry()}
-    ${DEMO ? "" : `<button class="parcard" data-act="openParrain"><small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>En solo ou en équipe · 12 personnes = 1 an offert ›</span></button>`}
+    ${DEMO ? "" : `<button class="parcard" data-act="openParrain"><small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>Dès 3 personnes abonnées : le prix fondateur à vie ›</span></button>`}
     <div class="section"><h2>L'essentiel</h2></div>${modsHTML(MODS)}
     <div class="section"><h2>Fidéliser et développer</h2></div>${modsHTML(GROW)}
     <details class="mfold"><summary>Plus d'outils</summary>${modsHTML(MORE)}</details>
-    <details class="mfold"><summary>Tous les réglages</summary><div class="setidx">${SET_INDEX.map(t2 => `<button data-act="goto" data-t="settings" data-c="${t2}">${t2}</button>`).join("")}</div></details>`;
+    <div class="section"><h2>Réglages</h2></div><div class="setidx">${SET_INDEX.map(t2 => `<button data-act="goto" data-t="settings" data-c="${t2}">${t2}</button>`).join("")}</div>`;
+  let h = `<button class="linkbtn" style="margin:4px 0 0;padding:0" data-act="setBack">‹ Menu</button><h1 class="title">Réglages</h1>`;
   h += accountSection();
   const pf = prof(), catL = cats().map(k => ((OB_CATS.find(x => x[0] === k) || [])[1] || "").replace(/^\S+\s/, "")).filter(Boolean).join(", ") || "Non renseigné";
   h += section("Mon profil") + `<div class="card pad">
@@ -6452,8 +6458,10 @@ const actions = {
   chatCopy: async el => { const ok = await copyText(document.getElementById("chatmsg-" + el.dataset.i).value); toast(ok ? "Réponse copiée. Collez-la dans votre conversation." : "Impossible de copier."); },
   chatWa: el => { el.href = `https://wa.me/?text=${encodeURIComponent(document.getElementById("chatmsg-" + el.dataset.i).value)}`; return true; },
   bilanMonth: el => openBilan(el.dataset.m),
+  setBack: () => { setPage = false; render(); window.scrollTo(0, 0); },
   goto: el => {
     const t2 = el.dataset.t, c2 = el.dataset.c;
+    if (t2 === "settings") setPage = !!c2;
     if (t2 === "clients") ctab = c2;
     tab = t2; render(); window.scrollTo(0, 0);
     if (t2 !== "clients") setTimeout(() => { const hh = [...document.querySelectorAll(".section h2")].find(x => x.textContent.startsWith(c2)); if (hh) scrollTo({ top: hh.getBoundingClientRect().top + scrollY - 90, behavior: "smooth" }); }, 60);
@@ -6490,7 +6498,7 @@ const actions = {
     const n = ob.profileOnly ? 0 : obSaveContacts();
     if (!ob.profileOnly && !n && ob.mode !== "none" && !confirm("Aucun client ajouté pour l'instant. Continuer quand même ?")) return;
     if (!ob.profileOnly) { rcTrack("onboarding_fin"); if (n) rcTrack("premiers_clients"); }
-    const po = ob.profileOnly; ob = null; save(); closeSheet(); tab = po ? "settings" : "today"; render(); window.scrollTo(0, 0);
+    const po = ob.profileOnly; ob = null; save(); closeSheet(); tab = po ? "settings" : "today"; if (po) setPage = true; render(); window.scrollTo(0, 0);
     if (!po) { obProsN = n; setTimeout(() => openObProspects(n), 380); return; }
     toast(po ? "Profil enregistré" : "C'est parti !");
   },
@@ -6739,7 +6747,7 @@ document.addEventListener("click", ev => {
     fitAreas(lite); return;
   }
   const tabBtn = ev.target.closest("[data-tab]");
-  if (tabBtn) { tab = tabBtn.dataset.tab; closeSheet(); render(); window.scrollTo(0, 0); return; }
+  if (tabBtn) { tab = tabBtn.dataset.tab; if (tab === "settings") setPage = false; closeSheet(); render(); window.scrollTo(0, 0); return; }
   const el = ev.target.closest("[data-act]");
   if (!el) return;
   const fn = actions[el.dataset.act];
