@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no, address=no, email=no, date=no">
 <meta name="theme-color" content="#F2F2F7">
 <meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1220,6 +1221,21 @@ label.field[style*="flex"]{min-height:44px}
 .ofopt small{display:block;margin-top:4px;color:var(--ink-2);font-size:.82rem}
 .ofbadge{flex:none;font-style:normal;font-weight:750;font-size:.74rem;padding:4px 9px;border-radius:999px;background:var(--orange);color:#fff;white-space:nowrap}
 .notice.payissue{border:1.5px solid var(--orange)}
+/* Coach : réponses lisibles sur iPhone et iPad (pas de liens bleus automatiques, message à sa vraie hauteur) */
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font:inherit!important}
+.ai textarea,.ai input{font-size:max(16px,1rem)}
+.ai .bubble textarea.msg{overflow:hidden;min-height:4.5em;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.cr-local{white-space:normal;font-size:1rem;line-height:1.5;color:var(--ink)}
+.cr-local p{margin:8px 0}
+.cr-local .lc-h{font-weight:750;margin:14px 0 6px}
+.cr-local .lc-item{display:block;padding:11px 14px;margin:8px 0;border-radius:16px;background:var(--surface-2)}
+.cr-local .lc-item b{display:block;font-weight:720;color:var(--ink)}
+.cr-local .lc-item span{display:block;color:var(--ink-2);font-size:.95rem}
+.cr-local .lc-tip{padding:11px 14px;border-radius:16px;background:color-mix(in srgb,var(--orange) 9%,var(--surface))}
+.cr-local a,.srcs a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+@media (min-width:760px){.ai-dock{bottom:calc(16px + env(safe-area-inset-bottom))}}
+.ai .ctip{margin-top:10px;font-size:1rem;line-height:1.5;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--orange) 8%,var(--surface));border-radius:16px;padding:11px 14px;white-space:pre-line}
+.ai .miss{font-size:.95rem;line-height:1.45}
 </style>
 </head>
 <body>
@@ -5226,7 +5242,7 @@ function coachDemo() {
 const MARK = `<svg viewBox="40 40 120 120" aria-hidden="true"><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="url(#rgMark)" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="#7B83F6" stroke="#7B83F6" stroke-width="3" stroke-linejoin="round"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const CHAT_IDEAS = ["Comment l'aborder ?", "Trouve des événements et des partenaires près de chez moi", "Donne-moi 3 idées pour trouver des clients cette semaine", "Elle me dit que c'est trop cher, je réponds quoi ?", "Comment relancer un prospect qui ne répond plus ?", "Comment demander une recommandation sans être lourde ?", "Elle ne répond plus depuis une semaine"];
 /* Recherche autour de chez soi (événements, salons, marchés, partenaires) : le coach cherche sur le web, avec les sources */
-const LOCAL_RX = /(près de chez moi|pres de chez moi|autour de (moi|chez moi)|dans ma ville|dans ma région|à côté de chez moi|événements?|evenements?|salons?\b|marchés? de|brocantes?|vide-(grenier|dressing)s?|forums? des associations|partenaires? (locaux|local)|commerces? (locaux|partenaires))/i;
+const LOCAL_RX = /(près de chez moi|pres de chez moi|autour de (moi|chez moi)|dans ma ville|dans ma région|à côté de chez moi|événements?|evenements?|salons?\b|marchés? de|brocantes?|vide-(grenier|dressing)s?|forums? des associations|partenaires? (locaux|local)|commerces?|lieux|\blieu\b|endroits?|comptes? (insta|instagram|facebook|fb|tiktok)|instagram|\binsta\b|pages? facebook|magasins?|supermarchés?|hypermarchés?|boutiques?|entreprises?|associations?|clubs?|salles? de sport|instituts?|coiffeu|crèches?|comités? d'entreprise|où (trouver|prospecter|rencontrer|aller|chercher))/i;
 const isLocalAsk = (q, imgs) => !imgs.length && LOCAL_RX.test(q || "");
 /* Avis sur chaque réponse du coach : sert à l'améliorer (rien de la conversation n'est envoyé, seulement la note, la raison et le thème) */
 const THUMB = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.3 0 2.2 1 2 2.3L12.5 10H18a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>`;
@@ -5242,15 +5258,25 @@ function sendFb(i, rating, reason) {
   if (session) api("POST", "coach/feedback", { rating, reason, theme: m.res.theme, mode: m.res.local ? "local" : "chat", model: m.res.model, v: m.res.v }).catch(() => {});
 }
 function chatRes(r, i) { return chatRes0(r, i) + fbRow(i); }
+/* Résultats de la recherche locale : chaque « • Nom — … : pourquoi » devient une carte ; les comptes @… et liens deviennent cliquables */
+function localHTML(t) {
+  const link = x => esc(x).replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">lien</a>').replace(/(^|[\s(])@([A-Za-z0-9._]{2,30})/g, '$1<a href="https://www.instagram.com/$2/" target="_blank" rel="noopener noreferrer">@$2</a>');
+  return String(t || "").split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    const b = l.match(/^[•\-*]\s*(.+)$/);
+    if (b) { const m = b[1].match(/^([^—:]{2,90}?)\s*(—|:)\s*([\s\S]*)$/); return `<div class="lc-item">${m ? `<b>${esc(m[1])}</b><span>${link(m[3])}</span>` : `<span>${link(b[1])}</span>`}</div>`; }
+    if (/^conseil\s*:/i.test(l)) return `<p class="lc-tip">${link(l)}</p>`;
+    if (/^[A-ZÀ-Ü][^:]{2,60}:$/.test(l)) return `<p class="lc-h">${esc(l.replace(/:$/, ""))}</p>`;
+    return `<p>${link(l)}</p>`; }).join("");
+}
 function chatRes0(r, i) {
-  if (r.local) return `<div class="cr-local">${esc(r.conseil)}</div>
+  if (r.local) return `<div class="cr-local">${localHTML(r.conseil)}</div>
     ${r.sources && r.sources.length ? `<div class="srcs"><b>Sources à vérifier</b>${r.sources.filter(x => /^https?:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>` : ""}
     ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}`;
   return `${r.analyse ? `<p class="cr-a">${esc(r.analyse)}</p>` : ""}
     ${r.message ? `<div class="bubble"><div class="top"><span class="small">Réponse proposée · modifiable</span><span class="tbtns"><button class="vary" data-act="chatCopy" data-i="${i}">${I.copy} Copier</button></span></div>
-      <textarea class="msg" id="chatmsg-${i}" rows="3" aria-label="Réponse proposée">${esc(r.message)}</textarea></div>
+      <textarea class="msg" id="chatmsg-${i}" rows="3" data-grow aria-label="Réponse proposée">${esc(r.message)}</textarea></div>
       <a class="btn primary send" href="#" target="_blank" rel="noopener" data-act="chatWa" data-i="${i}">${I.wa} Envoyer sur WhatsApp</a>` : ""}
-    ${r.conseil ? `<div class="ctip">💡 ${esc(r.conseil)}</div>` : ""}
+    ${r.conseil ? (/^\s*[•\-]\s/m.test(r.conseil) ? `<div class="cr-local">${localHTML(r.conseil)}</div>` : `<div class="ctip">💡 ${esc(r.conseil)}</div>`) : ""}
     ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}`;
 }
 function demoChat() {
