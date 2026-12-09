@@ -614,7 +614,7 @@ async function teamInfo(request, env, url) {
   const t = await env.DB.prepare("SELECT id, name, owner_id, code FROM teams WHERE id = ?").bind(u.team_id).first();
   if (!t) return json({ team: null });
   const owner = t.owner_id === u.id, min = TIERS.equipe.minSeats;
-  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
+  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name, spot_token FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
     paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined,
@@ -628,6 +628,8 @@ async function teamInfo(request, env, url) {
     let data = null; if (b && b.data) { try { data = JSON.parse(await gunzip(new Uint8Array(b.data))); } catch (e) { data = null; } }
     datas[i] = data; list[i].stats = memberStats(data, T); };
   for (let i = 0; i < rows0.length && i < 300; i++) await stats(i);
+  const origin0 = env.APP_ORIGIN || url.origin;   // le lien d'une place en attente : seulement pour qui la gère (la tête de réseau, ou une personne au-dessus)
+  rows0.forEach((x, i) => { if (x.plan === "attente" && x.spot_token && (owner || under(x, u.id))) list[i].spotLink = `${origin0}/app/?place=${x.spot_token}`; });
   rows0.forEach((x, i) => { const l = byId.get(x.referred_by); if (l) list[i].up = l.email; if (l && l.id !== t.owner_id) list[i].lead = l.group_name || l.email; });   // up : la personne du dessus (arbre sans limite de niveaux)
   // Vue araignée : chaque membre appartient au groupe de la personne placée directement sous la tête de réseau
   rows0.forEach((x, i) => { if (x.id === t.owner_id) return; let c = x;
