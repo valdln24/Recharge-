@@ -2,7 +2,8 @@
   "_lisezmoi": "SOURCE UNIQUE des offres et des prix de Recharge (montants TTC, en centimes). Le serveur (worker/billing.js), l'appli, les pages du site (assets/prix.js) et le coach lisent ce fichier. Ne jamais écrire un prix ailleurs.",
   "version": "2026-12-04",
   "currency": "EUR",
-  "trialDays": 7,
+  "trialDays": 0,
+  "_trialNote": "Plus d'essai gratuit depuis le 09/12/2026 : on paie dès le 1er jour, sans engagement, résiliable en ligne. La version gratuite (10 clients) reste.",
   "free": {
     "name": "Gratuit",
     "maxClients": 10,
@@ -21,8 +22,10 @@
       "year": 14900,
       "founderMonth": 890,
       "founderYear": 8900,
+      "ambassadorMonth": 990,
+      "ambassadorYear": 9900,
       "pitch": "Pour développer son activité.",
-      "cta": "Essayer le Pro 7 jours",
+      "cta": "Passer au Pro",
       "perks": [
         "Clients illimités",
         "Imports photo illimités : carnet, Excel, back-office",
@@ -71,7 +74,17 @@
     "monthsEach": 1,
     "monthsPerYear": 3,
     "ambassadorAfter": 3,
-    "label": "1 mois offert pour vous deux. Dès 3 personnes abonnées, le prix fondateur à vie"
+    "label": "1 mois offert pour vous deux. Dès 3 personnes abonnées, le Pro à 9,90 € par mois à vie"
+  },
+  "addons": {
+    "_note": "Options à cocher au moment du paiement. Une option sans prix (price null) reste cachée.",
+    "seance": {
+      "name": "Séance de démarrage",
+      "price": null,
+      "minutes": null,
+      "desc": "[À COMPLÉTER : ce qu'on fait pendant la séance, en une phrase]",
+      "after": "[À COMPLÉTER : comment on fixe le rendez-vous après le paiement]"
+    }
   },
   "example": {
     "_note": "Un seul jeu de chiffres d'exemple pour tout le site (toujours présenté comme un exemple).",

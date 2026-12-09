@@ -1210,6 +1210,16 @@ label.field[style*="flex"]{min-height:44px}
 .pr-why{margin:10px 0 6px;font-size:.9rem;font-weight:700;line-height:1.4}
 .pr-tip{margin:0;font-size:.84rem;color:var(--ink-2);line-height:1.45;background:var(--surface-2);border-radius:14px;padding:9px 11px}.pr-tip b{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin-bottom:2px}
 .pr-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pr-acts .chip{text-decoration:none}
+/* Options à cocher au paiement (année, séance) et paiement échoué */
+.ofopts{display:grid;gap:10px;margin-top:12px}
+.ofopts:empty{display:none}
+.ofopt{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;border:1.5px dashed var(--orange);background:color-mix(in srgb,var(--orange) 7%,var(--surface));cursor:pointer;line-height:1.35}
+.ofopt.on{border-style:solid;box-shadow:0 12px 26px -20px rgba(255,94,31,.7)}
+.ofopt input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--orange)}
+.ofopt span{min-width:0;flex:1;font-size:.95rem}
+.ofopt small{display:block;margin-top:4px;color:var(--ink-2);font-size:.82rem}
+.ofbadge{flex:none;font-style:normal;font-weight:750;font-size:.74rem;padding:4px 9px;border-radius:999px;background:var(--orange);color:#fff;white-space:nowrap}
+.notice.payissue{border:1.5px solid var(--orange)}
 </style>
 </head>
 <body>
@@ -1280,7 +1290,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const VISITE = DEMO && new URLSearchParams(location.search).get("demo") === "visite";
 const KEY = DEMO ? "recharge.demo" : "recharge.v1";
 // Version des CGV/CGU affichées (à changer quand les textes changent) : envoyée avec le paiement comme preuve d'acceptation
-const LEGAL_VERSION = "2026-11-26";
+const LEGAL_VERSION = "2026-12-09";
 if (DEMO) { try { localStorage.removeItem(KEY); } catch (e) {} document.documentElement.classList.add(VISITE ? "visite" : "demo"); }
 const DEFAULT_PRODUCTS = [
   { id: "p1", name: "Thé détox", days: 30, price: 25 },
@@ -1435,7 +1445,7 @@ async function pullNow() {
 function syncLabel() {
   if (!session) return "";
   if (!session.canSync) return "La sauvegarde est incluse dans la version complète.";
-  if (!syncAllowed()) return `⚠️ Le compte gratuit sauvegarde jusqu'à ${FREE_MAX} clients : vous en avez ${realClientCount()}. Activez l'essai pour tout sauvegarder.`;
+  if (!syncAllowed()) return `⚠️ Le compte gratuit sauvegarde jusqu'à ${FREE_MAX} clients : vous en avez ${realClientCount()}. Passez au Pro pour tout sauvegarder.`;
   if (sync.dirty) return "⏳ Sauvegarde en attente…";
   if (!sync.lastAt) return "✅ Prête : la sauvegarde démarre dès votre prochain changement.";
   const m = Math.round((Date.now() - sync.lastAt) / 60000);
@@ -1461,7 +1471,7 @@ async function afterLogin(r) {
   setTimeout(teamPulse, 1800);   // bravos reçus, défi et podium de l'équipe
   if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
   const lastA = readLS(LAST_KEY), prev = session && session.email === r.user.email ? { rev: sync.rev, dirty: !!sync.dirty } : lastA && lastA.email === r.user.email ? lastA : null;
-  session = { token: r.session, email: r.user.email, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team };
+  session = { token: r.session, email: r.user.email, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team, payIssue: r.user.payIssue || null };
   writeLS(SESSION_KEY, session);
   sync = { rev: 0, dirty: false, lastAt: 0 }; saveSync();
   const serverHas = r.backup && r.backup.rev > 0;
@@ -1470,7 +1480,7 @@ async function afterLogin(r) {
   if (serverHas && hasRealData(S)) { closeSheet(); render(); return askConflict(r.backup); }
   if (serverHas) { await pullNow(); closeSheet(); tab = "today"; render(); return toast("Bienvenue ! Vos clients sont de retour sur ce téléphone 🎉"); }
   closeSheet(); render();
-  if (!syncAllowed()) toast(`Compte créé ✅ La sauvegarde gratuite va jusqu'à ${FREE_MAX} clients : activez l'essai pour tout sauvegarder.`);
+  if (!syncAllowed()) toast(`Compte créé ✅ La sauvegarde gratuite va jusqu'à ${FREE_MAX} clients : passez au Pro pour tout sauvegarder.`);
   else if (hasRealData(S)) { const ok = await pushNow(true); render(); toast(ok ? "C'est fait ! Vos données sont sauvegardées sur votre compte ✅" : "Compte créé ✅ La sauvegarde se fera dès que la connexion revient."); }
   else toast("Compte créé ✅ Vos données seront sauvegardées automatiquement.");
   if (!S.profile && !hasRealData(S) && !isDirect()) setTimeout(startOnboarding, 900);
@@ -1558,26 +1568,43 @@ async function openUpgrade(tier) {
         <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>`}</div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
   const nC = S.clients.filter(c => !c.example).length, nP = (S.prospects || []).filter(x => !x.example).length;
-  const ready = pwFlow && nC + nP ? `<p class="lede" style="margin-top:8px">Votre espace est prêt : <b>${plural(nC, "client", "clients")}</b>${nP ? ` et <b>${plural(nP, "prospect", "prospects")}</b>` : ""}. Activez l'essai pour que Recharge vous prévienne au bon moment, avec le message prêt.</p>` : "";
-  const html = `<div class="shead"><h3>${pwFlow ? "Activez vos 7 jours offerts" : "Choisir mon offre"}</h3>${closeBtn}</div>${ready}
+  const ready = pwFlow && nC + nP ? `<p class="lede" style="margin-top:8px">Votre espace est prêt : <b>${plural(nC, "client", "clients")}</b>${nP ? ` et <b>${plural(nP, "prospect", "prospects")}</b>` : ""}. Passez au Pro pour que Recharge vous prévienne au bon moment, avec le message prêt.</p>` : "";
+  const AD = (PRICING.addons || {}), seance = AD.seance && AD.seance.price > 0 ? AD.seance : null;   // option sans prix : cachée
+  const invited = !session && !!readRef();
+  const yearSave = k => { const o = OFFERS[k], fk = founderNow() && !(pp && k === upTier); const m = fk ? o.fm : o.m, y = fk ? o.fy : o.y; return { m, y, save: m * 12 - y, months: Math.round((m * 12 - y) / m) }; };
+  const ys = OFFERS[upTier] && !pp ? yearSave(upTier) : null;
+  const html = `<div class="shead"><h3>${pwFlow ? "Passez au Pro" : "Choisir mon offre"}</h3>${closeBtn}</div>${ready}
     ${(() => { const an = S.analyse || readAnalyse(); return an && an.totalAn && !join ? `<p class="devnet" style="margin-top:8px">${myName() ? esc(myName()) + ", votre" : "Votre"} estimation : jusqu'à <b>~${an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher.${an.team && upTier === "equipe" ? ` Avec vos filleuls : ${eur(founder ? OFFERS.equipe.fm : OFFERS.equipe.m)} par mois chacun${founder ? " (prix fondateur)" : ""}.` : ""}</p>` : ""; })()}
-    <p class="lede" style="margin-top:8px"><b>Essai gratuit de ${PRICING.trialDays} jours</b>, puis sans engagement. Carte demandée, aucun prélèvement avant la fin de l'essai : un email vous prévient la veille, et vous résiliez en ligne quand vous voulez.</p>
+    <p class="lede" style="margin-top:8px">${invited ? `<b>Invitation : 1 mois offert</b>, rien n'est prélevé pendant ce mois. Ensuite, sans engagement` : `<b>Sans engagement</b> : tout est débloqué dès aujourd'hui`}, et vous résiliez en ligne en 3 clics quand vous voulez.</p>
     ${founder ? `<div class="ofound"><span><b>${esc(F.label)}</b>${esc(F.terms)}</span></div>` : ""}
-    <div class="seg oftog"><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
+    <div class="seg oftog" hidden><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
     <div class="ofrs">${Object.keys(OFFERS).map(card).join("")}</div>
     ${team}
+    <div class="ofopts">
+      ${ys && ys.save > 0 ? `<label class="ofopt ${upPeriod === "year" ? "on" : ""}"><input type="checkbox" data-act="upYear" ${upPeriod === "year" ? "checked" : ""}><span><b>Payer à l'année : ${eur(ys.y)}</b> au lieu de 12 × ${eur(ys.m)}<small>${ys.months >= 1 ? `${plural(ys.months, "mois offert", "mois offerts")}, soit ${eur(ys.save)} d'économie` : `${eur(ys.save)} d'économie`}${OFFERS[upTier].pp ? " par personne" : ""}. Sans engagement : résiliable en ligne.</small></span><i class="ofbadge">${ys.months >= 1 ? `−${ys.months} mois` : "−" + eur(ys.save)}</i></label>` : pp ? `<div class="seg oftog" style="margin-top:12px"><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>` : ""}
+      ${seance ? `<label class="ofopt ${upAddons.has("seance") ? "on" : ""}"><input type="checkbox" data-act="upAddon" data-k="seance" ${upAddons.has("seance") ? "checked" : ""}><span><b>${esc(seance.name)} · ${eur(seance.price)}</b>${seance.minutes ? ` (${seance.minutes} min)` : ""}<small>${esc(seance.desc)} Payée une seule fois.</small></span></label>` : ""}
+    </div>
     ${privInfo && privInfo.team && upTier === "equipe" ? `<p class="hint" style="margin:10px 0 0">Vous rejoignez l'équipe <b>${esc(privInfo.team.name)}</b>${privInfo.team.group ? `, groupe <b>${esc(privInfo.team.group)}</b>` : ""}.</p>` : ""}
     ${privInfo && privInfo.team && upTier !== "equipe" ? "" : privInfo ? `<p class="hint" style="margin:10px 0 0">Code privé <b>${esc(privInfo.code)}</b> appliqué${pp ? "" : ` : valable ${privInfo.month ? "au mois" : "à l'année"} seulement`}. <button type="button" class="linkbtn" style="display:inline;padding:0" data-act="upCodeOff">Retirer</button></p>` : API_OK && !DEMO ? `<button type="button" class="linkbtn" data-act="upCode">J'ai un code privé</button>` : ""}
     <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.${founder ? " J'accepte d'être recontacté pour donner mon avis après " + F.feedbackAfterDays + " jours (contrepartie du prix fondateur)." : ""}</span></label>
-    <button class="btn orange" style="margin-top:14px" data-act="upGo">${join ? `Rejoindre l'équipe · essai ${PRICING.trialDays} jours` : upTier === "equipe" ? `Créer mon équipe · essai ${PRICING.trialDays} jours` : esc(OFFERS.pro.cta)}</button>
+    <button class="btn orange" style="margin-top:14px" data-act="upGo">${upGoLabel()}</button>
     <div class="pwpay" aria-label="Moyens de paiement"><span>Apple Pay</span><span>Google Pay</span><span>Carte bancaire</span></div>
-    <p class="hint" style="text-align:center">Paiement sécurisé par Stripe : Recharge ne voit jamais votre carte. Aucun prélèvement avant la fin de l'essai.${BILLING_OK ? "" : " Le paiement en ligne s'ouvre très bientôt."}</p>
-    <ul class="pwtl"><li><b>Aujourd'hui</b>Tout Recharge est débloqué, avec vos clients.</li><li><b>La veille de la fin</b>Un email vous rappelle que l'essai se termine.</li><li><b>Après ${PRICING.trialDays} jours</b>Premier paiement. Vous pouvez résilier avant, en ligne.</li></ul>
+    <p class="hint" style="text-align:center">Paiement sécurisé par Stripe : Recharge ne voit jamais votre carte. Sans engagement.${BILLING_OK ? "" : " Le paiement en ligne s'ouvre très bientôt."}</p>
+    <ul class="pwtl"><li><b>Aujourd'hui</b>Tout Recharge est débloqué, avec vos clients.${invited ? " Votre mois offert commence." : ""}</li><li><b>${upPeriod === "year" ? "Chaque année" : "Chaque mois"}</b>${invited ? "Après le mois offert, le" : "Le"} paiement se fait tout seul, avec sa facture. Si la carte ne passe pas, l'appli vous le dit.</li><li><b>Quand vous voulez</b>Vous résiliez en ligne en 3 clics : aucun autre prélèvement.</li></ul>
     ${pwFlow ? `<button class="linkbtn" data-act="pwLater">Continuer en version gratuite</button>` : !session && API_OK ? `<button class="linkbtn" data-act="accFree">${esc(PRICING.free.cta)} · sans carte</button>` : ""}
     ${!session && API_OK ? `<button class="linkbtn" data-act="accLogin">J'ai déjà un compte : me connecter</button>` : ""}`;
   const cur = sheetEl.querySelector(".sheet.offsheet");
   if (cur) { const y = cur.scrollTop; cur.innerHTML = `<div class="grab"></div>` + html; cur.scrollTop = y; requestAnimationFrame(() => initScrollers(cur)); }
   else { openSheet(html); sheetEl.querySelector(".sheet").classList.add("offsheet"); }
+}
+/* Options à cocher au paiement (pricing.json addons, ex. séance de démarrage) */
+const upAddons = new Set();
+function upGoLabel() {
+  const join = upTier === "equipe" && upTeam.mode === "join";
+  const base = join ? "Rejoindre l'équipe" : upTier === "equipe" ? "Créer mon équipe" : (OFFERS.pro && OFFERS.pro.cta) || "Passer au Pro";
+  const pp = privPrice(), o = OFFERS[upTier], fk = founderNow() && !pp;
+  const total = (pp || (o ? (upPeriod === "year" ? (fk ? o.fy : o.y) : (fk ? o.fm : o.m)) : 0)) + [...upAddons].reduce((t, k) => t + (((PRICING.addons || {})[k] || {}).price || 0), 0);
+  return total && !(!session && readRef()) && !join ? `${base} · ${eur(total)}` : base;
 }
 /* Ancien choix du nombre de places (offre Équipe payée par une seule personne) : caché, plus utilisé */
 const seatScroller = v => `<div class="dscr" data-k="p"><div class="dscr-t">${dsTrack(v, "p")}</div><input type="hidden" id="upSeats" value="${v}"><p class="dscr-l">${seatLabel(v)}</p></div>`;
@@ -1588,13 +1615,13 @@ const TEAM_KEY = "recharge.rejoindre";
 let STARTER_MAX = 50;   /* ancienne offre Starter (abonnés déjà en cours) : relu dans /pricing.json */
 const isStarter = () => !!(session && session.paid && session.plan === "starter");
 const realClientCount = () => S.clients.filter(c => !c.example).length;
-/* Version gratuite (avec ou sans compte) : 10 clients. Au-delà, l'essai de 7 jours. */
+/* Version gratuite (avec ou sans compte) : 10 clients. Au-delà, le Pro (plus d'essai gratuit depuis le 09/12/2026). */
 let FREE_MAX = 10;   /* relu dans /pricing.json (free.maxClients) */
 const clientCap = () => DEMO ? Infinity : isStarter() ? STARTER_MAX : isPaidS() ? Infinity : FREE_MAX;
 function starterRoom(add = 1) { return realClientCount() + add <= clientCap(); }
 function capHitMsg() {
   if (isStarter()) return proOnly(`L'offre Starter va jusqu'à ${STARTER_MAX} clients. Les clients illimités`);
-  toast(`La version gratuite va jusqu'à ${FREE_MAX} clients. Avec l'essai de 7 jours, ajoutez-en autant que vous voulez.`); setTimeout(() => openUpgrade(), 500);
+  toast(`La version gratuite va jusqu'à ${FREE_MAX} clients. Avec le Pro, ajoutez-en autant que vous voulez, sans engagement.`); setTimeout(() => openUpgrade(), 500);
 }
 /* Sauvegarde : comptes payants sans limite, compte gratuit jusqu'à 10 clients */
 const syncAllowed = () => !!(session && session.canSync && (isPaidS() || realClientCount() <= FREE_MAX));
@@ -1613,7 +1640,7 @@ async function joinTeam(code) {
       <ul class="perks"><li>Votre équipe reste entière, sous vous</li><li>Chacun garde son abonnement et son prix</li><li>Rien ne change dans votre équipe : elle se range simplement sous ce réseau</li><li>Les chiffres d'activité de chacun sont visibles par les responsables au-dessus, les clients jamais</li></ul>
       <button class="btn primary" style="margin-top:12px" data-act="teamMergeOk" data-c="${esc(code)}">Oui, rejoindre avec mon équipe</button>
       <button class="btn soft" style="margin-top:8px" data-act="close">Non merci</button>`);
-    const m = await api("GET", "me"); session = { ...session, plan: m.user.plan, paid: !!m.user.paid, team: !!m.user.team }; writeLS(SESSION_KEY, session);
+    const m = await api("GET", "me"); session = { ...session, plan: m.user.plan, paid: !!m.user.paid, team: !!m.user.team, payIssue: m.user.payIssue || null }; writeLS(SESSION_KEY, session);
     closeSheet(); render(); toast(`Bienvenue dans l'équipe « ${r.name} » ✅`); }
   catch (e) { toast(e.message); }
 }
@@ -2274,7 +2301,7 @@ async function openTeamOld(pre) {
     ${t.active ? `<button class="btn soft" style="margin-top:12px" data-act="invMail">Inviter par email</button>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
-  const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 7 jours pour essayer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
+  const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 1 mois offert pour commencer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
   openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <div class="ofound" style="margin-top:10px"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="arc" stroke-dasharray="${(RC * Math.min(1, t.used / t.min)).toFixed(1)} ${RC.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>
       <span><b><span class="num">${t.used}</span> membre${t.used > 1 ? "s" : ""} actif${t.used > 1 ? "s" : ""}${t.missing ? ` · encore ${t.missing} pour atteindre ${t.min}` : " ✅"}</b>Code de l'équipe : <span class="num" style="font-weight:800;letter-spacing:.08em">${esc(t.code)}</span></span></div>${minNote(t)}
@@ -2342,8 +2369,8 @@ async function openCancel() {
   if (sub.cancelAtPeriodEnd) return openSheet(`${head("Abonnement déjà résilié")}<p class="lede" style="margin-top:8px">Votre abonnement ${esc(sub.tierName)} est déjà résilié. ${when ? `Accès complet jusqu'au <b>${esc(when)}</b>.` : ""} Aucun autre prélèvement ne sera fait.</p>`);
   openSheet(`${head("Résilier mon abonnement")}
     <div class="card pad" style="margin-top:10px"><b style="display:block">Récapitulatif</b>
-      <p class="hint" style="margin:6px 0 0">Offre : <b>${esc(sub.tierName)}</b>${sub.amount ? ` · ${eur(sub.amount)} ${sub.interval === "year" ? "par an" : "par mois"}` : ""}${sub.trialing ? " · essai gratuit en cours" : ""}</p>
-      <p class="hint" style="margin:6px 0 0">${sub.trialing ? "Fin de l'essai" : "Fin de la période payée"} : <b>${esc(when)}</b></p></div>
+      <p class="hint" style="margin:6px 0 0">Offre : <b>${esc(sub.tierName)}</b>${sub.amount ? ` · ${eur(sub.amount)} ${sub.interval === "year" ? "par an" : "par mois"}` : ""}${sub.trialing ? " · mois offert en cours" : ""}</p>
+      <p class="hint" style="margin:6px 0 0">${sub.trialing ? "Fin du mois offert" : "Fin de la période payée"} : <b>${esc(when)}</b></p></div>
     <p class="lede" style="margin-top:12px">Si vous confirmez : <b>aucun autre prélèvement</b>, vous gardez l'accès complet jusqu'au ${esc(when)}, puis votre compte passe en version gratuite. Vos clients restent sur votre compte. Gratuit, sans frais.</p>
     <button class="btn danger" style="margin-top:12px" data-act="cancelGo">Confirmer la résiliation</button>
     <button class="btn soft" style="margin-top:8px" data-act="close">Garder mon abonnement</button>
@@ -3814,6 +3841,8 @@ function viewToday() {
     <p class="cline hl-line">${left ? (plan.done.length ? planCheer(pct, left) : "Commencez par la première : le message est prêt.") : line}</p>
     ${(() => { const w = worth(today().slice(0, 8) + "01"); return w.total > 0 ? `<button class="cworth" data-act="goto" data-t="results" data-c="">Ce mois-ci, Recharge vous a rapporté <b>${euro(w.total)}</b> ›</button>` : ""; })()}
     </section>`;
+  /* Paiement échoué : ce n'est pas un départ, c'est une carte à mettre à jour (Stripe réessaie tout seul) */
+  if (!DEMO && session && session.payIssue) h += `<div class="notice payissue" style="margin-top:12px"><span><b>Votre dernier paiement n'est pas passé.</b> Carte expirée ou plafond atteint ? Mettez-la à jour en 1 minute pour garder ${session.payIssue === "past_due" ? "tout Recharge" : "vos clients illimités et le coach"}.</span><button class="btn sm orange" data-act="accPortal">Mettre à jour ma carte</button></div>`;
   /* Mise en avant de l'installation : c'est l'icône sur l'écran d'accueil qui fait revenir. Masqué, le bandeau revient 3 jours plus tard
      (environ deux fois par semaine), jusqu'à ce que Recharge soit installée. */
   if (!DEMO && !isInstalled() && (!S.installHide || diff(today(), S.installHide) >= 3) && (session || S.clients.some(c => !c.example)))
@@ -4202,7 +4231,7 @@ function viewSettings() {
     <div class="durs">${[["relance", "Relance"], ["suivi", "Suivi"], ["prospect", "Prospect"], ["reco", "Recommandation"], ["fid", "Fidélité"]].map(([k, l]) => `<label><span>${l}</span><input class="input num" inputmode="numeric" data-dur="${k}" value="${dur[k]}"></label>`).join("")}</div>
     <p class="hint" style="margin:10px 0 0">Ordre du plan : relances, prospects, recommandations, puis fidélité s'il reste du temps.</p></div>`;
   h += section("Coach IA") + `<div class="card pad">
-    <p style="margin:0;font-weight:650">${isPaidS() ? "✨ Illimité avec votre abonnement" : `🔒 Inclus dans le Pro · essayez-le 7 jours`}</p>
+    <p style="margin:0;font-weight:650">${isPaidS() ? "✨ Illimité avec votre abonnement" : `🔒 Inclus dans le Pro · sans engagement`}</p>
     <p class="hint" style="margin:6px 0 12px">Le coach répond à vos questions et analyse les captures de conversations. Rien n'est conservé.</p>
     <button class="btn soft" data-tab="coach">🧭 Ouvrir mon coach</button></div>`;
   const muted = Object.entries(S.mute || {}).filter(([, d]) => d > today()).map(([k, d]) => {
@@ -4739,8 +4768,8 @@ function obApply() {
 }
 /* ---------- Parrainage ----------
    Quand une personne invitée s'abonne et paie son premier mois, vous gagnez chacune 1 mois offert (3 mois par an au plus pour la marraine).
-   Dès 3 personnes abonnées : Ambassadrice, le prix fondateur tant que l'abonnement continue. Le lien et le suivi sont rattachés au compte. */
-const ambPrice = () => PRICING ? `${eur(PRICING.tiers.pro.founderMonth)}/mois en Pro (au lieu de ${eur(PRICING.tiers.pro.month)})` : "le prix fondateur";
+   Dès 3 personnes abonnées : Ambassadrice, le Pro à 9,90 € par mois (pricing.json ambassadorMonth) tant que l'abonnement continue. Le lien et le suivi sont rattachés au compte. */
+const ambPrice = () => { const p = PRICING && PRICING.tiers.pro; return p ? `${eur(p.ambassadorMonth || p.founderMonth)}/mois en Pro (au lieu de ${eur(p.month)})` : "le prix Ambassadeur"; };
 async function openParrain() {
   rcTrack("parrainage_ouvert");
   if (!PRICING) await pricingReady;
@@ -4749,7 +4778,7 @@ async function openParrain() {
       : `Vos 3 premières personnes abonnées vous rapportent 1 mois chacune. <b>Dès 3, vous devenez Ambassadrice ou Ambassadeur</b> : ${ambPrice()}, tant que votre abonnement continue.`}</p>
     <div class="pardots" aria-label="${Math.min(n, 3)} personnes abonnées sur 3">${Array.from({ length: 3 }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>
     <span class="parwon">${amb ? "Ambassadrice ou Ambassadeur" : n ? `${n} sur 3 pour le prix Ambassadeur` : "Votre première collègue vous attend"}</span></div>`;
-  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1 mois offert pour vous</b> à chaque collègue invitée qui s'abonne</li><li>🤝 <b>1 mois offert pour elle</b>, en plus de ses 7 jours d'essai</li><li>🏆 <b>Ambassadrice ou Ambassadeur dès 3 personnes abonnées</b> : le prix fondateur tant que votre abonnement continue. Les mois offerts pour vous : 3 par an au plus. Jamais cumulé avec un prix déjà plus bas.</li><li>👥 <b>En équipe aussi</b> : chaque nouveau membre a 1 mois offert, et la personne qui l'a fait venir gagne 1 mois. Chaque membre a son lien.</li></ul>
+  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1 mois offert pour vous</b> à chaque collègue invitée qui s'abonne</li><li>🤝 <b>1 mois offert pour elle</b> : rien à payer pendant son premier mois</li><li>🏆 <b>Ambassadrice ou Ambassadeur dès 3 personnes abonnées</b> : ${ambPrice()}, tant que votre abonnement continue. Au prix fondateur, vous gardez le plus bas des deux, à vie. Les mois offerts pour vous : 3 par an au plus.</li><li>👥 <b>En équipe aussi</b> : chaque nouveau membre a 1 mois offert, et la personne qui l'a fait venir gagne 1 mois. Chaque membre a son lien.</li></ul>
     <p class="hint">Les mois sont gagnés quand la personne invitée paie son premier mois, après son essai.</p></details>`;
   if (!session) {
     openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero()}
@@ -4890,15 +4919,17 @@ function obProsDone(m) {
   if (n + m > 0) { setTimeout(() => openNetIntro(n + m), 380); return; }
   tab = "today"; render(); window.scrollTo(0, 0); if (obFinish()) return; toast("C'est parti ! Ajoutez vos clients quand vous voulez avec le bouton +");
 }
-/* Retour du paiement : l'essai est activé, avec la vraie date du premier prélèvement */
+/* Retour du paiement : abonnement actif (ou mois offerts du parrainage, avec la vraie date du premier prélèvement) */
 function openPaidWelcome(r) {
-  const end = r && r.trialEnd ? new Date(r.trialEnd) : null, days = end ? Math.max(1, Math.round((end - Date.now()) / 864e5)) : 7;
+  const end = r && r.trialEnd && r.trialEnd > Date.now() ? new Date(r.trialEnd) : null, days = end ? Math.max(1, Math.round((end - Date.now()) / 864e5)) : 0;
   const date = end ? end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
   const tier = TIER_NAME[r && r.user && r.user.plan] || "";
+  const se = r && Array.isArray(r.addons) && r.addons.includes("seance") && PRICING && PRICING.addons && PRICING.addons.seance;
   openSheet(`<div class="shead"><span></span>${closeBtn}</div>
-    <h3 class="obq">Votre essai ${esc(tier)} a commencé</h3>
-    <p class="lede">Vous avez accès à tout pendant ${days} jours. ${date ? `Si vous continuez, le premier prélèvement aura lieu le ${date}.` : "Rien n'est prélevé avant la fin de l'essai."}</p>
-    <p class="lede">Pour arrêter, ouvrez le Menu puis « Gérer mon abonnement ».</p>
+    <h3 class="obq">${end ? "Vos mois offerts ont commencé" : `Bienvenue dans le ${esc(tier || "Pro")}`}</h3>
+    <p class="lede">${end ? `Vous avez accès à tout pendant ${days} jours, sans rien payer. Le premier prélèvement aura lieu le ${date}.` : "Votre abonnement est actif : tout Recharge est débloqué, avec vos clients. La facture est dans « Gérer mon abonnement »."}</p>
+    ${se ? `<p class="lede"><b>${esc(se.name)}</b> : ${esc(se.after)}</p>` : ""}
+    <p class="lede">Sans engagement : pour arrêter, Menu puis « Résilier mon abonnement », en 3 clics.</p>
     <button class="btn orange" style="margin-top:16px" data-act="paidGo">${S.profile ? "Continuer" : "Découvrir Recharge"}</button>`);
   sheetEl.querySelector(".sheet-bg").removeAttribute("data-act");
 }
@@ -5280,12 +5311,12 @@ function viewCoach() {
       <button class="ai-new" data-act="chatNew" aria-label="Nouvelle conversation">${CX.plus}<span>Nouveau</span></button></div>
     <div class="chatlog ai-log" id="chatlog">${msgs.map((m, i) => m.role === "user"
       ? `<div class="cm me">${(m.imgs || (m.img ? [m.img] : [])).map(x => `<img src="${x}" alt="Capture envoyée">`).join("")}${m.text ? `<p>${esc(m.text)}</p>` : ""}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div>`
-      : `<div class="cm bot"><span class="cm-av ai-orb xs" aria-hidden="true"><i></i></span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Essayer 7 jours gratuits</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
+      : `<div class="cm bot"><span class="cm-av ai-orb xs" aria-hidden="true"><i></i></span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Créer mon compte gratuit</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
     <div class="ai-dock">${box}${chatBusy ? "" : chips(CHAT_IDEAS.slice(0, 4))}</div>`;
   }
   const lastBot = msgs.filter(m => m.role === "assistant").slice(-1)[0];
   if (lastBot && lastBot.res && !lastBot.pending && !chatBusy) h += coachBonus();
-  h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans le Pro · <a href="#" data-act="accUpgrade">Essayer le Pro 7 jours</a></p>` : ""}
+  h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans le Pro · <a href="#" data-act="accUpgrade">Passer au Pro</a></p>` : ""}
     <p class="chatpriv">Les captures sont oubliées après la réponse. Évitez les informations sensibles (santé, adresse…).</p>
     ${COACH_OK || DEMO ? "" : `<div class="miss">⏳ Le coach IA sera bientôt activé.</div>`}</section>`;
   h += teamEntry();
@@ -5320,7 +5351,7 @@ function shrinkImage(file, max = 1400) {
 }
 /* identifiant aléatoire du téléphone : sert seulement à compter les 3 échanges gratuits du mois */
 function deviceId() { try { let d = localStorage.getItem("recharge.device"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : uid() + uid()); localStorage.setItem("recharge.device", d); } return d; } catch { return "nostore-" + uid(); } }
-const coachLeft = () => 0;   // version gratuite : le coach IA est inclus dès l'essai (les comptes payants ne sont pas comptés ici)
+const coachLeft = () => 0;   // version gratuite : le coach IA est inclus dans le Pro (les comptes payants ne sont pas comptés ici)
 /* ---------- Le profil du coach : qui est la vendeuse, comment elle écrit, ce qu'elle vise ----------
    5 questions au premier passage (un toucher chacune, « Passer » possible), puis une question bonus de temps en temps,
    et l'écran « Mon profil coach » pour tout voir et tout modifier. Rien de sensible : ni santé, ni argent personnel, ni vie privée. */
@@ -5424,11 +5455,11 @@ async function sendChat() {
   if (!q && !imgs.length) return toast("Écrivez une question ou ajoutez une capture 📷");
   if (chatBusy) return;
   if (DEMO_ONLY || VISITE) {   // démo : pas d'appel à l'IA, une invitation à essayer pour de vrai
-    chat.push({ role: "user", text: q, imgs }, { role: "assistant", err: "Dans la démo, le coach montre des exemples. Pour une vraie réponse, personnalisée avec vos clients, essayez Recharge gratuitement pendant 7 jours.", demoCta: true });
+    chat.push({ role: "user", text: q, imgs }, { role: "assistant", err: "Dans la démo, le coach montre des exemples. Pour une vraie réponse, personnalisée avec vos clients, créez votre compte : la version gratuite est sans carte, le coach est inclus dans le Pro.", demoCta: true });
     chatImgs = []; render(); scrollChat(); return;
   }
   if (!COACH_OK) return toast("Le coach IA sera bientôt activé.");
-  if (!isPaidS() && !DEMO) { toast("Le coach IA est inclus dans le Pro. Essayez-le 7 jours."); return setTimeout(() => openUpgrade(), 500); }
+  if (!isPaidS() && !DEMO) { toast("Le coach IA est inclus dans le Pro, sans engagement."); return setTimeout(() => openUpgrade(), 500); }
   const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, m.res.message, m.res.conseil].filter(Boolean).join("\n") }));
   const local = isLocalAsk(q, imgs);
   chat.push({ role: "user", text: q, imgs }); const bot = { role: "assistant", pending: true, local }; chat.push(bot);
@@ -6466,7 +6497,7 @@ const actions = {
   pwLater: () => { rcTrack(sheetEl.querySelector(".offsheet") ? "paywall_plus_tard" : "valeur_plus_tard"); const end = !!sheetEl.querySelector(".offsheet") && pwFlow; closeSheet();
     if (end) { pwFlow = false; tab = "today"; render(); window.scrollTo(0, 0);
       if (!session && API_OK) { setTimeout(() => openAccountForm("gratuit"), 300); return; }   // version gratuite = compte gratuit, pour sauvegarder ses clients
-      toast("Version gratuite : vous pouvez activer l'essai à tout moment dans Menu"); return; }
+      toast("Version gratuite : vous pouvez passer au Pro à tout moment dans Menu"); return; }
     pwFlow = false; if (!S.profile) setTimeout(startOnboarding, 250); },
   fiche: el => openFiche(el.dataset.id),
   pick: el => { form.pid = el.dataset.id; drawChips(); updateEnd(); },
@@ -6687,6 +6718,8 @@ const actions = {
   accUpgrade: () => openUpgrade(),
   accFree: () => openAccountForm("gratuit"),
   upPeriod: el => { readUpTeam(); upPeriod = el.dataset.p; openUpgrade(); },
+  upYear: el => { readUpTeam(); upPeriod = el.checked ? "year" : "month"; try { localStorage.setItem("recharge.periode", upPeriod); } catch (e) {} openUpgrade(); },
+  upAddon: el => { readUpTeam(); if (el.checked) upAddons.add(el.dataset.k); else upAddons.delete(el.dataset.k); openUpgrade(); },
   upTier: el => { readUpTeam(); upTier = el.dataset.t; openUpgrade(); },
   upTeamMode: el => { readUpTeam(); upTeam.mode = el.dataset.m; openUpgrade(); },
   upTeamOpen: () => { upTier = "equipe"; openUpgrade(); },
@@ -6767,8 +6800,8 @@ const actions = {
     if (cgvBox && !cgvBox.checked) { toast("Cochez la case pour accepter les conditions de vente."); cgvBox.focus(); return; }
     if (!BILLING_OK) return toast("Le paiement en ligne s'ouvre très bientôt. Votre choix est noté : revenez ici dans quelques jours.");
     el.disabled = true; el.textContent = "Ouverture du paiement sécurisé…"; if (pwFlow) rcTrack("paywall_paiement");
-    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: session ? undefined : readRef(), code: privPrice() ? privInfo.code : undefined }); location.href = r.url; }
-    catch (e) { toast(e.message); el.disabled = false; el.textContent = (OFFERS[upTier] && OFFERS[upTier].cta) || "Essayer le Pro 7 jours"; }
+    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: session ? undefined : readRef(), code: privPrice() ? privInfo.code : undefined, addons: [...upAddons] }); location.href = r.url; }
+    catch (e) { toast(e.message); el.disabled = false; el.textContent = upGoLabel(); }
   },
   upCode: async () => { readUpTeam(); const c = prompt("Votre code privé :", ""); if (!c || !c.trim()) return; if (await loadPriv(c.trim())) { toast("Code appliqué ✅"); openUpgrade(privTier()); } },
   upCodeOff: () => { privInfo = null; writeLS(CODE_KEY, null); openUpgrade(); },
@@ -7393,7 +7426,7 @@ if (paidParam) {
 } else if (session) {
   /* Au démarrage : on récupère ce qu'un autre téléphone aurait sauvegardé, ou on envoie ce qui attend */
   api("GET", "me").then(async r => {
-    session = { ...session, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team }; writeLS(SESSION_KEY, session);
+    session = { ...session, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team, payIssue: r.user.payIssue || null }; writeLS(SESSION_KEY, session);
     if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
     const srv = r.backup ? r.backup.rev : 0;
     if (srv > sync.rev) { if (sync.dirty) return askConflict(r.backup); await pullNow(); render(); toast("Données mises à jour depuis votre autre appareil ☁️"); }
@@ -7430,7 +7463,7 @@ if (!DEMO && HASH_GO === "#inscription") { history.replaceState(null, "", locati
 if (HASH_GO === "#connexion" || HASH_GO === "#installer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (HASH_GO === "#connexion") { if (session) toast("Vous êtes déjà connecté ✅"); else openAccountForm("login"); } else if (isInstalled()) { if (!S.profile && !session) openInstalledWelcome(); } else openHomeScreen(true); }, 400); }
 // Lien « Gérer ou annuler mon abonnement » de l'email de rappel : ouvre l'espace Stripe (après connexion si besoin)
 if (HASH_GO === "#parrain") { history.replaceState(null, "", location.pathname); setTimeout(() => openParrain(), 600); }
-if (!DEMO && REF_LANDED && !session) setTimeout(() => toast("🎁 Invitation reçue : 1 mois offert en plus de vos 7 jours d'essai"), 1400);
+if (!DEMO && REF_LANDED && !session) setTimeout(() => toast("🎁 Invitation reçue : 1 mois offert sur le Pro"), 1400);
 if (HASH_GO === "#resilier") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) openCancel(); else { toast("Connectez-vous avec votre email pour résilier votre abonnement."); openAccountForm("login"); } }, 500); }
 if (HASH_GO === "#gerer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) actions.accPortal(); else { toast("Connectez-vous avec votre email pour gérer votre abonnement."); openAccountForm("login"); } }, 500); }
 if (!DEMO && location.hash === "#abonnement") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (BILLING_OK || API_OK) openUpgrade(); else setTimeout(openUpgrade, 1200); }, 400); }

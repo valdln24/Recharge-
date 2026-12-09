@@ -183,7 +183,7 @@ async function auth(request, env) {
   const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
   if (!token || token.length > 200) throw new HttpError(401, "Connexion nécessaire.");
   const row = await env.DB.prepare(
-    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until, u.team_share, u.team_pro FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
+    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until, u.team_share, u.team_pro, u.pay_status FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(token)).first();
   if (!row || row.expires_at < now()) throw new HttpError(401, "Votre connexion a expiré. Reconnectez-vous.");
   // Prolonge la session et note la dernière activité (au plus une fois par heure)
@@ -299,7 +299,7 @@ async function openSession(env, user, isNew) {
 async function leadAnalyse(env, email) {
   try { const l = await env.DB.prepare("SELECT analyse FROM leads WHERE email = ?").bind(email).first(); return l && l.analyse ? JSON.parse(l.analyse) : null; } catch { return null; }
 }
-const publicUser = (u, env) => ({ email: u.email, plan: u.plan, paid: isPaid(u), billing: !!u.stripe_customer, founder: !!u.founder, team: !!u.team_id, createdAt: u.created_at ?? u.createdAt, canSync: true, freeMax: env.REQUIRE_PAID === "true" && !isPaid(u) ? FREE_MAX : 0 });
+const publicUser = (u, env) => ({ email: u.email, plan: u.plan, paid: isPaid(u), billing: !!u.stripe_customer, founder: !!u.founder, team: !!u.team_id, createdAt: u.created_at ?? u.createdAt, canSync: true, payIssue: u.stripe_sub && u.pay_status ? u.pay_status : undefined, freeMax: env.REQUIRE_PAID === "true" && !isPaid(u) ? FREE_MAX : 0 });
 /* Compte gratuit : sauvegarde jusqu'à 10 clients (au-delà, l'offre). Pas d'IA en gratuit (worker/coach.js, worker/importer.js). */
 const FREE_MAX = PRICING.free.maxClients;   // lu dans public/pricing.json
 
@@ -420,7 +420,7 @@ async function putData(request, env) {
   const data = body.data;
   if (!data || typeof data !== "object" || !Array.isArray(data.clients) || !Array.isArray(data.sales)) throw new HttpError(400, "Sauvegarde invalide.");
   if (env.REQUIRE_PAID === "true" && !isPaid(u) && data.clients.filter(c => c && !c.example).length > FREE_MAX)
-    throw new HttpError(402, `Le compte gratuit sauvegarde jusqu'à ${FREE_MAX} clients. Activez votre essai pour tout sauvegarder.`);
+    throw new HttpError(402, `Le compte gratuit sauvegarde jusqu'à ${FREE_MAX} clients. Passez au Pro pour tout sauvegarder.`);
   const baseRev = Number.isInteger(body.baseRev) ? body.baseRev : -1;
   const cur = await env.DB.prepare("SELECT rev FROM backups WHERE user_id = ?").bind(u.id).first();
   // Un autre téléphone a sauvegardé entre-temps : on ne l'écrase pas sans le demander
@@ -556,7 +556,8 @@ async function billingCheckout(request, env, url) {
   if (!u && tier === "equipe" && teamCode) invited = true;   // nouveau membre d'une équipe : 1 mois offert aussi (sa marraine est rattachée à la création du compte)
   let ambassador = false;   // Ambassadrice (3 filleules abonnées) : prix fondateur, sans limite de durée
   if (u && !special) { try { const r = await env.DB.prepare("SELECT ambassador_at FROM users WHERE id = ?").bind(u.id).first(); ambassador = !!(r && r.ambassador_at); } catch { /* colonne absente */ } }
-  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder: founder && !ambassador, ambassador, cgv, refCode, special, privateCode: privCode };
+  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder: founder && !ambassador, founderToo: ambassador && (founder || !!(u && u.founder)), ambassador, cgv, refCode, special, privateCode: privCode,
+    addons: Array.isArray(body.addons) ? body.addons.map(String).slice(0, 4) : [] };   // options cochées : prix relus côté serveur (billing.js ADDONS)
   return json({ url: await checkout(env, sameOrigin(env, url), offer, u, { invited, refMonths }) });
 }
 /* Prix fondateur : les 100 premiers comptes abonnés (pricing.json), jusqu’au 31/01/2027 (un abonnement arrêté libère la place) */
@@ -1118,6 +1119,16 @@ async function billingConfirm(request, env) {
   if (c.privateCode && teamId) { try { const pc = await env.DB.prepare("SELECT team_id, under_id FROM private_codes WHERE code = ?").bind(c.privateCode).first();
     if (pc && pc.team_id === teamId && pc.under_id && pc.under_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ?").bind(pc.under_id, user.id).run(); } catch (e) { console.error("code groupe", e && e.message); } }
   user = { ...user, plan: c.tier, stripe_customer: c.customer, founder: c.founder, team_id: teamId };
+  // Options cochées au paiement (ex. séance de démarrage) : gardées sur le compte, et Valentin est prévenu (ADMIN_EMAILS) pour la planifier
+  if (c.addons && c.addons.length) {
+    await env.DB.prepare("UPDATE users SET addons = ?, addons_at = ? WHERE id = ?").bind(c.addons.join(","), now(), user.id).run().catch(e => console.error("options", e && e.message));
+    const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim()).filter(Boolean);
+    if (env.RESEND_API_KEY && admins.length) {
+      const names = c.addons.map(k => (PRICING.addons[k] || {}).name || k).join(", ");
+      try { await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: env.EMAIL_FROM, to: admins, subject: `Recharge · ${names} à planifier`, text: `${user.email} vient de payer : ${names}.\nRépondez-lui pour fixer le rendez-vous.\n\nRetrouvez la liste dans le back-office.` }) }); } catch (e) { console.error("options : email", e && e.message); }
+    }
+  }
   if (env.RESEND_API_KEY) {
     try {
       const mail = welcomeEmail({ endMs: c.trialEnd, amount: c.amount, interval: c.interval, tierName: (TIERS[c.tier] || {}).name || "Pro", origin: sameOrigin(env, new URL(request.url)) });
@@ -1126,7 +1137,7 @@ async function billingConfirm(request, env) {
       if (!r.ok) console.error("bienvenue : Resend", r.status);
     } catch (e) { console.error("bienvenue", e && e.message); }
   }
-  return json({ ...(await openSession(env, user, isNew)), trialEnd: c.trialEnd });
+  return json({ ...(await openSession(env, user, isNew)), trialEnd: c.trialEnd, addons: c.addons || [] });
 }
 async function billingPause(request, env) {
   const u = await auth(request, env), body = await readJson(request);

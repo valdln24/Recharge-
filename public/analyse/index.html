@@ -470,10 +470,10 @@ body{background:var(--bg)}
       (TEAM ? "" : LI("Votre plan complet : marchés chaud, tiède et froid, plus de 250 idées")) + LI(a.dorm > 1 ? "Vos " + a.dorm + " clients endormis, avec un message prêt pour chacun" : "Votre client endormi, avec un message prêt") +
       LI("Chaque relance au bon moment, selon la durée de chaque produit") + LI("Le coach illimité, la carte fidélité et les recommandations") +
       '</ul><a class="btn orange" id="rcGo" href="/app/?from=analyse' + (TEAM ? "&equipe=1" : "") + '#abonnement">Débloquer mon plan' + ARROW + "</a>" +
-      "<small><span id=\"oS\">Essai gratuit de " + TRIAL() + " jours, puis " + E(PRICE(TEAM ? "equipe" : "pro", false)) + (TEAM ? " par personne pour l’année" : " pour l’année") + ".</span>" + (a.fois >= 2 ? " D’après votre estimation, Recharge peut vous rendre " + a.fois + " fois son prix." : "") +
-      " Carte demandée, aucun prélèvement avant la fin de l’essai : un email vous prévient la veille, et vous résiliez en ligne quand vous voulez.</small></div>" +
-      '<div class="otry"><h3>Envie de tester d’abord ?</h3><p>Essayez ' + TRIAL() + ' jours avec vos vrais clients. Votre objectif : <b>' + q7 + " relances</b>, <b>~" + c7 + " commande" + (c7 > 1 ? "s" : "") + "</b>, <b>~" + fmt(e7) + " €</b> de ventes (estimation).</p>" +
-      '<a class="btn dark" id="rcTry" href="/app/?from=analyse' + (TEAM ? "&equipe=1" : "") + '#abonnement">' + (PR ? PR.tiers.pro.cta : "Essayer le Pro") + ARROW + "</a><small>Carte demandée, aucun prélèvement avant la fin de l’essai. Résiliable en ligne à tout moment.</small></div>" +
+      "<small><span id=\"oS\">Sans engagement : " + E(PRICE(TEAM ? "equipe" : "pro", false)) + (TEAM ? " par personne pour l’année" : " pour l’année") + ".</span>" + (a.fois >= 2 ? " D’après votre estimation, Recharge peut vous rendre " + a.fois + " fois son prix." : "") +
+      " Paiement sécurisé par Stripe, et vous résiliez en ligne en 3 clics quand vous voulez.</small></div>" +
+      '<div class="otry"><h3>Envie de tester d’abord ?</h3><p>Commencez gratuitement avec 10 de vos vrais clients. Objectif de la première semaine : <b>' + q7 + " relances</b>, <b>~" + c7 + " commande" + (c7 > 1 ? "s" : "") + "</b>, <b>~" + fmt(e7) + " €</b> de ventes (estimation).</p>" +
+      '<a class="btn dark" id="rcTry" href="/app/?from=analyse' + (TEAM ? "&equipe=1" : "") + '#abonnement">' + (PR ? PR.tiers.pro.cta : "Essayer le Pro") + ARROW + "</a><small>Sans engagement. Résiliable en ligne en 3 clics, à tout moment.</small></div>" +
       '<button type="button" class="again" data-a="back2">← Revoir mon plan</button>');
     /* Au mois : même offre, prix mensuel ; l'appli ouvre directement le choix « au mois » (?mois=1) */
     document.getElementById("oMon").addEventListener("change", function () {
@@ -482,7 +482,7 @@ body{background:var(--bg)}
       set("oK", N + (mo ? " · au mois" : " · à l’année") + (FOPEN ? " · prix fondateur" : ""));
       set("oP", E(PRICE(TEAM ? "equipe" : "pro", mo))); set("oU", TEAM ? (mo ? "par mois et par personne" : "par personne et par an") : (mo ? "par mois" : "pour l’année"));
       set("oM", LINE(TEAM ? "equipe" : "pro", mo) + (TEAM ? " Dès " + T("equipe").minSeats + " personnes : chacun paie sa part." : ""));
-      set("oS", "Essai gratuit de " + TRIAL() + " jours, puis " + E(PRICE(TEAM ? "equipe" : "pro", mo)) + (TEAM ? (mo ? " par mois et par personne." : " par personne pour l’année.") : (mo ? " par mois." : " pour l’année.")));
+      set("oS", "Sans engagement : " + E(PRICE(TEAM ? "equipe" : "pro", mo)) + (TEAM ? (mo ? " par mois et par personne." : " par personne pour l’année.") : (mo ? " par mois." : " pour l’année.")));
       ["rcGo", "rcTry"].forEach(function (id) { document.getElementById(id).href = "/app/?from=analyse" + (mo ? "&mois=1" : "") + (TEAM ? "&equipe=1" : "") + "#abonnement"; });
       track(mo ? "analyse_choix_mois" : "analyse_choix_annee");
     });
@@ -522,13 +522,13 @@ body{background:var(--bg)}
       '<small>Des rachats oubliés, des clients endormis, des recommandations jamais demandées.</small></div>' +
       '<div class="rc rc-yes"><div class="rc-k">Avec Recharge Pro, à l’année</div><p class="rc-v"><b>' + E(PRICE("pro", false)) + '</b> pour l’année, ' + (a.fois >= 2 ? 'Recharge vous rend <b id="rgFois">' + a.fois + ' fois</b> son prix.' : 'remboursé dès la <b>' + a.cmdRemb + (a.cmdRemb > 1 ? "e" : "re") + ' commande récupérée</b>.') + '</p>' +
       '<a class="btn orange rc-go" id="rcGo" href="/app/?from=analyse#abonnement">Je m’abonne à l’année' + ARROW + '</a>' +
-      '<small>Essai gratuit de ' + TRIAL() + ' jours, puis ' + E(PRICE("pro", false)) + ' pour l’année. ' + LINE("pro", false) + ' Résiliable en ligne à tout moment.</small></div></div>';
-    // 3e case : essayer 7 jours avec ses vrais clients, avec un objectif chiffré pour ces 7 jours (estimation)
+      '<small>Sans engagement : ' + E(PRICE("pro", false)) + ' pour l’année. ' + LINE("pro", false) + ' Résiliable en ligne à tout moment.</small></div></div>';
+    // 3e case : commencer gratuitement (10 clients) avec ses vrais clients, avec un objectif chiffré pour la première semaine (estimation)
     var q14 = Math.max(1, st.speed || a.semaine), c14 = Math.max(1, Math.round(q14 * .6)), e14 = c14 * a.panier;
-    roi += '<div class="rc rc-try"><div class="rc-k">Envie de tester d’abord ?</div><p class="rc-v">Essayez <b>7 jours</b> avec vos vrais clients.</p>' +
-      '<ul class="rc-goal"><li><b>' + q14 + '</b><span>clients à relancer au bon moment</span></li><li><b>~' + c14 + '</b><span>commandes à récupérer</span></li><li><b>~' + fmt(e14) + ' €</b><span>de ventes en 7 jours</span></li></ul>' +
-      '<a class="btn dark rc-go" id="rcTry" href="/app/?from=analyse">J’essaie 7 jours' + ARROW + '</a>' +
-      '<small>L’objectif de vos 7 jours, estimé avec vos réponses (6 clients sur 10 qui rachètent). Carte demandée, aucun prélèvement avant le 7e jour. Au bout de 7 jours, vous voyez ce que Recharge vous a rapporté et vous décidez.</small></div>';
+    roi += '<div class="rc rc-try"><div class="rc-k">Envie de tester d’abord ?</div><p class="rc-v">Commencez <b>gratuitement</b> avec 10 de vos vrais clients.</p>' +
+      '<ul class="rc-goal"><li><b>' + q14 + '</b><span>clients à relancer au bon moment</span></li><li><b>~' + c14 + '</b><span>commandes à récupérer</span></li><li><b>~' + fmt(e14) + ' €</b><span>de ventes la première semaine</span></li></ul>' +
+      '<a class="btn dark rc-go" id="rcTry" href="/app/?from=analyse">Je commence gratuitement' + ARROW + '</a>' +
+      '<small>L’objectif de votre première semaine, estimé avec vos réponses (6 clients sur 10 qui rachètent). Version gratuite jusqu’à 10 clients, sans carte. Quand vous voyez ce que Recharge vous rapporte, vous passez au Pro, sans engagement.</small></div>';
     var stats = '<div class="rstats"><div class="rs"><b>' + a.renouv + '</b><span>renouvellements possibles par mois</span></div>' +
       '<div class="rs"><b>~' + a.dorm + '</b><span>clients endormis depuis 3 mois</span></div>' +
       '<div class="rs hl"><b>~' + fmt(a.valClient) + ' €</b><span>par an pour un client fidèle</span></div></div>';

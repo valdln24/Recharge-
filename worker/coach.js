@@ -13,7 +13,7 @@ import PRICING from "../public/pricing.json";
 /* Les prix de Recharge, lus dans la source unique public/pricing.json (jamais écrits en dur dans la consigne) */
 const eurTxt = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
 const PRICES_TEXT = (() => { const P = PRICING, pro = P.tiers.pro, eq = P.tiers.equipe;
-  return `Si la vendeuse demande les prix de Recharge : ${P.free.name} jusqu'à ${P.free.maxClients} clients, sans coach IA ; ${pro.name} ${eurTxt(pro.month)} par mois ou ${eurTxt(pro.year)} par an, essai gratuit de ${P.trialDays} jours ; ${eq.name} ${eurTxt(eq.month)} par mois ou ${eurTxt(eq.year)} par an et par personne, dès ${eq.minSeats} personnes. ${P.founder.label} : ${pro.name} ${eurTxt(pro.founderMonth)} par mois ou ${eurTxt(pro.founderYear)} par an, ${eq.name} ${eurTxt(eq.founderMonth)} par mois par personne. ${P.founder.terms} Parrainage : ${P.referral.label}. Ne donne jamais d'autre prix.`; })();
+  return `Si la vendeuse demande les prix de Recharge : ${P.free.name} jusqu'à ${P.free.maxClients} clients, sans coach IA ; ${pro.name} ${eurTxt(pro.month)} par mois ou ${eurTxt(pro.year)} par an, sans essai gratuit mais sans engagement (résiliable en ligne) ; ${eq.name} ${eurTxt(eq.month)} par mois ou ${eurTxt(eq.year)} par an et par personne, dès ${eq.minSeats} personnes. ${P.founder.label} : ${pro.name} ${eurTxt(pro.founderMonth)} par mois ou ${eurTxt(pro.founderYear)} par an, ${eq.name} ${eurTxt(eq.founderMonth)} par mois par personne. ${P.founder.terms} Parrainage : ${P.referral.label}. Ne donne jamais d'autre prix.`; })();
 
 const FREE_PER_MONTH = 3;              // échanges gratuits par mois et par téléphone
 const FREE_PER_IP = 12;                // garde-fou : par connexion internet et par mois, pour la version gratuite
@@ -163,7 +163,7 @@ export async function coach(request, env, plan = "free") {
   const ip = request.headers.get("CF-Connecting-IP") || "?";
   limit(ip);
   // Version gratuite : pas d'IA (le coach est inclus dès l'essai). Starter : 3 échanges par mois. Pro et Équipe : illimité.
-  if (!plan || plan === "free") throw new CoachError(402, "Le coach IA est inclus dans l'essai gratuit de 7 jours et l'offre Pro.");
+  if (!plan || plan === "free") throw new CoachError(402, "Le coach IA est inclus dans le Pro (sans engagement).");
   const paid = plan && !["free", "starter"].includes(plan), month = new Date().toISOString().slice(0, 7);
   const device = (request.headers.get("X-Recharge-Device") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
   let used = 0;

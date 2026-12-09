@@ -40,6 +40,8 @@ export async function adminRoute(p, m, request, env, url, h) {
       trials: await one("SELECT COUNT(*) AS n FROM users WHERE stripe_sub IS NOT NULL AND trial_end > ?", now),
       paying: await one("SELECT COUNT(*) AS n FROM users WHERE stripe_sub IS NOT NULL AND plan != 'free' AND (trial_end IS NULL OR trial_end <= ?)", now),
       offered: await one("SELECT COUNT(*) AS n FROM users WHERE plan = 'offert'"),
+      payFail: await one("SELECT COUNT(*) AS n FROM users WHERE stripe_sub IS NOT NULL AND pay_status IS NOT NULL").catch(() => 0),
+      seance: await one("SELECT COUNT(*) AS n FROM users WHERE addons LIKE '%seance%'").catch(() => 0),
       new7: await one("SELECT COUNT(*) AS n FROM users WHERE created_at > ?", now - 7 * DAY),
       active7: await one("SELECT COUNT(*) AS n FROM users WHERE last_seen_at > ?", now - 7 * DAY),
       leads: await one("SELECT COUNT(*) AS n FROM leads"),
@@ -54,10 +56,12 @@ export async function adminRoute(p, m, request, env, url, h) {
     if (q) { where.push("u.email LIKE ?"); b.push("%" + q.replace(/[%_]/g, "") + "%"); }
     if (f === "offert") where.push("u.plan = 'offert'");
     if (f === "free") where.push("u.plan = 'free'");
+    if (f === "payfail") where.push("u.stripe_sub IS NOT NULL AND u.pay_status IS NOT NULL");   // paiement échoué : Stripe réessaie
+    if (f === "seance") where.push("u.addons LIKE '%seance%'");                                // séance de démarrage payée
     if (f === "trial") { where.push("u.stripe_sub IS NOT NULL AND u.trial_end > ?"); b.push(now); }
     if (f === "paid") { where.push("u.stripe_sub IS NOT NULL AND u.plan != 'free' AND (u.trial_end IS NULL OR u.trial_end <= ?)"); b.push(now); }
     const rows = (await env.DB.prepare(
-      "SELECT u.email, u.plan, u.tier, u.founder, u.created_at, u.last_seen_at, u.trial_end, u.stripe_customer, u.team_id, u.gift_until, u.gift_note, bk.size AS data_size, bk.updated_at AS data_at " +
+      "SELECT u.email, u.plan, u.tier, u.founder, u.created_at, u.last_seen_at, u.trial_end, u.stripe_customer, u.team_id, u.gift_until, u.gift_note, u.pay_status, u.addons, u.addons_at, bk.size AS data_size, bk.updated_at AS data_at " +
       "FROM users u LEFT JOIN backups bk ON bk.user_id = u.id " + (where.length ? "WHERE " + where.join(" AND ") + " " : "") + "ORDER BY u.created_at DESC LIMIT 200"
     ).bind(...b).all()).results || [];
     return json({ users: rows });
@@ -326,11 +330,11 @@ async function sendCodeMail(env, email, pc, link) {
     <p style="font-size:20px;font-weight:bold;margin:0 0 14px">Un tarif réservé pour vous</p>
     <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Valentin, le fondateur de Recharge, vous offre le <b>tarif bêta fondateur</b> : l'offre Pro à <b>${price}</b>, au lieu du prix normal.</p>
     <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Recharge vous dit chaque jour quels clients relancer, au bon moment, avec le message prêt à envoyer.</p>
-    <p style="font-size:16px;line-height:1.5;margin:0 0 22px">7 jours d'essai gratuit, sans engagement, résiliable en ligne. Votre code : <b>${pc.code}</b></p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 22px">Sans engagement, résiliable en ligne. Votre code : <b>${pc.code}</b></p>
     <p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#ff5e1f;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 26px;border-radius:999px">Profiter du tarif</a></p>
     <p style="font-size:13px;color:#6b706e;line-height:1.5;margin:0">Ce tarif est personnel : merci de ne pas le partager. Vous n'attendiez pas cet email ? Ignorez-le simplement.</p>
   </div></body></html>`;
-  const text = `Valentin, le fondateur de Recharge, vous offre le tarif bêta fondateur : l'offre Pro à ${price}.\n7 jours d'essai gratuit, sans engagement.\nVotre code : ${pc.code}\nPour en profiter : ${link}`;
+  const text = `Valentin, le fondateur de Recharge, vous offre le tarif bêta fondateur : l'offre Pro à ${price}.\nSans engagement, résiliable en ligne.\nVotre code : ${pc.code}\nPour en profiter : ${link}`;
   try {
     const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: env.EMAIL_FROM, to: [email], reply_to: env.EMAIL_REPLY_TO || undefined, subject: "Votre tarif bêta fondateur Recharge", html, text }) });
@@ -346,7 +350,7 @@ async function sendInviteMail(env, email, title, link) {
     <p style="font-size:20px;font-weight:bold;margin:0 0 14px">${e(title)}</p>
     <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Vous êtes invité à rejoindre l'équipe sur Recharge, au tarif réservé.</p>
     <p style="font-size:16px;line-height:1.5;margin:0 0 14px">Recharge vous dit chaque jour quels clients relancer, au bon moment, avec le message prêt à envoyer.</p>
-    <p style="font-size:16px;line-height:1.5;margin:0 0 22px">Un essai gratuit pour commencer, sans engagement, résiliable en ligne.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 22px">Sans engagement, résiliable en ligne.</p>
     <p style="margin:0 0 24px"><a href="${e(link)}" style="display:inline-block;background:#ff5e1f;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 26px;border-radius:999px">Rejoindre l'équipe</a></p>
     <p style="font-size:13px;color:#6b706e;line-height:1.5;margin:0">Cette invitation est personnelle. Vous n'attendiez pas cet email ? Ignorez-le simplement.</p>
   </div></body></html>`;

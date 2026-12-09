@@ -120,7 +120,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   <div class="card">
     <h2>Comptes</h2>
     <div class="row"><input id="q" type="search" placeholder="Rechercher un email" aria-label="Rechercher un email">
-      <select id="f" aria-label="Filtrer"><option value="">Tous</option><option value="trial">En essai</option><option value="paid">Abonnés</option><option value="offert">Accès offerts</option><option value="free">Gratuits</option></select></div>
+      <select id="f" aria-label="Filtrer"><option value="">Tous</option><option value="trial">En essai</option><option value="paid">Abonnés</option><option value="offert">Accès offerts</option><option value="payfail">Paiement échoué</option><option value="seance">Séance de démarrage payée</option><option value="free">Gratuits</option></select></div>
     <div class="tw"><table><thead><tr><th>Email</th><th>Statut</th><th>Inscription</th><th>Dernière visite</th><th>Données</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
     <p id="uMsg"></p>
   </div>
@@ -167,7 +167,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
 
   function overview() {
     api("GET", "admin/overview").then(function (o) {
-      var K = [["Comptes", o.users], ["En essai", o.trials], ["Abonnés payants", o.paying], ["Accès offerts", o.offered], ["Nouveaux (7 j)", o.new7, 1], ["Actifs (7 j)", o.active7, 1], ["Analyses enregistrées", o.leads, 1], ["Inscrits Playbook", o.prospects, 1]];
+      var K = [["Comptes", o.users], ["En essai", o.trials], ["Abonnés payants", o.paying], ["Accès offerts", o.offered], ["Paiements échoués", o.payFail || 0], ["Séances payées", o.seance || 0], ["Nouveaux (7 j)", o.new7, 1], ["Actifs (7 j)", o.active7, 1], ["Analyses enregistrées", o.leads, 1], ["Inscrits Playbook", o.prospects, 1]];
       $("kpis").innerHTML = K.map(function (k) { return "<div" + (k[2] ? " class='l'" : "") + "><b>" + n(k[1]) + "</b><span>" + k[0] + "</span></div>"; }).join("");
       var E = Object.keys(o.events30 || {}).sort(function (a, b) { return o.events30[b] - o.events30[a]; });
       $("ev").innerHTML = E.length ? E.map(function (k) { return "<div><span>" + esc(k.replace(/_/g, " ")) + "</span><b>" + n(o.events30[k]) + "</b></div>"; }).join("") : "<p class='muted'>Pas encore de données.</p>";
@@ -181,6 +181,9 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     if (u.stripe_customer && u.trial_end && u.trial_end > t && u.plan !== "free") return "<span class='tag t-trial'>Essai · fin le " + d(u.trial_end) + "</span>";
     if (u.stripe_customer && u.plan !== "free") return "<span class='tag t-paid'>Abonné · " + esc(u.tier || u.plan) + (u.founder ? " · fondateur" : "") + "</span>";
     return "<span class='tag t-free'>Gratuit</span>";
+  }
+  function extra(u) {   // paiement échoué, options payées (séance de démarrage)
+    return (u.pay_status ? " <span class='tag t-trial'>Paiement échoué</span>" : "") + (u.addons && u.addons.indexOf("seance") >= 0 ? " <span class='tag t-gift'>Séance payée" + (u.addons_at ? " le " + d(u.addons_at) : "") + "</span>" : "");
   }
   function users() {
     api("GET", "admin/users?q=" + encodeURIComponent($("q").value.trim()) + "&f=" + $("f").value).then(function (j) {

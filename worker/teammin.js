@@ -47,12 +47,14 @@ async function switchPart(env, u, from, to) {
   const disc = sub.discount || (Array.isArray(sub.discounts) && typeof sub.discounts[0] === "object" ? sub.discounts[0] : null);
   const cid = disc && disc.coupon ? String(disc.coupon.id || "") : "";
   const amb = cid.startsWith(`recharge_ambassadeur_${from}_`), founder = amb || cid.startsWith(`recharge_fondateur_${from}_`);
-  const coupon = amb ? await ambassadorCoupon(env, to, iv) : founder ? await founderCoupon(env, to, iv) : null;
+  const wasFounder = !!u.founder;   // Ambassadeur au prix fondateur : garde le plus bas des deux
+  const coupon = amb ? await ambassadorCoupon(env, to, iv, wasFounder) : founder ? await founderCoupon(env, to, iv) : null;
   await stripe(env, "POST", `subscriptions/${u.stripe_sub}`, {
     items: { 0: { id: it.id, price_data: { currency: "eur", product: await product(env, to), unit_amount: TIERS[to][iv], recurring: { interval: iv } } } },
     proration_behavior: "none", ...(coupon ? { discounts: { 0: { coupon } } } : {}), metadata: { price_rule: to === "pro" ? "equipe_moins_de_5" : "" }
   });
-  return { amount: founder ? TIERS[to][iv === "year" ? "founderYear" : "founderMonth"] : TIERS[to][iv], iv };
+  const T = TIERS[to], y = iv === "year", fp = T[y ? "founderYear" : "founderMonth"], ap = T[y ? "ambassadorYear" : "ambassadorMonth"] || fp;
+  return { amount: amb ? (wasFounder ? Math.min(fp, ap) : ap) : founder ? fp : T[iv], iv };
 }
 
 export async function teamMinCheck(env) {
@@ -63,7 +65,7 @@ export async function teamMinCheck(env) {
   for (const t of teams) {
     if (t.price_month || t.price_year) continue;   // prix spécial d'équipe : la règle ne s'applique pas
     out.teams++;
-    const mem = (await env.DB.prepare("SELECT id, email, plan, stripe_sub, team_pro FROM users WHERE team_id = ? OR id = ?").bind(t.id, t.owner_id).all()).results || [];
+    const mem = (await env.DB.prepare("SELECT id, email, plan, stripe_sub, team_pro, founder FROM users WHERE team_id = ? OR id = ?").bind(t.id, t.owner_id).all()).results || [];
     const n = mem.filter(m => PAID.includes(m.plan)).length, owner = mem.find(m => m.id === t.owner_id);
     const parts = mem.filter(m => m.plan === "equipe" && m.stripe_sub);
     if (n >= MIN) {   // 5 ou plus : délai clos, et le tarif Équipe revient pour les parts passées au prix Pro

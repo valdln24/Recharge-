@@ -281,7 +281,7 @@ window.rcTrack = function (e) {
   try { localStorage.setItem("recharge.parrain", c); } catch (e) {}
   window.rcTrack && window.rcTrack("parrain_visite");
   var b = document.createElement("div"); b.className = "pbanner"; b.setAttribute("role", "status");
-  b.innerHTML = '<span class="pb-i">🎁</span><span><b>Vous êtes invité(e) sur Recharge.</b> Votre premier mois est offert, en plus des 7 jours d’essai.</span><button type="button" aria-label="Fermer">×</button>';
+  b.innerHTML = '<span class="pb-i">🎁</span><span><b>Vous êtes invité(e) sur Recharge.</b> Votre premier mois sur le Pro est offert.</span><button type="button" aria-label="Fermer">×</button>';
   b.querySelector("button").addEventListener("click", function () { b.remove(); });
   document.body.appendChild(b);
 })();

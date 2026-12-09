@@ -6,6 +6,7 @@
 // - Prix fondateur : prix normal + une réduction Stripe limitée à 12 mois. Au 13e mois, Stripe facture
 //   tout seul le prix en vigueur (email d'information 30 jours avant, worker/reminders.js).
 // - Le statut est revérifié chez Stripe au plus toutes les 12 h : pas de webhook à configurer.
+//   Paiement échoué (past_due, unpaid) : gardé dans users.pay_status, l'appli affiche « Mettre à jour ma carte ».
 // Aucun secret ici : STRIPE_SECRET_KEY est un secret Cloudflare (Variables et secrets).
 
 /* Les offres : lues dans la SOURCE UNIQUE public/pricing.json (montants TTC en centimes). Aucun prix écrit ici. */
@@ -13,6 +14,7 @@ import PRICING from "../public/pricing.json";
 export { PRICING };
 export const TIERS = Object.fromEntries(Object.entries(PRICING.tiers).map(([k, t]) => [k, {
   name: t.name, month: t.month, year: t.year, founderMonth: t.founderMonth, founderYear: t.founderYear,
+  ambassadorMonth: t.ambassadorMonth, ambassadorYear: t.ambassadorYear,
   perPerson: !!t.perPerson, minSeats: t.minSeats || undefined
 }]));
 /* Offres plus vendues (Starter) : reconnues pour les abonnés déjà en cours, jamais proposées aux nouveaux */
@@ -24,7 +26,9 @@ export const FOUNDER_UNTIL_MS = Date.parse(PRICING.founder.until + "T23:59:59+01
 export const founderDateOk = (now = Date.now()) => now <= FOUNDER_UNTIL_MS;
 export const MAX_SEATS = 60;
 export const TIER_KEYS = Object.keys(TIERS);
-const TRIAL_DAYS = PRICING.trialDays;
+const TRIAL_DAYS = PRICING.trialDays || 0;   // 0 depuis le 09/12/2026 : on paie dès le 1er jour (les mois offerts du parrainage restent)
+/* Options à cocher au paiement (pricing.json addons) : une option sans prix reste cachée et refusée ici */
+export const ADDONS = Object.fromEntries(Object.entries(PRICING.addons || {}).filter(([k, a]) => !k.startsWith("_") && a && a.price > 0));
 const RECHECK = 12 * 3600 * 1000;
 const ACTIVE = ["active", "trialing", "past_due"];
 
@@ -60,19 +64,23 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   if (!t) throw new BillingError(400, "Offre inconnue.");
   const sp = offer.special && offer.special[period];   // prix spécial d'équipe (back-office)
   const amount = sp || t[period];   // sinon toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
-  const coupon = sp ? null : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period) : offer.founder ? await founderCoupon(env, offer.tier, period) : null;
+  const coupon = sp ? null : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period, offer.founderToo) : offer.founder ? await founderCoupon(env, offer.tier, period) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
   const label = `Recharge ${t.name}${team}${sp ? (offer.privateCode ? " · prix privé" : " · prix spécial équipe") : offer.ambassador ? " · prix Ambassadeur" : offer.founder ? " · prix fondateur" : ""}`;
   const items = { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: amount, recurring: { interval: period }, product_data: { name: label } } } };
+  // Options cochées (une seule fois, sur la première facture) : prix lu dans pricing.json, jamais envoyé par l'appli
+  const addons = (Array.isArray(offer.addons) ? offer.addons : []).filter((k, i, a) => ADDONS[k] && a.indexOf(k) === i);
+  addons.forEach((k, i) => { items[i + 1] = { quantity: 1, price_data: { currency: "eur", unit_amount: ADDONS[k].price, product_data: { name: `Recharge · ${ADDONS[k].name}` } } }; });
   // team_code : l'équipe à rejoindre (filleul) ; team_name seul : l'équipe à créer (tête de réseau)
-  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "" };
-  // Parrainage : +30 jours d'essai pour une invitée, +30 jours par mois gagné en tant que marraine
-  const bonus = (ref.invited ? 30 : 0) + 30 * (ref.refMonths || 0);
+  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "", addons: addons.join(",") };
+  // Pas d'essai gratuit : on paie dès le 1er jour. Seuls les mois offerts du parrainage décalent le 1er prélèvement :
+  // +30 jours pour une invitée, +30 jours par mois gagné en tant que marraine
+  const bonus = (ref.invited ? 30 : 0) + 30 * (ref.refMonths || 0), days = TRIAL_DAYS + bonus;
   const s = await stripe(env, "POST", "checkout/sessions", {
     mode: "subscription",
     locale: "fr",
     line_items: items,
-    subscription_data: { trial_period_days: user && user.stripe_sub ? undefined : TRIAL_DAYS + bonus, metadata: { ref_months: ref.refMonths || 0, ...meta } },
+    subscription_data: { trial_period_days: user && user.stripe_sub || !days ? undefined : days, metadata: { ref_months: ref.refMonths || 0, ...meta } },
     metadata: meta,
     // Stripe n'accepte pas une réduction et des codes promo dans le même paiement : le prix fondateur passe avant
     discounts: coupon ? { 0: { coupon } } : undefined,
@@ -123,7 +131,8 @@ export async function confirm(env, id) {
   const interval = pr && pr.recurring && pr.recurring.interval || "month";
   const amount = netAmount(sub, pr);   // après la réduction « prix fondateur », s'il y en a une
   return { amount, interval, email, customer: typeof s.customer === "string" ? s.customer : s.customer && s.customer.id, sub: sub.id, userId: s.client_reference_id || null, refMonths: Math.max(0, +(md.ref_months || 0)),
-    trialEnd: sub.trial_end ? sub.trial_end * 1000 : null, tier, privateCode: String(md.private_code || "").slice(0, 24), founder: md.founder === "1" || md.founder === 1, teamName: String(md.team_name || "").slice(0, 60), teamCode: String(md.team_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), refCode: String(md.ref_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) };
+    trialEnd: sub.trial_end ? sub.trial_end * 1000 : null, tier, privateCode: String(md.private_code || "").slice(0, 24), founder: md.founder === "1" || md.founder === 1, teamName: String(md.team_name || "").slice(0, 60), teamCode: String(md.team_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), refCode: String(md.ref_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12),
+    addons: String(md.addons || "").split(",").filter(k => k && PRICING.addons && PRICING.addons[k]) };
 }
 
 /* 3. L'espace client Stripe : carte, factures, résiliation */
@@ -141,15 +150,18 @@ export async function refreshPlan(env, db, u) {
     const sub = await stripe(env, "GET", `subscriptions/${u.stripe_sub}`);
     const plan = ACTIVE.includes(sub.status) ? (TIERS[u.tier] ? u.tier : "recharge") : "free";
     await db.prepare("UPDATE users SET plan = ?, plan_checked_at = ? WHERE id = ?").bind(plan, Date.now(), u.id).run();
+    try { await db.prepare("UPDATE users SET pay_status = ? WHERE id = ?").bind(["past_due", "unpaid", "incomplete"].includes(sub.status) ? sub.status : null, u.id).run(); } catch (e) { /* colonne pas encore créée */ }
     if (sub.status === "active") await rewardReferral(env, db, u.id);   // premier vrai paiement, après l'essai
     return plan;
   } catch (e) { return u.plan; }   // Stripe injoignable : on garde le dernier statut connu
 }
 
-/* Prix Ambassadrice : le prix fondateur, sans limite de durée (réduction Stripe « forever ») */
-export async function ambassadorCoupon(env, tier, period) {
+/* Prix Ambassadeur, sans limite de durée (réduction Stripe « forever ») : Pro 9,90 €/mois ou 99 €/an (pricing.json ambassadorMonth/Year) ;
+   Équipe : le prix fondateur Équipe. Une personne au prix fondateur garde le plus bas des deux (8,90 €), à vie. */
+export async function ambassadorCoupon(env, tier, period, founder) {
   const t = TIERS[tier]; if (!t) return null;
-  const off = t[period] - t[period === "year" ? "founderYear" : "founderMonth"];
+  const y = period === "year", fp = t[y ? "founderYear" : "founderMonth"], ap = t[y ? "ambassadorYear" : "ambassadorMonth"] || fp;
+  const off = t[period] - (founder ? Math.min(fp, ap) : ap);
   if (!(off > 0)) return null;
   const id = `recharge_ambassadeur_${tier}_${period}_${off}`;
   try { await stripe(env, "GET", `coupons/${id}`); return id; } catch (e) { /* pas encore créée */ }
@@ -168,7 +180,7 @@ export async function applyAmbassador(env, subId) {
   const cid = disc && disc.coupon && String(disc.coupon.id || "");
   if (cid && cid.startsWith("recharge_ambassadeur_")) return false;   // déjà fait
   if (cid && !cid.startsWith("recharge_fondateur_")) return false;    // autre réduction : on ne cumule pas
-  const coupon = await ambassadorCoupon(env, tier, iv);   // une fondatrice garde le même prix, mais sans limite de durée
+  const coupon = await ambassadorCoupon(env, tier, iv, !!(cid && cid.startsWith("recharge_fondateur_")));   // au prix fondateur : garde le plus bas, à vie
   if (!coupon) return false;
   await stripe(env, "POST", `subscriptions/${subId}`, { discounts: { 0: { coupon } }, proration_behavior: "none" });
   return true;

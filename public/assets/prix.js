@@ -12,7 +12,7 @@
     for (var i = 0; i < parts.length; i++) { if (v == null) return null; v = v[parts[i]]; }
     return v;
   };
-  var isMoney = function (path) { return /(^|\.)(month|year|founderMonth|founderYear|monthGain)$/.test(path); };
+  var isMoney = function (path) { return /(^|\.)(month|year|founderMonth|founderYear|ambassadorMonth|ambassadorYear|monthGain)$/.test(path); };
   function fill(d, root) {
     (root || document).querySelectorAll("[data-prix]").forEach(function (el) {
       var k = el.getAttribute("data-prix"), v = k === "ratio.pro" ? Math.round(d.example.monthGain / d.tiers.pro.month) : get(d, k);   /* « X fois le prix » : gain d'exemple / prix mensuel du Pro */
