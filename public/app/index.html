@@ -1430,17 +1430,28 @@ async function pushNow(force) {
   syncing = true;
   try {
     const r = await api("PUT", "data", { data: S, baseRev: sync.rev, device: deviceName(), force: !!force });
-    if (r.status === 409) return askConflict();
-    sync = { rev: r.rev, dirty: false, lastAt: Date.now() }; saveSync();
+    if (r.status === 409) { syncing = false; return newerOnServer(); }
+    sync = { rev: r.rev, dirty: false, lastAt: Date.now(), base: coreHash(S) }; saveSync();
     const el = document.getElementById("syncState"); if (el) el.innerHTML = syncLabel();
     return true;
   } catch (e) { return false; /* hors ligne : on réessaiera au prochain changement ou au retour de la connexion */ }
   finally { syncing = false; }
 }
 async function pullNow() {
-  const r = await api("GET", "data");
-  if (r.data) { S = migrate(r.data); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-  sync = { rev: r.rev || 0, dirty: false, lastAt: Date.now() }; saveSync();
+  const r = await api("GET", "data"), myLog = S.dayLog;
+  if (r.data) { S = migrate(r.data);
+    if (myLog) { const dl = S.dayLog || (S.dayLog = {}); for (const [d, v] of Object.entries(myLog)) if (!dl[d] || (v[0] || 0) > (dl[d][0] || 0)) dl[d] = v; }   // plan du jour : on garde le plus avancé des deux appareils
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  sync = { rev: r.rev || 0, dirty: false, lastAt: Date.now(), base: coreHash(S) }; saveSync();
+}
+/* Les vraies données (clients, ventes, relances, prospects…) : l'appli change seule le plan du jour à l'ouverture,
+   ce n'est pas une raison de demander « quelles données garder ? ». On ne pose la question que si de vraies données ont changé ici. */
+const CORE_KEYS = ["clients", "sales", "events", "prospects", "products", "follow", "profile", "coachMem", "promo"];
+function coreHash(d) { const t = JSON.stringify(CORE_KEYS.map(k => d && d[k])); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+async function newerOnServer(backup) {
+  if (sync.dirty && sync.base !== undefined && coreHash(S) !== sync.base) return askConflict(backup);   // vrais changements des deux côtés : on demande
+  if (sync.dirty && sync.base === undefined && hasRealData(S)) return askConflict(backup);
+  await pullNow(); render(); toast("Données mises à jour depuis votre autre appareil ☁️");
 }
 function syncLabel() {
   if (!session) return "";
@@ -1477,7 +1488,9 @@ async function afterLogin(r) {
   const serverHas = r.backup && r.backup.rev > 0;
   if (serverHas && hasRealData(S) && prev && !prev.dirty && r.backup.rev >= prev.rev) { await pullNow(); closeSheet(); render(); return toast("Vous êtes connecté ✅ Vos clients sont à jour."); }
   if (serverHas && hasRealData(S) && prev && prev.dirty && r.backup.rev === prev.rev) { sync = { rev: prev.rev, dirty: true, lastAt: 0 }; saveSync(); closeSheet(); render(); const ok = await pushNow(); render(); return toast(ok ? "Vous êtes connecté ✅ Vos derniers changements sont sauvegardés." : "Vous êtes connecté ✅ La sauvegarde se fera dès que la connexion revient."); }
-  if (serverHas && hasRealData(S)) { closeSheet(); render(); return askConflict(r.backup); }
+  if (serverHas && hasRealData(S)) {   // mêmes clients ici et sur le compte (déjà synchronisés) : rien à demander
+    try { const d = await api("GET", "data"); if (d.data && coreHash(migrate(d.data)) === coreHash(S)) { await pullNow(); closeSheet(); render(); return toast("Vous êtes connecté ✅ Vos clients sont à jour."); } } catch (e) {}
+    closeSheet(); render(); return askConflict(r.backup); }
   if (serverHas) { await pullNow(); closeSheet(); tab = "today"; render(); return toast("Bienvenue ! Vos clients sont de retour sur ce téléphone 🎉"); }
   closeSheet(); render();
   if (!syncAllowed()) toast(`Compte créé ✅ La sauvegarde gratuite va jusqu'à ${FREE_MAX} clients : passez au Pro pour tout sauvegarder.`);
@@ -7429,7 +7442,7 @@ if (paidParam) {
     session = { ...session, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team, payIssue: r.user.payIssue || null }; writeLS(SESSION_KEY, session);
     if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
     const srv = r.backup ? r.backup.rev : 0;
-    if (srv > sync.rev) { if (sync.dirty) return askConflict(r.backup); await pullNow(); render(); toast("Données mises à jour depuis votre autre appareil ☁️"); }
+    if (srv > sync.rev) return newerOnServer(r.backup);
     else if (sync.dirty || (syncAllowed() && !sync.rev && hasRealData(S))) pushNow();   // y compris un compte qui vient de passer en version complète (offert, abonnement)
     takeHandovers();   // clients confiés
     teamPulse();   // bravos reçus, défi et podium de l'équipe par une personne de l'équipe qui a fermé son compte
@@ -7446,7 +7459,7 @@ let lastCheck = Date.now();
 async function checkServer() {
   if (DEMO || !session || syncing || Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
   try { const r = await api("GET", "me"); const srv = r.backup ? r.backup.rev : 0;
-    if (srv > sync.rev) { if (sync.dirty) return askConflict(r.backup); await pullNow(); render(); toast("Données mises à jour depuis votre autre appareil ☁️"); }
+    if (srv > sync.rev) return newerOnServer(r.backup);
     else if (sync.dirty) pushNow();
   } catch (e) {}
 }
