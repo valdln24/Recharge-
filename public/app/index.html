@@ -1146,8 +1146,9 @@ label.field[style*="flex"]{min-height:44px}
 .ai-log{gap:16px;padding:14px 0 8px}
 .ai .cm.me{border-radius:22px 22px 6px 22px;padding:11px 15px;box-shadow:0 10px 22px -16px rgba(16,19,18,.7)}
 .ai .cm.bot{gap:10px}
-.ai .cm-b{background:var(--surface);border-radius:6px 22px 22px 22px;padding:13px 14px;box-shadow:0 1px 2px rgba(16,19,18,.04),0 16px 34px -24px rgba(60,40,120,.45)}
-.ai .cm-b .bubble{background:var(--surface-2);box-shadow:none;border:0}
+.ai .cm-b{background:transparent;border-radius:0;padding:3px 0 0;box-shadow:none}
+.ai .cm-b>p,.ai .cm-b .cr-a{font-size:1rem;line-height:1.5}
+.ai .cm-b .bubble{background:var(--surface-2);box-shadow:none;border:0;border-radius:20px}
 .ai .chatbox{all:unset}
 @media (prefers-reduced-motion:reduce){.ai-orb,.ai-orb i,.ai-orb i::after,.ai-orb.big::before{animation:none!important}}
 
@@ -1195,6 +1196,20 @@ label.field[style*="flex"]{min-height:44px}
 @keyframes nwIn{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
 @keyframes nwPulse{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}
 @media (prefers-reduced-motion:reduce){.nw-ring,.nw-n,.nw-sat,.nw-cd,.nw-cd::before{animation:none!important}}
+
+/* ---------- Pilotage d'équipe ---------- */
+.pd-health{background:var(--surface);border-radius:20px;padding:12px 14px;box-shadow:var(--shadow);margin-bottom:8px}
+.pd-bar{display:flex;gap:3px;height:10px;border-radius:99px;overflow:hidden;background:var(--line)}.pd-bar span{display:block}.pd-bar .ok{background:#2BA35F}.pd-bar .mid{background:#FF9F1C}.pd-bar .bad{background:#E5484D}.pd-bar .off{background:#C9C3CC}
+.pd-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:.76rem;font-weight:750;color:var(--ink-2)}.pd-lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.pd-lg .ok{background:#2BA35F}.pd-lg .mid{background:#FF9F1C}.pd-lg .bad{background:#E5484D}.pd-lg .off{background:#C9C3CC}
+.pd-k small{display:block;margin-top:4px;font-size:.7rem;line-height:1.3;color:var(--ink-3);font-weight:650}
+.pr-c{background:var(--surface);border-radius:22px;padding:13px 14px 12px;margin:0 0 10px;box-shadow:var(--shadow);border-left:4px solid var(--line-2)}
+.pr-c.u{border-left-color:#E5484D}.pr-c.w{border-left-color:#FF9F1C}.pr-c.s{border-left-color:var(--b1)}
+.pr-top{display:flex;align-items:center;gap:12px}
+.pr-lvl{flex:none;font-size:.7rem;font-weight:800;border-radius:99px;padding:4px 9px;background:var(--surface-2);color:var(--ink-2)}
+.pr-c.u .pr-lvl{background:var(--late-soft);color:var(--late)}.pr-c.w .pr-lvl{background:var(--o-soft);color:var(--o-text)}.pr-c.s .pr-lvl{background:var(--b-soft);color:var(--b-text)}
+.pr-why{margin:10px 0 6px;font-size:.9rem;font-weight:700;line-height:1.4}
+.pr-tip{margin:0;font-size:.84rem;color:var(--ink-2);line-height:1.45;background:var(--surface-2);border-radius:14px;padding:9px 11px}.pr-tip b{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin-bottom:2px}
+.pr-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pr-acts .chip{text-decoration:none}
 </style>
 </head>
 <body>
@@ -1809,6 +1824,58 @@ function openNode(e) {
   const T = teamTree(t); if (e === T.root) return openTeam();
   openSheet(`<div class="shead"><h3>${esc(T.name(e))}</h3>${closeBtn}</div>${nodeHTML(t, e)}<button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour à mon équipe</button>`);
 }
+/* ---------- Pilotage d'équipe ----------
+   Un tableau de bord précis (7 derniers jours et mois en cours) et la liste « qui accompagner en priorité, et pourquoi »,
+   calculée à partir des chiffres (des totaux) : jamais un nom de client. Les partenaires sans Recharge comptent avec les chiffres notés à la main. */
+const tcMon = () => today().slice(0, 7);
+const dSince = d => d ? Math.max(0, Math.floor((Date.now() - new Date(String(d).slice(0, 10) + "T12:00:00")) / 864e5)) : null;
+function tcDash(T, e) {
+  const L = [T.by.get(e), ...T.under(e)].filter(Boolean), P = L.filter(x => !x.spot), O = L.filter(x => x.spot), n = Math.max(1, P.length);
+  const sum = f => P.reduce((a, x) => a + ((x.stats && x.stats[f]) || 0), 0), man = O.filter(x => x.manual && x.manual.month === tcMon()), msum = f => man.reduce((a, x) => a + (+x.manual[f] || 0), 0);
+  const cnt = { ok: 0, mid: 0, bad: 0, off: 0 }; P.forEach(x => { const c = !x.stats || !x.stats.last ? "off" : tmStatus(x.stats)[0]; cnt[c]++; });
+  const pc = v => Math.round(100 * v), reg = pc(sum("full7") / (n * 7)), act = pc(cnt.ok / n);
+  const k = (v, l, sub, w) => `<div${w ? ' class="w"' : ""}><b class="num">${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  const bar = ["ok", "mid", "bad", "off"].map(c => cnt[c] ? `<span class="${c}" style="flex:${cnt[c]}"></span>` : "").join("");
+  return `<div class="tc-h">Tableau de bord <em>${P.length} sur Recharge${O.length ? ` · ${O.length} sans` : ""}</em></div>
+    <div class="pd-health"><div class="pd-bar">${bar}</div><div class="pd-lg"><span><i class="ok"></i>${cnt.ok} actifs</span><span><i class="mid"></i>${cnt.mid} à accompagner</span><span><i class="bad"></i>${cnt.bad} décrochent</span>${cnt.off ? `<span><i class="off"></i>${cnt.off} pas encore démarrés</span>` : ""}</div></div>
+    <div class="tc-k pd-k">${k(euros(sum("rap")), "rapportés par Recharge ce mois", "relances, prospects devenus clients, recommandations", 1)}
+      ${k(`${act} %`, "d'activité", `${cnt.ok} sur ${P.length} actifs en 7 jours`)}${k(`${reg} %`, "de régularité", `${sum("full7")} plans du jour terminés sur ${P.length * 7} possibles`)}
+      ${k(sum("dev7"), "prospections (7 j)", `${(sum("dev7") / n).toFixed(1).replace(".", ",")} par personne · ${sum("hot7")} contacts chauds écrits`)}${k(sum("r7"), "relances clients (7 j)", `${(sum("r7") / n).toFixed(1).replace(".", ",")} par personne`)}
+      ${k(euros(sum("ca") + msum("ca")), "chiffre d'affaires du mois", `${sum("v") + msum("v")} ventes${man.length ? ` · dont ${euros(msum("ca"))} noté à la main` : ""}`)}${k(sum("nc") + sum("np") + msum("nc"), "nouveaux contacts du mois", `${sum("rec") + msum("rec")} recommandations · ${sum("hot")} prospects chauds en cours`)}
+      ${O.length ? k(`${man.length}/${O.length}`, "partenaires sans Recharge à jour", "chiffres du mois notés à la main") : ""}</div>`;
+}
+function tcPriority(T, e, me) {
+  const out = [], mon = tcMon();
+  T.under(e).forEach(x => {
+    const nm = tmName(x.email), f = fuOf(x.email), lead = x.up && x.up !== e && T.by.has(x.up) ? T.name(x.up) : "";
+    let r = null;
+    if (x.spot) { if (!x.manual || x.manual.month !== mon) r = { s: 35, l: 2, why: `Sans Recharge : ses chiffres de ${new Date().toLocaleDateString("fr-FR", { month: "long" })} ne sont pas encore notés.`, tip: "Une minute pour les noter, et vos totaux d'équipe restent justes." }; }
+    else {
+      const st = x.stats, age = dSince(x.joined), idle = st && st.last ? dSince(st.last) : null;
+      if (!st || !st.last) r = age != null && age <= 21 ? { s: 92, l: 0, why: `Dans l'équipe depuis ${age} jour${age > 1 ? "s" : ""}, pas encore démarré sur Recharge.`, tip: "Un point de démarrage de 15 minutes : ajouter ses 10 premiers clients et ouvrir son plan du jour ensemble." }
+        : { s: 70, l: 1, why: "N'a encore jamais utilisé Recharge.", tip: "Lui proposer de l'installer ensemble, pendant votre prochain point." };
+      else if (idle >= 14) r = { s: 95, l: 0, why: `Aucune action depuis ${idle} jours (la dernière le ${fmtLong(st.last)}).`, tip: "Un message sincère, sans pression : prendre des nouvelles avant de parler chiffres." };
+      else if (st.satKo >= 2) r = { s: 82, l: 0, why: `${st.satKo} clients mitigés ou déçus cette semaine.`, tip: "L'aider à rappeler ces clients : une écoute, un geste, et la relation repart." };
+      else if (st.hot >= 2 && !st.dev7) r = { s: 78, l: 1, why: `${st.hot} prospects chauds, mais aucune prospection en 7 jours.`, tip: "Ses prospects refroidissent : l'aider à écrire les 2 premiers messages aujourd'hui." };
+      else if (age != null && age <= 30 && st.dev7 < 3) r = { s: 72, l: 1, why: `Dans l'équipe depuis ${age} jours : ${st.dev7} action${st.dev7 > 1 ? "s" : ""} de prospection en 7 jours.`, tip: "Lui montrer la liste de noms et fixer un petit objectif : 3 messages par jour." };
+      else if (st.aiP7 >= 2) r = { s: 66, l: 1, why: `A demandé ${st.aiP7} fois au coach de l'aider à prospecter cette semaine.`, tip: "Elle ou il cherche de l'aide : c'est le bon moment pour un point." };
+      else if (st.dayTot && st.full7 <= 2) r = { s: 55, l: 2, why: `Plan du jour terminé ${st.full7} jour${st.full7 > 1 ? "s" : ""} sur 7.`, tip: "Réduire son temps du jour à 15 minutes : un plan terminé motive plus qu'un plan trop long." };
+      else if (idle >= 7) r = { s: 50, l: 2, why: `Plus d'action depuis ${idle} jours.`, tip: "Un petit message d'encouragement suffit souvent." };
+    }
+    if (!r) return;
+    if (f && f.at && f.at >= today()) { r.s -= 25; r.why += ` Point prévu ${fuDate(f.at)}.`; }
+    else if (f && f.last && dSince(f.last) > 21) { r.s += 4; r.why += ` Dernier point il y a ${dSince(f.last)} jours.`; }
+    out.push({ x, nm, lead, ...r });
+  });
+  out.sort((a, b) => b.s - a.s);
+  if (!out.length) return T.under(e).some(x => !x.spot) ? `<div class="tc-h">Qui accompagner</div><p class="tc-note">Tout le monde avance : personne à accompagner en priorité aujourd'hui.</p>` : "";
+  const LV = [["u", "Urgent"], ["w", "Cette semaine"], ["s", "À surveiller"]];
+  const card = o => { const wa = `Coucou ${o.nm}, je pensais à toi ! Comment ça va en ce moment ? On se fait un petit point cette semaine ?`;
+    return `<div class="pr-c ${LV[o.l][0]}"><div class="pr-top"><span class="tc-av p${o.x.spot ? " og-sp" : ""}">${tcIni(o.nm)}</span><span class="tc-b"><b>${esc(o.nm)}</b><small>${o.x.spot ? "sans Recharge" : esc(tmStatus(o.x.stats)[1])}${o.lead ? ` · équipe de ${esc(o.lead)}` : ""}</small></span><span class="pr-lvl">${LV[o.l][1]}</span></div>
+      <p class="pr-why">${esc(o.why)}</p><p class="pr-tip"><b>Conseil</b>${esc(o.tip)}</p>
+      <div class="pr-acts">${o.x.spot ? `<button class="chip" data-act="ogSpot" data-e="${esc(o.x.email)}">Noter ses chiffres</button>` : `<a class="chip" href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener">Lui écrire</a>`}<button class="chip" data-act="fuOpen" data-e="${esc(o.x.email)}">Prévoir un point</button><button class="chip" data-act="fuPrep" data-e="${esc(o.x.email)}">Préparer avec le coach</button></div></div>`; };
+  return `<div class="tc-h">Qui accompagner en priorité <em>${out.length}</em></div>${out.slice(0, 6).map(card).join("")}${out.length > 6 ? `<p class="tc-note">Et ${out.length - 6} autres moins urgents.</p>` : ""}`;
+}
 /* ---------- Suivi partenaire ----------
    Le prochain rendez-vous (date, heure, objectif) et des notes, pour chaque partenaire qu'on accompagne.
    Rangé dans les données de la personne qui accompagne, comme ses clients : le partenaire ne le voit pas, rien n'en sort dans les chiffres d'équipe. */
@@ -1894,9 +1961,9 @@ function tcOrg(t, T, e, me) {
   const up = L.length ? `<div class="nw-up">${L.map(p => `<span class="nw-upc${p.spot ? " sp" : ""}"><i>${tcIni(p.name)}</i>${esc(p.name)}</span>`).join('<span class="nw-upl" aria-hidden="true"></span>')}<span class="nw-upl" aria-hidden="true"></span><span class="nw-upc me"><i>${tcIni(tmName(e))}</i>Vous</span></div>` : "";
   return `<div class="tc-h">${isRoot ? "Mon réseau" : "Cette équipe"} <em>${n.length ? `${n.filter(x => !x.spot).length} dessous` : ""}${spots ? ` · ${spots} en attente` : ""}</em></div>
     ${up}${nwHTML(T, e, me)}
-    <div class="nw-leg"><span><i class="ok"></i>actif</span><span><i class="mid"></i>à accompagner</span><span><i class="bad"></i>décroche</span><span><i class="sp"></i>place réservée</span></div>
+    <div class="nw-leg"><span><i class="ok"></i>actif</span><span><i class="mid"></i>à accompagner</span><span><i class="bad"></i>décroche</span><span><i class="sp"></i>sans Recharge</span></div>
     <p class="tc-note" style="text-align:center">Appuyez sur une bulle pour entrer dans son équipe, sur le centre pour voir sa fiche. Les petits points qui tournent autour : les personnes de chaque équipe.</p>
-    <button class="btn soft" style="margin-top:10px" data-act="spotNew" data-e="${esc(e)}">Réserver une place à quelqu'un</button>
+    <button class="btn soft" style="margin-top:10px" data-act="spotNew" data-e="${esc(e)}">Ajouter un partenaire sans Recharge</button>
     <details class="nw-list"${ogListOpen ? " open" : ""}><summary>Voir en liste</summary>
       <div class="og">${ogNode(T, T.by.get(e), 0, me)}</div>
       ${n.some(x => T.hasKids(x.email)) ? `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn soft" style="flex:1" data-act="ogAll" data-v="1">Tout déplier</button><button class="btn soft" style="flex:1" data-act="ogAll" data-v="0">Tout replier</button></div>` : ""}</details>
@@ -1928,7 +1995,7 @@ function ogNode(T, x, depth, me) {
   if (!x) return "";
   const kids = T.kids.get(x.email) || [], open = depth === 0 || ogOpen.has(x.email), deep = depth >= 4 && kids.length;
   const sz = T.under(x.email).filter(m => !m.spot).length;
-  const sub = x.spot ? `place en attente${kids.length ? ` · ${sz} dessous` : ""}` : kids.length ? `${T.isTeam(x.email) ? "équipe" : `en construction · ${sz + 1}/5`}${T.isTeam(x.email) ? ` · ${sz + 1} pers.` : ""}` : x.stats ? tcTodayLine(x) : "partenaire";
+  const sub = x.spot ? `sans Recharge${x.manual && x.manual.month === tcMon() ? ` · ${euros(x.manual.ca)} ce mois` : ""}${kids.length ? ` · ${sz} dessous` : ""}` : kids.length ? `${T.isTeam(x.email) ? "équipe" : `en construction · ${sz + 1}/5`}${T.isTeam(x.email) ? ` · ${sz + 1} pers.` : ""}` : x.stats ? tcTodayLine(x) : "partenaire";
   const nm = tmName(x.email), fl = !x.me && fuOf(x.email) && fuOf(x.email).at ? fuOf(x.email).at : "";
   return `<div class="og-n">
     <div class="og-r">${kids.length && !deep ? `<button class="og-t${open ? " on" : ""}" data-act="ogTog" data-e="${esc(x.email)}" aria-label="${open ? "Replier" : "Déplier"} ${esc(nm)}" aria-expanded="${open}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>` : `<span class="og-t0"></span>`}
@@ -1944,13 +2011,13 @@ function openSpotNew(under) {
   if (under !== undefined) spotDraft = { name: spotDraft.name, under: under || T.root, kids: [] };
   const L = [T.by.get(T.root), ...T.under(T.root)].filter(Boolean);
   const kids = (T.kids.get(spotDraft.under) || []).filter(x => !x.owner && !x.me);
-  openSheet(`<div class="shead"><h3>Réserver une place</h3>${closeBtn}</div>
-    <p class="lede" style="margin-top:6px">Pour quelqu'un de votre réseau qui n'a pas encore Recharge : sa case est prête, et vous lui envoyez son lien.</p>
+  openSheet(`<div class="shead"><h3>Ajouter un partenaire</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Pas encore sur Recharge ? Ce partenaire a quand même sa place dans votre réseau : vous notez ses chiffres du mois à la main. Le jour où il ou elle crée son compte avec son lien, tout se connecte.</p>
     <label class="field"><span>Son prénom</span><input class="input" id="spName" maxlength="40" placeholder="ex. : Camille" value="${esc(spotDraft.name)}"></label>
     <label class="field"><span>Sa place : sous qui ?</span><select class="input" id="spUnder">${L.map(m => `<option value="${esc(m.email)}"${m.email === spotDraft.under ? " selected" : ""}>${esc(T.name(m.email) !== tmName(m.email) && !m.owner ? `${tmName(m.email)} · ${T.name(m.email)}` : T.name(m.email))}${m.me ? " (vous)" : ""}${m.spot ? " · place en attente" : ""}</option>`).join("")}</select></label>
-    ${kids.length ? `<div class="tc-h" style="margin-top:14px">Des personnes déjà là sont sous elle ?</div><p class="hint" style="margin:-4px 4px 8px">Cochez-les : elles passent sous cette place. Rien d'autre ne change pour elles.</p>
+    ${kids.length ? `<div class="tc-h" style="margin-top:14px">Des personnes déjà là sont sous ce partenaire ?</div><p class="hint" style="margin:-4px 4px 8px">Cochez-les : elles passent dessous. Rien d'autre ne change pour elles.</p>
       <div class="card list">${kids.map(k => `<label class="row" style="align-items:center;justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" class="spKid" value="${esc(k.email)}"${spotDraft.kids.includes(k.email) ? " checked" : ""}><span style="min-width:0"><b style="font-weight:700">${esc(tmName(k.email))}</b>${k.spot ? " <small>· place en attente</small>" : ""}</span></label>`).join("")}</div>` : ""}
-    <button class="btn primary" style="margin-top:14px" data-act="spotGo">Réserver sa place</button>`);
+    <button class="btn primary" style="margin-top:14px" data-act="spotGo">Ajouter à mon réseau</button>`);
 }
 const spotKeep = () => { const n = document.getElementById("spName"), u = document.getElementById("spUnder"); if (n) spotDraft.name = n.value; if (u) spotDraft.under = u.value; spotDraft.kids = [...document.querySelectorAll(".spKid:checked")].map(x => x.value); };
 function spotShare(name, link, tname) {
@@ -1961,12 +2028,21 @@ function spotShare(name, link, tname) {
 }
 function openSpot(email) {
   const t = spiderTeam; if (!t) return; const T = teamTree(t), x = T.by.get(email); if (!x) return;
-  const kids = T.kids.get(email) || [], upName = x.up && T.by.has(x.up) ? T.name(x.up) : t.name;
-  openSheet(`<div class="shead"><h3>${esc(tmName(email))}</h3>${closeBtn}</div>
-    <p class="lede" style="margin-top:6px">Place en attente, sous <b>${esc(upName)}</b>${kids.length ? ` · ${plural(kids.length, "personne rangée dessous", "personnes rangées dessous")}` : ""}. La personne n'a pas encore Recharge.</p>
-    ${x.spotLink ? spotShare(tmName(email), x.spotLink, t.name) : `<p class="hint">Seuls les responsables au-dessus de cette place ont son lien.</p>`}
-    ${x.spotLink ? `<div class="tc-h">Organiser</div><button class="btn soft" data-act="teamMove" data-e="${esc(email)}">La placer ailleurs</button>
-    <button class="linkbtn danger-link" data-act="spotDel" data-e="${esc(email)}">Retirer cette place</button><p class="tc-note">Retirer la place ne supprime personne : les personnes rangées dessous remontent d'un cran.</p>` : ""}`);
+  const kids = T.kids.get(email) || [], upName = x.up && T.by.has(x.up) ? T.name(x.up) : t.name, nm = tmName(email);
+  const m = x.manual && x.manual.month === tcMon() ? x.manual : null, old = x.manual && !m ? x.manual : null, mo = new Date().toLocaleDateString("fr-FR", { month: "long" });
+  const f = (id, l, v, ph) => `<label class="field" style="margin:0"><span>${l}</span><input class="input" id="${id}" inputmode="numeric" value="${v != null ? esc(String(v)) : ""}" placeholder="${ph}"></label>`;
+  openSheet(`<div class="shead"><h3>${esc(nm)}</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Partenaire sans Recharge, sous <b>${esc(upName)}</b>${kids.length ? ` · ${plural(kids.length, "personne dessous", "personnes dessous")}` : ""}${x.manual && x.manual.rank ? ` · ${esc(x.manual.rank)}` : ""}.</p>
+    ${x.spotLink ? `<div class="tc-h">Ses chiffres de ${mo} <em>${m ? `notés le ${esc(fmtLong(new Date(m.at).toISOString().slice(0, 10)))}` : "à noter"}</em></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${f("smCa", "Chiffre d'affaires (€)", m && m.ca, "0")}${f("smV", "Ventes", m && m.v, "0")}${f("smNc", "Nouveaux clients", m && m.nc, "0")}${f("smRec", "Recrues", m && m.rec, "0")}</div>
+    <label class="field"><span>Son statut chez la marque (facultatif)</span><input class="input" id="smRank" maxlength="40" value="${esc((x.manual && x.manual.rank) || "")}" placeholder="ex. : conseillère, animatrice…"></label>
+    ${old ? `<p class="hint">Dernier mois noté : ${esc(old.month)} · ${euros(old.ca)} · ${old.v} ventes.</p>` : ""}
+    <button class="btn primary" style="margin-top:12px" data-act="smSave" data-e="${esc(email)}">Enregistrer ses chiffres</button>
+    <p class="tc-note">Ces chiffres comptent dans les totaux de l'équipe, marqués « notés à la main ». Ils sont visibles par vous et les responsables au-dessus.</p>` : `${m ? `<p class="hint">Ce mois-ci : ${euros(m.ca)} · ${m.v} ventes · ${m.nc} nouveaux clients · ${m.rec} recrues (notés à la main).</p>` : ""}<p class="hint">Seules les personnes au-dessus de ce partenaire notent ses chiffres.</p>`}
+    ${fuCard(email)}
+    ${x.spotLink ? `<div class="tc-h">Si ce partenaire veut Recharge</div>${spotShare(nm, x.spotLink, t.name)}
+    <div class="tc-h">Organiser</div><button class="btn soft" data-act="teamMove" data-e="${esc(email)}">Placer ailleurs</button>
+    <button class="linkbtn danger-link" data-act="spotDel" data-e="${esc(email)}">Retirer ce partenaire</button><p class="tc-note">Retirer ne supprime personne : les personnes rangées dessous remontent d'un cran.</p>` : ""}`);
 }
 /* « Des personnes venues grâce à moi ne sont pas sous moi » : une demande à son responsable direct, qui range d'un appui */
 function openPlaceReq() {
@@ -2020,7 +2096,7 @@ function tcTeamCard(T, x) {
     <span class="tc-mini" style="display:block"><span style="width:${Math.round(100 * on / sub.length)}%"></span></span></span>${build ? `<span class="tc-tag">${sub.length}/5</span>` : `<span class="tc-go" aria-hidden="true">›</span>`}</button>`;
 }
 function tcPersonCard(x, me) {
-  if (x.spot) return `<button class="tc-c" data-act="ogSpot" data-e="${esc(x.email)}"><span class="tc-av p og-sp">${tcIni(tmName(x.email))}</span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">place en attente · pas encore sur Recharge</small></span><span class="tc-tag">Lien</span></button>`;
+  if (x.spot) return `<button class="tc-c" data-act="ogSpot" data-e="${esc(x.email)}"><span class="tc-av p og-sp">${tcIni(tmName(x.email))}</span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${x.manual && x.manual.month === tcMon() ? `sans Recharge · ${euros(x.manual.ca)} · ${x.manual.v} ventes ce mois` : "sans Recharge · chiffres du mois à noter"}</small></span><span class="tc-go" aria-hidden="true">›</span></button>`;
   const [c] = tmStatus(x.stats), d = (x.stats && x.stats.tod) || {}, full = d.tot && d.done >= d.tot;
   return `<button class="tc-c" data-act="tmDetail" data-e="${esc(x.email)}"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="${c}"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}${x.email === me ? " (vous)" : ""}</b><small class="k">${esc(tcTodayLine(x))}</small></span>${full ? `<span class="tc-tag ok">Plan fait</span>` : `<span class="tc-go" aria-hidden="true">›</span>`}</button>`;
 }
@@ -2104,8 +2180,8 @@ function tcRender(asPage) {
   if (tab === "today") {
     const M = kids.filter(x => x.stats && !x.spot);   // seulement le niveau juste en dessous : les équipes plus bas sont résumées dans leur carte
     const cheer = M.map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]), help = M.map(x => [x, tmHelp(x.stats)[0]]).filter(y => y[1]);
-    body = `${cheer.length ? `<div class="tc-h">À féliciter <em>${cheer.length}</em></div>${cheer.slice(0, 4).map(([x, b]) => `<div class="tc-c" style="cursor:default"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="ok"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(b)}</small></span><span class="tc-acts"><button class="chip" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button><a class="chip" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a></span></div>`).join("")}` : ""}
-      ${help.length ? `<div class="tc-h">À aider <em>${help.length}</em></div>${help.slice(0, 4).map(([x, h]) => `<button class="tc-c" data-act="tmDetail" data-e="${esc(x.email)}"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="${tmStatus(x.stats)[0]}"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(h)}</small></span><span class="tc-go">›</span></button>`).join("")}` : ""}
+    body = `${tcDash(T, e)}${cheer.length ? `<div class="tc-h">À féliciter <em>${cheer.length}</em></div>${cheer.slice(0, 4).map(([x, b]) => `<div class="tc-c" style="cursor:default"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="ok"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(b)}</small></span><span class="tc-acts"><button class="chip" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button><a class="chip" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a></span></div>`).join("")}` : ""}
+      ${tcPriority(T, e, me)}
       ${teams.length ? `<div class="tc-h">Les équipes <em>${teams.length}</em></div>${teams.map(x => tcTeamCard(T, x)).join("")}` : ""}
       ${build.length ? `<div class="tc-h">En construction <em>moins de 5</em></div>${build.map(x => tcTeamCard(T, x)).join("")}` : ""}
       <div class="tc-h">${teams.length ? "Partenaires directs" : "Partenaires"} <em>${solo.length + 1}</em></div>${[node, ...solo].map(x => tcPersonCard(x, me)).join("")}`;
@@ -2133,7 +2209,7 @@ function tcRender(asPage) {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn soft" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Mon lien</button><button class="btn soft" data-act="invMail">Par email</button></div>
       <p class="tc-note">Votre lien place chaque personne sous vous. Une équipe déjà sur Recharge peut vous rejoindre telle quelle, si elle l'accepte.</p>
       <div class="tc-h">Organiser</div>
-      <button class="btn soft" data-act="spotNew" data-e="${esc(e)}">Réserver une place à quelqu'un</button>
+      <button class="btn soft" data-act="spotNew" data-e="${esc(e)}">Ajouter un partenaire sans Recharge</button>
       <p class="tc-note">Pour une personne de votre réseau qui n'a pas encore Recharge : sa place est prête dans l'organigramme, et elle la prend avec le lien que vous lui envoyez.</p>
       ${isRoot && !t.owner && (t.lineage || []).length ? `<button class="btn soft" style="margin-top:8px" data-act="placeReq">Mes personnes ne sont pas sous moi</button>` : ""}
       ${kids.length ? `<button class="btn soft" style="margin-top:8px" data-act="tcRename" data-e="${esc(e)}">${T.by.get(e) && T.by.get(e).group ? "Renommer cette équipe" : "Donner un nom à cette équipe"}</button>` : ""}
@@ -2151,7 +2227,7 @@ function tcRender(asPage) {
     const seg = alone ? "" : `<div class="tc-seg tp-seg">${[["today", "Aujourd'hui"], ["org", "Organigramme"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
     const hero = head.replace(/^<div class="shead">[\s\S]*?<\/div>/, "").split('<div class="tc-seg">')[0];
     return `<div class="tp"><div class="tp-top"><h1 class="title">Mon équipe</h1><span class="tp-role">${role}</span></div>
-      ${hero}${tcRequests(t)}${seg}<div style="padding-bottom:8px">${alone ? teamStart(t, msgTxt) + `<button class="btn soft" style="margin-top:12px" data-act="spotNew" data-e="${esc(T.root)}">Réserver une place à quelqu'un</button>` : body}</div></div>`;
+      ${hero}${tcRequests(t)}${seg}<div style="padding-bottom:8px">${alone ? teamStart(t, msgTxt) + `<button class="btn soft" style="margin-top:12px" data-act="spotNew" data-e="${esc(T.root)}">Ajouter un partenaire sans Recharge</button>` : body}</div></div>`;
   }
   const html = head + `<div style="padding-bottom:8px">${body}</div>`;
   const cur = sheetEl.querySelector(".sheet.tcsheet");
@@ -6622,6 +6698,8 @@ const actions = {
   chTgt: el => { chKeep(); chalDraft.target = Math.max(1, Math.min(chalDraft.kind === "plan" ? chalDraft.days : 999, chalDraft.target + (+el.dataset.v))); openChalNew(); },
   chLaunch: async () => { chKeep(); try { await api("POST", "team/challenges", chalDraft); toast("C'est lancé : toute votre équipe le voit dans son appli."); chalDraft.prize = ""; openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
   chalStop2: async el => { if (!confirm("Arrêter pour toute l'équipe ?")) return; try { await api("POST", "team/challenges", { stop: el.dataset.id }); openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
+  smSave: async el => { const g = id => document.getElementById(id).value.replace(/\s/g, "").replace(",", ".");
+    try { await api("POST", "team/spot", { info: el.dataset.e, ca: g("smCa"), v: g("smV"), nc: g("smNc"), rec: g("smRec"), rank: document.getElementById("smRank").value }); toast("Chiffres enregistrés ✅"); await openTeam(); openSpot(el.dataset.e); } catch (e) { toast(e.message); } },
   fuOpen: el => openFollow(el.dataset.e),
   fuSave: el => { const at = document.getElementById("fuAt").value, hour = document.getElementById("fuHour").value, goal = document.getElementById("fuGoal").value.trim().slice(0, 120);
     if (!at) return toast("Choisissez une date."); fuSet(el.dataset.e, { at, hour, goal }); toast("Rendez-vous noté : il apparaîtra dans votre plan du jour."); openFollow(el.dataset.e); if (tab !== "coach") render(); },
@@ -6645,7 +6723,8 @@ const actions = {
   spotGo: async () => { spotKeep(); const d = spotDraft; if (d.name.trim().length < 2) return toast("Donnez un prénom à cette place.");
     try { const r = await api("POST", "team/spot", { name: d.name.trim(), under: d.under, kids: d.kids }); const nm = d.name.trim(); spotDraft = { name: "", under: "", kids: [] };
       teamRefresh(); teamAt = 0;
-      openSheet(`<div class="shead"><h3>La place de ${esc(nm)} est prête</h3>${closeBtn}</div><p class="lede" style="margin-top:6px">Elle apparaît en pointillés dans l'organigramme. Envoyez maintenant son lien à ${esc(nm)}.</p>${spotShare(nm, r.link, (spiderTeam || {}).name || "")}`);
+      openSheet(`<div class="shead"><h3>${esc(nm)} est dans votre réseau</h3>${closeBtn}</div><p class="lede" style="margin-top:6px">En pointillés dans le réseau, tant que ce partenaire n'a pas Recharge. Appuyez sur sa bulle pour noter ses chiffres du mois.</p>
+        <div class="tc-h">Si ce partenaire veut Recharge un jour</div>${spotShare(nm, r.link, (spiderTeam || {}).name || "")}`);
     } catch (e) { toast(e.message); } },
   spotDel: async el => { if (!confirm("Retirer cette place ? Les personnes rangées dessous remontent d'un cran.")) return;
     try { await api("POST", "team/spot", { remove: el.dataset.e }); toast("Place retirée."); openTeam(); } catch (e) { toast(e.message); } },

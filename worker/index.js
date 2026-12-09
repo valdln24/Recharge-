@@ -614,11 +614,11 @@ async function teamInfo(request, env, url) {
   const t = await env.DB.prepare("SELECT id, name, owner_id, code FROM teams WHERE id = ?").bind(u.team_id).first();
   if (!t) return json({ team: null });
   const owner = t.owner_id === u.id, min = TIERS.equipe.minSeats;
-  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name, spot_token FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
+  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name, spot_token, spot_info FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
     paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined,
-    name: x.display_name || undefined, spot: x.plan === "attente" || undefined }));
+    name: x.display_name || undefined, spot: x.plan === "attente" || undefined, manual: x.plan === "attente" && x.spot_info ? (() => { try { return JSON.parse(x.spot_info); } catch (e) { return undefined; } })() : undefined }));
   /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
   const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
   const under = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
@@ -813,6 +813,15 @@ async function teamSpot(request, env, url) {
   if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
   const t = await env.DB.prepare("SELECT id, owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
   const { byE, byId, below } = await teamRows(env, t.id), owner = t.owner_id === u.id, mine = x => owner || x.id === u.id || below(x, u.id);
+  if (body.info) {   // partenaire sans Recharge : ses chiffres du mois, notés à la main par une personne au-dessus
+    const sp = byE.get(String(body.info).toLowerCase());
+    if (!sp || sp.plan !== "attente" || !(owner || below(sp, u.id))) throw new HttpError(404, "Partenaire introuvable.");
+    const n = v => Math.max(0, Math.min(1e7, Math.round(+v || 0)));
+    const m = { month: new Date().toISOString().slice(0, 7), ca: n(body.ca), v: n(body.v), nc: n(body.nc), rec: n(body.rec), at: now() };
+    const rank = String(body.rank || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 40); if (rank) m.rank = rank;
+    await env.DB.prepare("UPDATE users SET spot_info = ? WHERE id = ?").bind(JSON.stringify(m), sp.id).run();
+    return json({ ok: true, manual: m });
+  }
   if (body.remove) {   // retirer une place jamais prise : ses personnes remontent d'un cran, rien n'est supprimé
     const sp = byE.get(String(body.remove).toLowerCase());
     if (!sp || sp.plan !== "attente" || !(owner || below(sp, u.id))) throw new HttpError(404, "Place introuvable.");
