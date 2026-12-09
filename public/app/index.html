@@ -1095,6 +1095,106 @@ label.field[style*="flex"]{min-height:44px}
   .coachfab{bottom:calc(76px + var(--badge) + env(safe-area-inset-bottom))}
   .toast{bottom:calc(80px + var(--badge) + env(safe-area-inset-bottom))}
 }
+
+/* ---------- Coach IA : sphère vivante, sans encadré ---------- */
+.ai{margin-top:0}
+.ai::before{content:"";position:absolute;z-index:-1;left:-24px;right:-24px;top:-70px;height:560px;pointer-events:none;filter:none;
+  background:radial-gradient(60% 46% at 50% 22%,rgba(255,138,61,.20),transparent 70%),radial-gradient(55% 40% at 78% 40%,rgba(95,123,255,.18),transparent 70%),radial-gradient(50% 36% at 18% 44%,rgba(255,94,158,.10),transparent 70%)}
+.ai.on::before{height:260px;opacity:.7}
+.ai-orb{position:relative;display:block;border-radius:50%;isolation:isolate;flex:none;animation:aiBreath 5.5s ease-in-out infinite}
+.ai-orb i{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+  background:conic-gradient(from 0deg,#ff8a3d,#ff5e9e,#b69cff,#5f7bff,#9fd6ff,#ffc29e,#ff8a3d);filter:saturate(1.15);animation:aiSpin 9s linear infinite}
+.ai-orb i::after{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 30% 70%,rgba(255,94,31,.9),transparent 45%),radial-gradient(circle at 72% 30%,rgba(95,123,255,.85),transparent 45%);filter:blur(10px);animation:aiSpin 6s linear infinite reverse}
+.ai-orb::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:1;pointer-events:none;
+  background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95) 0,rgba(255,255,255,.35) 18%,transparent 42%),radial-gradient(circle at 50% 120%,rgba(16,19,18,.18),transparent 60%);
+  box-shadow:inset 0 -8px 22px rgba(60,40,120,.18),inset 0 6px 16px rgba(255,255,255,.55)}
+.ai-orb.big{width:150px;height:150px;margin:6px auto 22px;box-shadow:0 34px 60px -26px rgba(255,94,31,.55),0 24px 70px -20px rgba(95,123,255,.45)}
+.ai-orb.big::before{content:"";position:absolute;inset:-22px;border-radius:50%;z-index:-1;background:radial-gradient(circle,rgba(255,138,61,.22),rgba(95,123,255,.12) 55%,transparent 72%);animation:aiHalo 5.5s ease-in-out infinite}
+.ai-orb.sm{width:40px;height:40px;box-shadow:0 8px 18px -8px rgba(95,123,255,.6)}
+.ai-orb.xs,.cm-av.ai-orb{width:28px;height:28px;background:none!important;box-shadow:0 6px 14px -6px rgba(255,94,31,.55)!important}
+.ai-orb.think,.ai-orb.think i{animation-duration:1.6s,2.2s}
+.ai-orb.think i{animation-duration:2.2s}
+@keyframes aiSpin{to{transform:rotate(360deg)}}
+@keyframes aiBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes aiHalo{0%,100%{opacity:.75;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+.ai-first{text-align:center;padding:34px 6px 18px}
+.ai-hi{margin:0 0 6px;font-size:1rem;font-weight:700;color:var(--ink-3)}
+.ai-first h1{margin:0 auto 12px;max-width:11em;font-size:2.05rem;line-height:1.08;letter-spacing:-.035em;font-weight:780}
+.ai-first .cx-rot{font-weight:550;font-size:.98rem;height:2.9em}
+.ai-sug{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -16px 14px;padding:4px 16px 10px;scrollbar-width:none}.ai-sug::-webkit-scrollbar{display:none}
+.ai-sug button{flex:none;width:84%;max-width:330px;scroll-snap-align:start;display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:24px;padding:14px;font:inherit;color:inherit;cursor:pointer;
+  background:linear-gradient(120deg,rgba(255,255,255,.96),rgba(255,255,255,.82));box-shadow:0 1px 2px rgba(16,19,18,.05),0 18px 36px -22px rgba(60,40,120,.45)}
+.ai-sug-ic{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff}.ai-sug-ic svg{width:20px;height:20px}
+.ai-sug-t{flex:1;min-width:0}.ai-sug-t b{display:block;font-size:.92rem;font-weight:800}.ai-sug-t em{display:block;font-style:normal;font-size:.8rem;color:var(--ink-2);line-height:1.35;margin-top:2px}.ai-sug-t em b{display:inline;font-size:inherit}
+.ai-go{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font-size:1.2rem;color:var(--ink-2)}
+.ai-dock{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));z-index:5;padding:8px 0 2px;margin:0 -4px}
+.ai-dock::before{content:"";position:absolute;inset:-14px -12px -10px;z-index:-1;background:linear-gradient(to bottom,transparent,var(--bg) 38%);pointer-events:none}
+.ai-bar{display:flex;align-items:flex-end;gap:8px;margin:0;padding:6px;border-radius:30px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:0 1px 2px rgba(16,19,18,.06),0 22px 44px -24px rgba(60,40,120,.5),inset 0 0 0 1px rgba(16,19,18,.06)}
+.ai-bar textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;font:inherit;font-size:1.02rem;line-height:1.35;color:var(--ink);padding:11px 4px;max-height:9em}
+.ai-ic,.ai-send{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:0}
+.ai-ic{background:var(--surface-2);color:var(--ink-2)}.ai-ic svg,.ai-send svg{width:20px;height:20px}
+.ai-send{background:var(--ink);color:#fff;box-shadow:0 8px 18px -8px rgba(16,19,18,.6)}.ai-send:disabled{opacity:.45}
+.ai-chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:0 16px 2px;scrollbar-width:none}.ai-chips::-webkit-scrollbar{display:none}
+.ai-chips button{flex:none;border:0;border-radius:99px;padding:9px 14px;font:inherit;font-size:.84rem;font-weight:650;color:var(--ink-2);cursor:pointer;background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(16,19,18,.07)}
+.ai-can{margin-top:22px}.ai-can>summary{cursor:pointer;font-weight:750;color:var(--ink-2);font-size:.92rem;padding:8px 2px;list-style:none;text-align:center}.ai-can>summary::-webkit-details-marker{display:none}
+.ai-top{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:6;display:flex;align-items:center;gap:12px;margin:0 -16px;padding:10px 16px;
+  background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.ai-who{flex:1;min-width:0}.ai-who b{display:block;font-size:1.02rem;font-weight:800}.ai-who small{display:flex;align-items:center;gap:6px;font-size:.76rem;font-weight:650;color:var(--ink-3)}
+.ai-who small i{width:7px;height:7px;border-radius:50%;background:#2BA35F;box-shadow:0 0 0 3px rgba(43,163,95,.18)}
+.ai-new{flex:none;display:flex;align-items:center;gap:6px;border:0;border-radius:99px;padding:8px 13px 8px 10px;font:inherit;font-size:.82rem;font-weight:750;color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px rgba(16,19,18,.08);cursor:pointer}.ai-new svg{width:16px;height:16px}
+.ai-log{gap:16px;padding:14px 0 8px}
+.ai .cm.me{border-radius:22px 22px 6px 22px;padding:11px 15px;box-shadow:0 10px 22px -16px rgba(16,19,18,.7)}
+.ai .cm.bot{gap:10px}
+.ai .cm-b{background:var(--surface);border-radius:6px 22px 22px 22px;padding:13px 14px;box-shadow:0 1px 2px rgba(16,19,18,.04),0 16px 34px -24px rgba(60,40,120,.45)}
+.ai .cm-b .bubble{background:var(--surface-2);box-shadow:none;border:0}
+.ai .chatbox{all:unset}
+@media (prefers-reduced-motion:reduce){.ai-orb,.ai-orb i,.ai-orb i::after,.ai-orb.big::before{animation:none!important}}
+
+/* ---------- Réseau vivant (organigramme) ---------- */
+.nw{position:relative;width:100%;max-width:380px;aspect-ratio:1;margin:6px auto 4px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(255,138,61,.16),transparent 30%),radial-gradient(circle at 50% 50%,rgba(95,123,255,.10),transparent 62%)}
+.nw-orb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1.5px dashed var(--line-2);pointer-events:none}
+.nw-orb.o2{border-style:dotted;opacity:.8}
+.nw-ring{position:absolute;inset:0;animation:nwSpin 140s linear infinite}
+.nw-ring.r2{animation-duration:220s;animation-direction:reverse}
+.nw-slot{position:absolute;left:50%;top:50%;width:0;height:0}
+.nw-n{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;
+  animation:nwSpin 140s linear infinite reverse,nwIn .55s cubic-bezier(.2,.9,.3,1.3) var(--d) both}
+.r2 .nw-n{animation:nwSpin 220s linear infinite,nwIn .55s cubic-bezier(.2,.9,.3,1.3) var(--d) both}
+.nw-dot{position:relative;display:grid;place-items:center;border-radius:50%;background:var(--surface);color:var(--ink);font-weight:800;font-size:.86rem;
+  box-shadow:0 0 0 3px var(--st,#C9C3CC),0 10px 22px -12px rgba(16,19,18,.5)}
+.nw-dot.ok{--st:#2BA35F}.nw-dot.mid{--st:#FF9F1C}.nw-dot.bad{--st:#E5484D}.nw-dot.off{--st:#C9C3CC}
+.nw-dot.team{background:var(--gradB);color:#fff;font-size:1rem}
+.nw-dot.sp{background:transparent;box-shadow:none;border:2px dashed var(--ink-3);color:var(--ink-3)}
+.nw-dot em{font-style:normal;position:relative;z-index:1}
+.nw-dot u{position:absolute;right:-4px;top:-4px;z-index:2;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--ink);color:#fff;font-size:.66rem;font-weight:800;text-decoration:none;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.nw-sat{position:absolute;inset:0;animation:nwSpin 16s linear infinite}
+.nw-sat b{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#C9C3CC;box-shadow:0 0 0 2px var(--bg)}
+.nw-sat b.ok{background:#2BA35F}.nw-sat b.mid{background:#FF9F1C}.nw-sat b.bad{background:#E5484D}.nw-sat b.sp{background:transparent;border:1.5px dashed var(--ink-3);box-shadow:none}
+.nw-n small{max-width:76px;font-size:.7rem;font-weight:750;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--bg) 75%,transparent);border-radius:99px;padding:1px 6px}
+.nw-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;z-index:2}
+.nw-cd{position:relative;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#fff;font-size:1.7rem;font-weight:800;
+  box-shadow:0 18px 36px -14px rgba(255,94,31,.7),inset 0 -6px 16px rgba(0,0,0,.12),inset 0 6px 14px rgba(255,255,255,.35);animation:aiBreath 5s ease-in-out infinite}
+.nw-cd::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid rgba(255,94,31,.25);animation:nwPulse 3.2s ease-out infinite}
+.nw-cd.sp{background:transparent;border:2px dashed var(--ink-3);color:var(--ink-3);box-shadow:none}
+.nw-cd em{font-style:normal}
+.nw-c small{font-size:.8rem;font-weight:800;background:var(--surface);border-radius:99px;padding:3px 10px;box-shadow:0 6px 14px -10px rgba(16,19,18,.5)}
+.nw-empty{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:.8rem;color:var(--ink-3);font-weight:650;margin:0}
+.nw-up{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px;margin:2px 0 6px}
+.nw-upc{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:750;color:var(--ink-2);background:var(--surface);border-radius:99px;padding:3px 10px 3px 3px;box-shadow:inset 0 0 0 1px rgba(16,19,18,.07)}
+.nw-upc i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.66rem;font-weight:800;background:var(--surface-2)}
+.nw-upc.sp i{background:transparent;border:1.5px dashed var(--ink-3)}.nw-upc.me{background:var(--ink);color:#fff}.nw-upc.me i{background:var(--grad);color:#fff}
+.nw-upl{width:10px;height:2px;border-radius:2px;background:var(--line-2)}
+.nw-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:6px 0 0;font-size:.74rem;font-weight:700;color:var(--ink-3)}
+.nw-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0;background:#C9C3CC}.nw-leg i.ok{background:#2BA35F}.nw-leg i.mid{background:#FF9F1C}.nw-leg i.bad{background:#E5484D}.nw-leg i.sp{background:transparent;border:1.5px dashed var(--ink-3)}
+.nw-list{margin-top:12px}.nw-list>summary{cursor:pointer;font-weight:750;color:var(--ink-2);font-size:.9rem;padding:8px 2px;text-align:center;list-style:none}.nw-list>summary::-webkit-details-marker{display:none}
+@keyframes nwSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.nw-ring{animation-name:nwSpinR}.nw-sat{animation-name:nwSpinR}
+@keyframes nwSpinR{to{transform:rotate(360deg)}}
+@keyframes nwIn{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+@keyframes nwPulse{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+@media (prefers-reduced-motion:reduce){.nw-ring,.nw-n,.nw-sat,.nw-cd,.nw-cd::before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1790,13 +1890,39 @@ function tcRequests(t) {
 /* L'organigramme : sa lignée au-dessus (les noms seulement), puis tout ce qui est sous soi, dépliable */
 function tcOrg(t, T, e, me) {
   const isRoot = e === T.root, L = isRoot ? (t.lineage || []) : [];
-  const up = L.map(p => `<div class="og-up"><span class="og-av${p.spot ? " sp" : ""}">${tcIni(p.name)}</span><span class="tc-b"><b>${esc(p.name)}</b><small>${p.owner ? "tête de réseau" : p.spot ? "place en attente" : "responsable"}${p.group ? ` · ${esc(p.group)}` : ""}</small></span></div>`).join("");
   const n = T.under(e), spots = n.filter(x => x.spot).length;
-  return `<div class="tc-h">${isRoot ? "Ma place dans le réseau" : "Cette équipe"} <em>${n.length ? `${n.filter(x => !x.spot).length} dessous` : ""}${spots ? ` · ${spots} en attente` : ""}</em></div>
-    <div class="og">${up ? `<div class="og-line">${up}</div>` : ""}${ogNode(T, T.by.get(e), 0, me)}</div>
-    ${n.some(x => T.hasKids(x.email)) ? `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn soft" style="flex:1" data-act="ogAll" data-v="1">Tout déplier</button><button class="btn soft" style="flex:1" data-act="ogAll" data-v="0">Tout replier</button></div>` : ""}
-    <button class="btn soft" style="margin-top:8px" data-act="spotNew" data-e="${esc(e)}">Réserver une place à quelqu'un</button>
-    <p class="tc-note">Pointillés : une place réservée à quelqu'un qui n'a pas encore Recharge. Appuyez sur un nom pour voir sa fiche, sur la flèche pour ouvrir ce qui est dessous.${t.owner ? "" : " Vous voyez les personnes au-dessus de vous et toute votre partie, jamais les branches à côté."}</p>`;
+  const up = L.length ? `<div class="nw-up">${L.map(p => `<span class="nw-upc${p.spot ? " sp" : ""}"><i>${tcIni(p.name)}</i>${esc(p.name)}</span>`).join('<span class="nw-upl" aria-hidden="true"></span>')}<span class="nw-upl" aria-hidden="true"></span><span class="nw-upc me"><i>${tcIni(tmName(e))}</i>Vous</span></div>` : "";
+  return `<div class="tc-h">${isRoot ? "Mon réseau" : "Cette équipe"} <em>${n.length ? `${n.filter(x => !x.spot).length} dessous` : ""}${spots ? ` · ${spots} en attente` : ""}</em></div>
+    ${up}${nwHTML(T, e, me)}
+    <div class="nw-leg"><span><i class="ok"></i>actif</span><span><i class="mid"></i>à accompagner</span><span><i class="bad"></i>décroche</span><span><i class="sp"></i>place réservée</span></div>
+    <p class="tc-note" style="text-align:center">Appuyez sur une bulle pour entrer dans son équipe, sur le centre pour voir sa fiche. Les petits points qui tournent autour : les personnes de chaque équipe.</p>
+    <button class="btn soft" style="margin-top:10px" data-act="spotNew" data-e="${esc(e)}">Réserver une place à quelqu'un</button>
+    <details class="nw-list"${ogListOpen ? " open" : ""}><summary>Voir en liste</summary>
+      <div class="og">${ogNode(T, T.by.get(e), 0, me)}</div>
+      ${n.some(x => T.hasKids(x.email)) ? `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn soft" style="flex:1" data-act="ogAll" data-v="1">Tout déplier</button><button class="btn soft" style="flex:1" data-act="ogAll" data-v="0">Tout replier</button></div>` : ""}</details>
+    ${t.owner ? "" : `<p class="tc-note">Vous voyez les personnes au-dessus de vous et toute votre partie, jamais les branches à côté.</p>`}`;
+}
+/* Le réseau vivant : la personne au centre, ses partenaires et équipes en orbite ; autour de chaque équipe, ses membres gravitent en petits points */
+let ogListOpen = false;
+function nwHTML(T, e, me) {
+  const c = T.by.get(e) || {}, kids = T.kids.get(e) || [];
+  const ring1 = kids.slice(0, 8), ring2 = kids.slice(8, 22), more = kids.length - 22;
+  const node = (x, i, N, R, k) => {
+    const a = (360 / N) * i - 90, sub = T.under(x.email).filter(m => !m.spot), kk = T.kids.get(x.email) || [];
+    const st = x.spot ? "sp" : tmStatus(x.stats)[0], team = kk.length > 0, sz = team ? Math.min(60, 42 + Math.round(Math.sqrt(sub.length) * 5)) : k === 2 ? 34 : 40;
+    const sats = kk.slice(0, 7).map((m, j) => `<b style="transform:rotate(${Math.round(360 / Math.min(7, kk.length) * j)}deg) translateX(${sz / 2 + 7}px)" class="${m.spot ? "sp" : tmStatus(m.stats)[0]}"></b>`).join("");
+    const nm = tmName(x.email), lab = x.group && !x.owner ? x.group : nm;
+    const rad = a * Math.PI / 180;
+    return `<div class="nw-slot" style="left:${(50 + R * Math.cos(rad)).toFixed(2)}%;top:${(50 + R * Math.sin(rad)).toFixed(2)}%"><button class="nw-n" style="--d:${(i * .05 + (k - 1) * .25).toFixed(2)}s" data-act="${team ? "tcGo" : x.spot ? "ogSpot" : "tmDetail"}" data-e="${esc(x.email)}" aria-label="${esc(lab)}${team ? ` : ${sub.length + 1} personnes` : ""}">
+      <span class="nw-dot ${st}${team ? " team" : ""}" style="width:${sz}px;height:${sz}px">${team ? `<span class="nw-sat">${sats}</span>` : ""}<em>${tcIni(lab)}</em>${team ? `<u>${sub.length + 1}</u>` : ""}</span>
+      <small>${esc(lab.length > 11 ? lab.slice(0, 10) + "…" : lab)}</small></button></div>`; };
+  const ring = (list, R, k) => list.length ? `<div class="nw-orb o${k}" style="width:${R * 2}%;height:${R * 2}%"></div><div class="nw-ring r${k}">${list.map((x, i) => node(x, i, list.length, R, k)).join("")}</div>` : "";
+  const cn = c.group && !c.owner ? c.group : c.owner ? (spiderTeam || {}).name || tmName(e) : tmName(e);
+  return `<div class="nw${ring2.length ? " two" : ""}">
+    ${ring(ring1, ring2.length ? 29 : 34, 1)}${ring(ring2, 45, 2)}
+    <button class="nw-c" data-act="${c.spot ? "ogSpot" : "tmDetail"}" data-e="${esc(e)}"><span class="nw-cd${c.spot ? " sp" : ""}"><em>${tcIni(cn)}</em></span><small>${esc(cn.length > 14 ? cn.slice(0, 13) + "…" : cn)}${e === me ? " (vous)" : ""}</small></button>
+    ${!kids.length ? `<p class="nw-empty">Personne sous ${e === me ? "vous" : "cette place"} pour l'instant.<br>Invitez quelqu'un ou réservez une place.</p>` : ""}
+  </div>${more > 0 ? `<p class="tc-note" style="text-align:center">Et ${more} autres : voir en liste.</p>` : ""}`;
 }
 function ogNode(T, x, depth, me) {
   if (!x) return "";
@@ -5048,37 +5174,43 @@ function viewCoach() {
   const msgs = chat.length ? chat : DEMO ? demoChat() : [];
   /* Un chatbot épuré, à la façon des meilleurs outils d'IA : un titre, une phrase qui change, une grande zone pour écrire.
      L'ancien bandeau « Mon coach » (.coachhero) et la liste à emojis sont gardés en CSS mais plus affichés. */
+  /* Le coach IA, façon assistant moderne : une sphère vivante, une phrase d'accueil, des suggestions, une barre d'écriture en pilule.
+     Pas d'encadré : la conversation se lit directement sur la page. L'ancienne mise en page (.cx-hero, .chatbox) reste en CSS. */
   const box = `${chatImgs.length ? `<div class="chatimgs">${chatImgs.map((x, k) => `<div class="chatimg"><img src="${x}" alt="Capture à envoyer"><button data-act="chatImgX" data-k="${k}" aria-label="Retirer la capture">${I.x}</button></div>`).join("")}</div>` : ""}
-    <form id="chatForm" class="cx-box"><textarea id="chatQ" rows="${msgs.length ? 1 : 2}" placeholder="${msgs.length ? "Votre message…" : "Elle me dit que c'est trop cher, je réponds quoi ?"}"></textarea>
-      <div class="cx-row"><label class="cx-plus chatpic" title="Ajouter une photo : son profil, la conversation">${CX.plus}<input type="file" id="chatFile" accept="image/*" multiple class="hidden"></label>
-        <span class="cx-tip">Photo du profil ou de la conversation</span>
-        <button class="chatgo cx-send" type="submit" aria-label="Envoyer" ${chatBusy ? "disabled" : ""}>${CX.send}</button></div></form>`;
-  let h = `<section class="cx">`;
+    <form id="chatForm" class="ai-bar"><label class="ai-ic chatpic" title="Ajouter une photo : son profil, la conversation" aria-label="Ajouter une photo">${CX.plus}<input type="file" id="chatFile" accept="image/*" multiple class="hidden"></label>
+      <textarea id="chatQ" rows="1" placeholder="${msgs.length ? "Votre message…" : "Posez votre question…"}"></textarea>
+      <button class="chatgo ai-send" type="submit" aria-label="Envoyer" ${chatBusy ? "disabled" : ""}>${CX.send}</button></form>`;
+  const chips = list => `<div class="ai-chips">${list.map(q => `<button data-act="chatIdea">${esc(q)}</button>`).join("")}</div>`;
+  let h = `<section class="cx ai${msgs.length ? " on" : ""}">`;
   if (!msgs.length) {
-    /* Comme Lovable : le premier écran ne montre que le titre, la phrase qui change et la zone pour écrire ; le reste est dessous */
-    h += `<div class="cx-first"><div class="cx-hero"><span class="cx-mark">${MARK}</span><h1>Votre coach IA<br>de la vente directe</h1><p class="cx-kick">La première IA experte du développement commercial des VDI</p>
-      <p class="cx-rot" aria-live="off">${CX_ROT.map((t, k) => `<span style="animation-delay:${k * 3}s">${esc(t)}</span>`).join("")}</p></div>${box}</div>`;
+    const fn = firstName(myName() || ""), hr = new Date().getHours();
+    h += `<div class="ai-first"><div class="ai-orb big${chatBusy ? " think" : ""}" aria-hidden="true"><i></i></div>
+      <p class="ai-hi">${hr >= 18 ? "Bonsoir" : "Bonjour"}${fn ? " " + esc(fn) : ""}</p>
+      <h1>Qu'est-ce qu'on fait avancer aujourd'hui ?</h1>
+      <p class="cx-rot" aria-live="off">${CX_ROT.map((t, k) => `<span style="animation-delay:${k * 3}s">${esc(t)}</span>`).join("")}</p></div>`;
     const opps = isPaidS() ? coachOpps() : [];
-    if (opps.length) h += `<div class="cx-opps"><p>Vos opportunités du jour</p>${opps.map(([ic, l, q]) => `<button data-act="chatIdea" data-q="${esc(q)}"><span>${ic}</span><em>${l}</em><i>Que faire ?</i></button>`).join("")}</div>`;
-    h += `<div class="ideas cx-ideas">${CHAT_IDEAS.map(q => `<button data-act="chatIdea">${esc(q)}</button>`).join("")}</div>`;
-    h += `<ul class="cx-feats">
+    if (opps.length) h += `<div class="ai-sug">${opps.map(([ic, l, q]) => `<button data-act="chatIdea" data-q="${esc(q)}"><span class="ai-sug-ic">${ic}</span><span class="ai-sug-t"><b>Suggestion du coach</b><em>${l}</em></span><span class="ai-go" aria-hidden="true">›</span></button>`).join("")}</div>`;
+    h += `<div class="ai-dock">${box}${chips(CHAT_IDEAS)}</div>`;
+    h += `<details class="ai-can"><summary>Ce que votre coach sait faire</summary><ul class="cx-feats">
       <li><span>${CX.photo}</span><p><b>Profil et conversation en photo</b> : la meilleure réponse, personnalisée</p></li>
       <li><span>${CX.talk}</span><p><b>Quoi répondre, comment l'aborder</b>, comment lever une objection</p></li>
       <li><span>${CX.idea}</span><p><b>${IDEAS_N} idées</b> pour trouver des clients, fidéliser, recruter, animer votre équipe</p></li>
       <li><span>${CX.pin}</span><p><b>Près de chez vous</b> : événements, salons, partenaires (offre Pro)</p></li>
       <li><span>${CX.mem}</span><p><b>Il retient ce qui compte</b>, et vous gardez la main sur sa mémoire</p></li></ul>
       <p class="cscope">Il ne parle que de votre activité commerciale, et ne traite jamais d'informations confidentielles (mots de passe, carte, codes, identifiants de votre marque).</p>
-      <details class="cx-how"><summary>Voir un exemple</summary>${coachDemo()}</details>`;
+      <details class="cx-how"><summary>Voir un exemple</summary>${coachDemo()}</details></details>`;
   } else {
-    h += `<div class="cx-top"><span class="cx-mark sm">${MARK}</span><b>Votre coach IA</b><button class="linkbtn" style="margin:0 0 0 auto;width:auto" data-act="chatNew">Nouvelle conversation</button></div>
-    <div class="card chatbox"><div class="chatlog" id="chatlog">${msgs.map((m, i) => m.role === "user"
+    h += `<div class="ai-top"><span class="ai-orb sm${chatBusy ? " think" : ""}" aria-hidden="true"><i></i></span><span class="ai-who"><b>Coach Recharge</b><small><i></i>${chatBusy ? "Réfléchit…" : "Expert de la vente directe"}</small></span>
+      <button class="ai-new" data-act="chatNew" aria-label="Nouvelle conversation">${CX.plus}<span>Nouveau</span></button></div>
+    <div class="chatlog ai-log" id="chatlog">${msgs.map((m, i) => m.role === "user"
       ? `<div class="cm me">${(m.imgs || (m.img ? [m.img] : [])).map(x => `<img src="${x}" alt="Capture envoyée">`).join("")}${m.text ? `<p>${esc(m.text)}</p>` : ""}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div>`
-      : `<div class="cm bot"><span class="cm-av">${MARK}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Essayer 7 jours gratuits</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div></div>` + box;
+      : `<div class="cm bot"><span class="cm-av ai-orb xs" aria-hidden="true"><i></i></span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Essayer 7 jours gratuits</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
+    <div class="ai-dock">${box}${chatBusy ? "" : chips(CHAT_IDEAS.slice(0, 4))}</div>`;
   }
   const lastBot = msgs.filter(m => m.role === "assistant").slice(-1)[0];
   if (lastBot && lastBot.res && !lastBot.pending && !chatBusy) h += coachBonus();
   h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans le Pro · <a href="#" data-act="accUpgrade">Essayer le Pro 7 jours</a></p>` : ""}
-    <p class="chatpriv">🔒 Les captures sont oubliées après la réponse. Évitez les informations sensibles (santé, adresse…).</p>
+    <p class="chatpriv">Les captures sont oubliées après la réponse. Évitez les informations sensibles (santé, adresse…).</p>
     ${COACH_OK || DEMO ? "" : `<div class="miss">⏳ Le coach IA sera bientôt activé.</div>`}</section>`;
   h += teamEntry();
   const mem = memList();
@@ -6506,8 +6638,8 @@ const actions = {
     ta.value = `Je suis responsable d'équipe et je prépare mon rendez-vous avec mon partenaire ${nm}${f.at ? ` (${fuDate(f.at)}${f.hour ? ` à ${f.hour}` : ""})` : ""}.${f.goal ? ` Objectif du rendez-vous : ${f.goal}.` : ""} Ses chiffres : ${tmFacts(x && x.stats)}.${notes ? ` Mes notes du dernier point : ${notes}.` : ""} Prépare-moi ce rendez-vous : ce que je peux féliciter, ses blocages probables, 3 questions à lui poser, et un petit objectif réaliste pour la semaine prochaine. Bienveillant, sans pression.`;
     ta.focus();
   },
-  ogTog: el => { const e = el.dataset.e; if (ogOpen.has(e)) ogOpen.delete(e); else ogOpen.add(e); render(); },
-  ogAll: el => { const t = spiderTeam; if (!t) return; if (el.dataset.v === "1") { const T = teamTree(t); [T.root, ...T.under(T.root).map(x => x.email)].forEach(e => ogOpen.add(e)); } else ogOpen.clear(); render(); },
+  ogTog: el => { ogListOpen = true; const e = el.dataset.e; if (ogOpen.has(e)) ogOpen.delete(e); else ogOpen.add(e); render(); },
+  ogAll: el => { ogListOpen = true; const t = spiderTeam; if (!t) return; if (el.dataset.v === "1") { const T = teamTree(t); [T.root, ...T.under(T.root).map(x => x.email)].forEach(e => ogOpen.add(e)); } else ogOpen.clear(); render(); },
   ogSpot: el => openSpot(el.dataset.e),
   spotNew: el => openSpotNew(el.dataset.e || ""),
   spotGo: async () => { spotKeep(); const d = spotDraft; if (d.name.trim().length < 2) return toast("Donnez un prénom à cette place.");
