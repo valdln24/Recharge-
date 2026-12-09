@@ -874,6 +874,8 @@ async function teamRequest(request, env) {
   if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
   const me = await env.DB.prepare("SELECT referred_by FROM users WHERE id = ?").bind(u.id).first();
   if (!me || !me.referred_by) throw new HttpError(400, "Vous êtes en haut du réseau : placez directement vos partenaires.");
+  /* au-dessus, une place en attente ne peut pas répondre : la demande va à la première vraie personne au-dessus */
+  { const { byId } = await teamRows(env, u.team_id); for (let n = 0; n < 50; n++) { const x = byId.get(me.referred_by); if (!x || x.plan !== "attente" || !x.referred_by) break; me.referred_by = x.referred_by; } }
   if (body.cancel) { await env.DB.prepare("UPDATE place_requests SET status = 'cancelled' WHERE from_user = ? AND status = 'open'").bind(u.id).run(); return json({ ok: true }); }
   const note = String(body.note || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 200);
   if (note.length < 2) throw new HttpError(400, "Écrivez les prénoms des personnes que vous avez fait venir.");

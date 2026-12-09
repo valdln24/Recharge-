@@ -1004,6 +1004,30 @@ h1,h2,h3,h4,.title,.obq{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Dis
 .tc-pod:nth-child(1) em{background:#ffd76a}.tc-pod:nth-child(2) em{background:#e3e6ea}.tc-pod:nth-child(3) em{background:#f3c9a6}
 .tc-acts{display:flex;gap:6px;flex:none}
 .tc-note{font-size:.78rem;color:var(--ink-3);font-weight:650;line-height:1.45;margin:10px 4px 0}
+/* Onglet Équipe : page plein écran et organigramme */
+.tp-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.tp-top .title{margin-bottom:0}
+.tp-role{flex:none;font-size:.74rem;font-weight:800;border-radius:99px;padding:6px 11px;background:var(--o-soft);color:var(--o-text)}
+.tp .tc-hero{margin-top:12px}
+.tp .tc-seg{top:calc(56px + env(safe-area-inset-top))}
+.tp-req{background:var(--b-soft);border-radius:22px;padding:14px 16px;margin-top:12px}.tp-req b{font-size:.95rem}.tp-req p{margin:3px 0 10px;font-size:.86rem;color:var(--ink-2)}
+.tp-req.mine{background:var(--surface-2)}
+.og{background:var(--surface);border-radius:24px;padding:10px 8px 8px;box-shadow:var(--shadow)}
+.og-line{position:relative;margin:0 0 4px 26px;padding-bottom:4px}
+.og-up{display:flex;align-items:center;gap:10px;padding:6px;opacity:.62}
+.og-up .og-av{width:30px;height:30px;font-size:.8rem}
+.og-up+.og-up{position:relative}.og-up+.og-up::before{content:"";position:absolute;left:20px;top:-6px;height:10px;border-left:2px solid var(--line-2)}
+.og-k{margin-left:12px;padding-left:12px;border-left:2px solid var(--line)}
+.og-r{display:flex;align-items:center;gap:2px}
+.og-t,.og-t0{flex:none;width:26px;height:26px}
+.og-t{display:grid;place-items:center;border:0;border-radius:9px;background:var(--surface-2);color:var(--ink-2);cursor:pointer;padding:0;transition:transform .18s ease}
+.og-t.on{transform:rotate(90deg)}
+.og-p{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:7px 6px;border-radius:14px;cursor:pointer}
+.og-p:active{background:var(--surface-2)}
+.og-p .tc-b b{font-size:.94rem}.og-p .tc-b em{font-style:normal;font-weight:650;color:var(--ink-3)}
+.og-av{position:relative;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;background:var(--surface-2);color:var(--ink)}
+.og-av.me{background:var(--grad);color:#fff}
+.og-av.sp,.tc-av.og-sp{background:transparent;border:1.5px dashed var(--ink-3);color:var(--ink-3)}
+.og-av i{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--surface);background:#C9C3CC}.og-av i.ok{background:#2BA35F}.og-av i.mid{background:#FF9F1C}.og-av i.bad{background:#E5484D}
 .tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;background:#C9C3CC}.tmdot.ok{background:#2BA35F}.tmdot.mid{background:#FF9F1C}.tmdot.bad{background:#E5484D}
 .endlink{text-decoration:none}
 /* champs : remplissage gris iOS, sans contour ; blanc et liseré orange quand on écrit */
@@ -1314,6 +1338,7 @@ async function afterLogin(r) {
   let ensuite = null; try { ensuite = localStorage.getItem("recharge.ensuite"); localStorage.removeItem("recharge.ensuite"); } catch (e) {}
   if (ensuite === "parrain") setTimeout(() => openParrain(), 900);
   if (ensuite === "equipe") setTimeout(() => joinTeam(), 900);
+  if (ensuite === "place") setTimeout(() => placeOffer(), 900);
   setTimeout(takeHandovers, 1500);   // clients confiés par une personne de l'équipe
   setTimeout(teamPulse, 1800);   // bravos reçus, défi et podium de l'équipe
   if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
@@ -1475,7 +1500,9 @@ async function joinTeam(code) {
   catch (e) { toast(e.message); }
 }
 /* Équipe : les indicateurs de la tête de réseau (calculés par le serveur depuis la sauvegarde des membres ; des totaux, jamais de client) */
-const tmName = e => String(e || "").split("@")[0];
+const TM_NAMES = new Map();   // prénom choisi (places en attente, display_name) ; sinon le début de l'email
+const tmName = e => TM_NAMES.get(e) || String(e || "").split("@")[0];
+function tmNamesSet(t) { TM_NAMES.clear(); if (t) [...(t.members || []), ...(t.sub || [])].forEach(x => { if (x && x.name) TM_NAMES.set(x.email, x.name); }); }
 function tmStatus(st) {
   if (!st) return ["off", "Pas encore démarré"];
   const d = st.last ? Math.floor((Date.now() - new Date(st.last + "T12:00:00")) / 864e5) : 999;
@@ -1678,6 +1705,129 @@ function openNode(e) {
   const T = teamTree(t); if (e === T.root) return openTeam();
   openSheet(`<div class="shead"><h3>${esc(T.name(e))}</h3>${closeBtn}</div>${nodeHTML(t, e)}<button class="btn soft" style="margin-top:10px" data-act="teamOpen">Retour à mon équipe</button>`);
 }
+/* ---------- Onglet Équipe ----------
+   Pour toute personne d'une équipe, l'onglet du bas « Équipe » remplace « Clients » (les clients restent dans le Menu).
+   On y voit sa place (sa lignée au-dessus, les noms seulement), son organigramme (tout ce qui est sous soi, jamais les branches à côté),
+   les places en attente (une personne pas encore sur Recharge a déjà sa case) et les demandes de rangement. */
+const inTeam = () => !DEMO && !!session && !!(session.team || session.plan === "equipe");
+let teamData, teamAt = 0, teamBusy = false;
+const ogOpen = new Set();
+function setTeam(t) {
+  teamData = t || null; spiderTeam = t || null; teamAt = Date.now(); tmNamesSet(t);
+  if (t && !t.owner && !t.sub) t.sub = [{ email: (session && session.email) || "moi", me: true, name: t.myName, group: t.group }];   // partenaire sans personne dessous : son organigramme, c'est sa place
+}
+function teamRefresh() {
+  if (teamBusy || !session) return; teamBusy = true;
+  api("GET", "team").then(r => { setTeam(r.team); if (tab === "team") render(); })
+    .catch(e => { teamAt = Date.now(); if (teamData === undefined) { teamData = { err: e.message }; if (tab === "team") render(); } })
+    .finally(() => { teamBusy = false; });
+}
+function viewTeam() {
+  if (teamData === undefined || Date.now() - teamAt > 60000) teamRefresh();
+  if (teamData === undefined) return `<h1 class="title">Mon équipe</h1><div class="tc-hero" style="min-height:150px"><small>Chargement</small><h2>…</h2></div>`;
+  if (teamData && teamData.err) return `<h1 class="title">Mon équipe</h1><p class="lede">${esc(teamData.err)}</p><button class="btn soft" data-act="teamOpen">Réessayer</button>`;
+  if (!teamData) return `<h1 class="title">Mon équipe</h1><p class="lede">Vous n'êtes dans aucune équipe pour l'instant.</p>
+    <div class="card pad" style="margin-top:12px"><b>On vous a envoyé un lien d'équipe ?</b><p class="hint" style="margin:4px 0 8px">Collez-le ici : vous arrivez directement au bon endroit, sous la personne qui vous l'a envoyé.</p>
+      <input class="input" id="teamPaste" placeholder="Lien ou code d'équipe" autocomplete="off"><button class="btn primary" style="margin-top:8px" data-act="teamPasteGo">Rejoindre</button></div>
+    <button class="btn soft" style="margin-top:12px" data-act="upTeamOpen">Créer mon équipe</button>`;
+  return tcRender(true);
+}
+/* Part pas encore payée : on le dit tout en haut */
+function tcPay(t) {
+  if (t.owner || t.active || t.ownSub) return "";
+  return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--o2)"><b>Votre part d'équipe n'est pas encore active</b><p class="hint" style="margin:4px 0 8px">Vous avez votre place dans l'équipe. Payez votre part pour retrouver tout Recharge (coach, clients illimités…).</p><button class="btn orange" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button></div>`;
+}
+/* Demandes de rangement : « des personnes venues grâce à moi ne sont pas sous moi » */
+function tcRequests(t) {
+  let h = (t.requests || []).map(r => `<div class="tp-req"><b>${esc(r.name)} demande à ranger des personnes sous sa place</b><p>« ${esc(r.note)} »</p>
+    <div style="display:flex;gap:8px"><button class="btn sm primary" data-act="reqOpen" data-id="${esc(r.id)}">Ranger</button><button class="btn sm soft" data-act="reqNo" data-id="${esc(r.id)}">Refuser</button></div></div>`).join("");
+  if (t.myRequest) h += `<div class="tp-req mine"><b>Votre demande est envoyée</b><p>« ${esc(t.myRequest.note)} » : votre responsable va ranger ces personnes sous vous.</p><button class="linkbtn" style="margin:0" data-act="placeReqCancel">Annuler la demande</button></div>`;
+  return h;
+}
+/* L'organigramme : sa lignée au-dessus (les noms seulement), puis tout ce qui est sous soi, dépliable */
+function tcOrg(t, T, e, me) {
+  const isRoot = e === T.root, L = isRoot ? (t.lineage || []) : [];
+  const up = L.map(p => `<div class="og-up"><span class="og-av${p.spot ? " sp" : ""}">${tcIni(p.name)}</span><span class="tc-b"><b>${esc(p.name)}</b><small>${p.owner ? "tête de réseau" : p.spot ? "place en attente" : "responsable"}${p.group ? ` · ${esc(p.group)}` : ""}</small></span></div>`).join("");
+  const n = T.under(e), spots = n.filter(x => x.spot).length;
+  return `<div class="tc-h">${isRoot ? "Ma place dans le réseau" : "Cette équipe"} <em>${n.length ? `${n.filter(x => !x.spot).length} dessous` : ""}${spots ? ` · ${spots} en attente` : ""}</em></div>
+    <div class="og">${up ? `<div class="og-line">${up}</div>` : ""}${ogNode(T, T.by.get(e), 0, me)}</div>
+    ${n.some(x => T.hasKids(x.email)) ? `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn soft" style="flex:1" data-act="ogAll" data-v="1">Tout déplier</button><button class="btn soft" style="flex:1" data-act="ogAll" data-v="0">Tout replier</button></div>` : ""}
+    <button class="btn soft" style="margin-top:8px" data-act="spotNew" data-e="${esc(e)}">Réserver une place à quelqu'un</button>
+    <p class="tc-note">Pointillés : une place réservée à quelqu'un qui n'a pas encore Recharge. Appuyez sur un nom pour voir sa fiche, sur la flèche pour ouvrir ce qui est dessous.${t.owner ? "" : " Vous voyez les personnes au-dessus de vous et toute votre partie, jamais les branches à côté."}</p>`;
+}
+function ogNode(T, x, depth, me) {
+  if (!x) return "";
+  const kids = T.kids.get(x.email) || [], open = depth === 0 || ogOpen.has(x.email), deep = depth >= 4 && kids.length;
+  const sz = T.under(x.email).filter(m => !m.spot).length;
+  const sub = x.spot ? `place en attente${kids.length ? ` · ${sz} dessous` : ""}` : kids.length ? `${T.isTeam(x.email) ? "équipe" : `en construction · ${sz + 1}/5`}${T.isTeam(x.email) ? ` · ${sz + 1} pers.` : ""}` : x.stats ? tcTodayLine(x) : "partenaire";
+  const nm = tmName(x.email);
+  return `<div class="og-n">
+    <div class="og-r">${kids.length && !deep ? `<button class="og-t${open ? " on" : ""}" data-act="ogTog" data-e="${esc(x.email)}" aria-label="${open ? "Replier" : "Déplier"} ${esc(nm)}" aria-expanded="${open}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>` : `<span class="og-t0"></span>`}
+      <button class="og-p" data-act="${x.spot ? "ogSpot" : "tmDetail"}" data-e="${esc(x.email)}"><span class="og-av${x.spot ? " sp" : ""}${x.me ? " me" : ""}">${tcIni(nm)}${x.spot ? "" : `<i class="${tmStatus(x.stats)[0]}"></i>`}</span>
+        <span class="tc-b"><b>${esc(nm)}${x.email === me ? " (vous)" : ""}${x.group && !x.owner ? ` <em>· ${esc(x.group)}</em>` : ""}</b><small>${esc(sub)}</small></span></button>
+      ${deep ? `<button class="chip" style="flex:none" data-act="tcGo" data-e="${esc(x.email)}">${kids.length} ›</button>` : ""}</div>
+    ${open && kids.length && !deep ? `<div class="og-k">${kids.map(k => ogNode(T, k, depth + 1, me)).join("")}</div>` : ""}</div>`;
+}
+/* Réserver une place : un prénom, où elle se trouve, et qui est déjà dessous */
+let spotDraft = { name: "", under: "", kids: [] };
+function openSpotNew(under) {
+  const t = spiderTeam; if (!t) return; const T = teamTree(t);
+  if (under !== undefined) spotDraft = { name: spotDraft.name, under: under || T.root, kids: [] };
+  const L = [T.by.get(T.root), ...T.under(T.root)].filter(Boolean);
+  const kids = (T.kids.get(spotDraft.under) || []).filter(x => !x.owner && !x.me);
+  openSheet(`<div class="shead"><h3>Réserver une place</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Pour quelqu'un de votre réseau qui n'a pas encore Recharge : sa case est prête, et vous lui envoyez son lien.</p>
+    <label class="field"><span>Son prénom</span><input class="input" id="spName" maxlength="40" placeholder="ex. : Camille" value="${esc(spotDraft.name)}"></label>
+    <label class="field"><span>Sa place : sous qui ?</span><select class="input" id="spUnder">${L.map(m => `<option value="${esc(m.email)}"${m.email === spotDraft.under ? " selected" : ""}>${esc(T.name(m.email) !== tmName(m.email) && !m.owner ? `${tmName(m.email)} · ${T.name(m.email)}` : T.name(m.email))}${m.me ? " (vous)" : ""}${m.spot ? " · place en attente" : ""}</option>`).join("")}</select></label>
+    ${kids.length ? `<div class="tc-h" style="margin-top:14px">Des personnes déjà là sont sous elle ?</div><p class="hint" style="margin:-4px 4px 8px">Cochez-les : elles passent sous cette place. Rien d'autre ne change pour elles.</p>
+      <div class="card list">${kids.map(k => `<label class="row" style="align-items:center;justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" class="spKid" value="${esc(k.email)}"${spotDraft.kids.includes(k.email) ? " checked" : ""}><span style="min-width:0"><b style="font-weight:700">${esc(tmName(k.email))}</b>${k.spot ? " <small>· place en attente</small>" : ""}</span></label>`).join("")}</div>` : ""}
+    <button class="btn primary" style="margin-top:14px" data-act="spotGo">Réserver sa place</button>`);
+}
+const spotKeep = () => { const n = document.getElementById("spName"), u = document.getElementById("spUnder"); if (n) spotDraft.name = n.value; if (u) spotDraft.under = u.value; spotDraft.kids = [...document.querySelectorAll(".spKid:checked")].map(x => x.value); };
+function spotShare(name, link, tname) {
+  const msg = `Bonjour ${name}, ta place t'attend dans notre équipe « ${tname} » sur Recharge. Crée ton compte avec ce lien, tu arrives directement au bon endroit : ${link}`;
+  return `<a class="btn primary send" style="margin-top:12px" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Envoyer son lien sur WhatsApp</span></a>
+    <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(link)}">${I.copy} Copier son lien</button>
+    <p class="tc-note">Ce lien est personnel : il donne cette place-là. La personne crée son compte avec et arrive à sa case, avec tout ce qui est déjà rangé sous elle.</p>`;
+}
+function openSpot(email) {
+  const t = spiderTeam; if (!t) return; const T = teamTree(t), x = T.by.get(email); if (!x) return;
+  const kids = T.kids.get(email) || [], upName = x.up && T.by.has(x.up) ? T.name(x.up) : t.name;
+  openSheet(`<div class="shead"><h3>${esc(tmName(email))}</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Place en attente, sous <b>${esc(upName)}</b>${kids.length ? ` · ${plural(kids.length, "personne rangée dessous", "personnes rangées dessous")}` : ""}. La personne n'a pas encore Recharge.</p>
+    ${x.spotLink ? spotShare(tmName(email), x.spotLink, t.name) : `<p class="hint">Seuls les responsables au-dessus de cette place ont son lien.</p>`}
+    ${x.spotLink ? `<div class="tc-h">Organiser</div><button class="btn soft" data-act="teamMove" data-e="${esc(email)}">La placer ailleurs</button>
+    <button class="linkbtn danger-link" data-act="spotDel" data-e="${esc(email)}">Retirer cette place</button><p class="tc-note">Retirer la place ne supprime personne : les personnes rangées dessous remontent d'un cran.</p>` : ""}`);
+}
+/* « Des personnes venues grâce à moi ne sont pas sous moi » : une demande à son responsable direct, qui range d'un appui */
+function openPlaceReq() {
+  const t = spiderTeam || {}, L = t.lineage || [], up = L.length ? L[L.length - 1].name : "votre responsable";
+  openSheet(`<div class="shead"><h3>Ranger mes personnes</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Des personnes venues grâce à vous sont dans le réseau, mais pas sous vous ? Écrivez leurs prénoms : <b>${esc(up)}</b> reçoit la demande et les range sous vous d'un appui.</p>
+    <label class="field"><span>Les prénoms</span><textarea class="input" id="prNote" rows="3" maxlength="200" placeholder="ex. : Sophie et Nadia, venues par moi en mars"></textarea></label>
+    <button class="btn primary" style="margin-top:12px" data-act="placeReqGo">Envoyer la demande</button>
+    <p class="tc-note">Personne n'est déplacé sans l'accord de la personne au-dessus de vous : pas de désordre dans le réseau.</p>`);
+}
+function openReqAnswer(id) {
+  const t = spiderTeam, r = t && (t.requests || []).find(x => x.id === id); if (!r) return;
+  const T = teamTree(t), bad = new Set(T.path(r.email)); bad.add(T.root);
+  const L = [...T.under(T.root)].filter(x => !bad.has(x.email) && !x.me && x.up !== r.email);
+  openSheet(`<div class="shead"><h3>Ranger sous ${esc(r.name)}</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Sa demande : « ${esc(r.note)} ». Cochez les personnes à ranger sous sa place. Tout ce qui est sous elles suit.</p>
+    ${L.length ? `<div class="card list" style="margin-top:10px">${L.map(k => `<label class="row" style="align-items:center;justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" class="raKid" value="${esc(k.email)}"><span style="min-width:0"><b style="font-weight:700">${esc(tmName(k.email))}</b> <small>· sous ${esc(k.up && T.by.has(k.up) ? T.name(k.up) : t.name)}${k.spot ? " · place en attente" : ""}</small></span></label>`).join("")}</div>` : `<p class="hint">Personne d'autre dans votre partie du réseau pour l'instant.</p>`}
+    <button class="btn primary" style="margin-top:14px" data-act="reqYes" data-id="${esc(id)}">Ranger sous ${esc(r.name)}</button>
+    <button class="btn soft" style="margin-top:8px" data-act="reqNo" data-id="${esc(id)}">Refuser la demande</button>`);
+}
+/* Lien d'une place en attente : /app/?place=… */
+const PLACE_KEY = "recharge.place";
+async function placeOffer() {
+  let tok = null; try { tok = localStorage.getItem(PLACE_KEY); } catch (e) {} if (!tok) return;
+  let i; try { i = await api("GET", "team/spot-info?t=" + encodeURIComponent(tok)); } catch (e) { try { localStorage.removeItem(PLACE_KEY); } catch (_) {} return toast(e.message); }
+  openSheet(`<div class="shead"><h3>Votre place vous attend</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">Dans l'équipe <b>« ${esc(i.team)} »</b>, une place est réservée pour <b>${esc(i.name)}</b>${i.upName ? `, sous <b>${esc(i.upName)}</b>` : ""}.${i.below ? ` ${i.below > 1 ? `${i.below} personnes sont déjà rangées dessous.` : "1 personne est déjà rangée dessous."}` : ""}</p>
+    ${session ? `<button class="btn primary" style="margin-top:12px" data-act="placeClaim">Prendre ma place</button>` : `<button class="btn primary" style="margin-top:12px" data-act="placeAcc">Créer mon compte et prendre ma place</button><button class="linkbtn" data-act="accLogin">J'ai déjà un compte</button>`}
+    <p class="hint" style="margin-top:10px">Vos clients restent à vous : seuls vos chiffres d'activité (des totaux) sont visibles par les responsables au-dessus.</p>`);
+}
 /* ---------- Cockpit d'équipe ----------
    Un niveau à la fois : en haut, l'équipe qu'on regarde ; dessous, seulement ses équipes directes et ses partenaires directs.
    On descend d'un appui, le fil d'Ariane remonte. Chacun ne voit que sa propre lignée (jamais de crossline). */
@@ -1692,15 +1842,16 @@ function tcTodayLine(x) {
   return bits.length ? bits.join(" · ") : "pas encore démarré aujourd'hui";
 }
 function tcTeamCard(T, x) {
-  const sub = [x, ...T.under(x.email)], on = sub.filter(tcAct).length, inner = sub.filter(m => m.email !== x.email && T.isTeam(m.email)).length;
+  const sub0 = [x, ...T.under(x.email)].filter(m => !m.spot), sub = sub0.length ? sub0 : [x], on = sub.filter(tcAct).length, inner = sub.filter(m => m.email !== x.email && T.isTeam(m.email)).length;
   const rap = sub.reduce((n, m) => n + ((m.stats && m.stats.rap) || 0), 0), help = sub.filter(m => tmHelp(m.stats).length).length;
-  const build = !T.isTeam(x.email);
+  const build = !T.isTeam(x.email) || x.spot;
   return `<button class="tc-c" data-act="tcGo" data-e="${esc(x.email)}"><span class="tc-av"${build ? ' style="background:var(--surface-2);color:var(--ink);border:1.5px dashed var(--line-2)"' : ""}>${tcIni(T.name(x.email))}</span><span class="tc-b"><b>${esc(T.name(x.email))}</b>
-    <small>${esc(tmName(x.email))} · ${sub.length} pers.${inner ? ` · ${inner} équipe${inner > 1 ? "s" : ""} dedans` : ""}</small>
+    <small>${x.spot ? "place en attente" : esc(tmName(x.email))} · ${sub.length} pers.${inner ? ` · ${inner} équipe${inner > 1 ? "s" : ""} dedans` : ""}</small>
     <small class="k">${on}/${sub.length} actifs aujourd'hui · ${euros(rap)} rapportés${help ? ` · <b style="display:inline;font-size:inherit">${help} à aider</b>` : ""}</small>
     <span class="tc-mini" style="display:block"><span style="width:${Math.round(100 * on / sub.length)}%"></span></span></span>${build ? `<span class="tc-tag">${sub.length}/5</span>` : `<span class="tc-go" aria-hidden="true">›</span>`}</button>`;
 }
 function tcPersonCard(x, me) {
+  if (x.spot) return `<button class="tc-c" data-act="ogSpot" data-e="${esc(x.email)}"><span class="tc-av p og-sp">${tcIni(tmName(x.email))}</span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">place en attente · pas encore sur Recharge</small></span><span class="tc-tag">Lien</span></button>`;
   const [c] = tmStatus(x.stats), d = (x.stats && x.stats.tod) || {}, full = d.tot && d.done >= d.tot;
   return `<button class="tc-c" data-act="tmDetail" data-e="${esc(x.email)}"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="${c}"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}${x.email === me ? " (vous)" : ""}</b><small class="k">${esc(tcTodayLine(x))}</small></span>${full ? `<span class="tc-tag ok">Plan fait</span>` : `<span class="tc-go" aria-hidden="true">›</span>`}</button>`;
 }
@@ -1763,31 +1914,34 @@ function minNote(t) {
   return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--orange)"><b>${r.below ? `Il manque ${miss} personne${miss > 1 ? "s" : ""} pour retrouver le tarif Équipe` : `Encore ${miss} personne${miss > 1 ? "s" : ""}${d ? ` avant le ${d}` : ""} pour garder le tarif Équipe`}</b>
     <p class="hint" style="margin:4px 0 0">${r.below ? "Les parts Équipe sont au prix Pro tant que l'équipe compte moins de 5 personnes. Dès 5, le tarif Équipe revient tout seul." : "Une équipe, c'est 5 personnes qui paient, vous comprise. Sans elles à cette date, les parts Équipe passent au prix Pro jusqu'à ce que l'équipe atteigne 5."}</p></div>`;
 }
-function tcRender() {
-  const t = spiderTeam; if (!t) return;
-  const T = teamTree(t), e = tcView.e && T.by.has(tcView.e) ? tcView.e : T.root, tab = tcView.tab, isRoot = e === T.root;
-  const node = T.by.get(e) || {}, all = [node, ...T.under(e)], kids = T.kids.get(e) || [];
+function tcRender(asPage) {
+  if (!asPage && typeof tab !== "undefined" && tab === "team") { closeSheet(); render(); return; }
+  const t = spiderTeam; if (!t) return "";
+  const T = teamTree(t), e = tcView.e && T.by.has(tcView.e) ? tcView.e : T.root, tab = tcView.tab === "teams" ? "org" : tcView.tab, isRoot = e === T.root;
+  const node = T.by.get(e) || {}, all = [node, ...T.under(e)].filter(x => !x.spot), kids = T.kids.get(e) || [];
   const teams = kids.filter(x => T.isTeam(x.email)), build = kids.filter(x => T.hasKids(x.email) && !T.isTeam(x.email)), solo = kids.filter(x => !T.hasKids(x.email));
   const on = all.filter(tcAct).length, sum = f => all.reduce((n, m) => n + ((m.stats && m.stats[f]) || 0), 0);
   const nT = all.filter(x => x.email !== e && T.isTeam(x.email)).length, me = (T.L.find(x => x.me) || {}).email;
   const crumbs = T.path(e);
   const head = `<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div>
     ${crumbs.length > 1 ? `<div class="tc-crumbs">${crumbs.map((c, i) => `<button class="${i === crumbs.length - 1 ? "on" : ""}" data-act="tcGo" data-e="${esc(c)}">${esc(T.name(c))}</button>`).join("")}</div>` : ""}
-    <div class="tc-hero"><small>${isRoot && t.owner ? "Mon réseau" : all.length < 5 ? `Équipe en construction · ${all.length}/5` : isRoot ? "Mon équipe" : "Équipe"}</small><h2>${esc(T.name(e))}</h2>
-      <p>${isRoot ? (t.owner ? "Vous êtes la tête de réseau" : `Vous êtes responsable · dans « ${esc(t.name)} »`) : `Responsable : ${esc(tmName(e))}`} · ${all.length} pers.${nT ? ` · ${nT} équipe${nT > 1 ? "s" : ""}` : ""}</p>
+    <div class="tc-hero"><small>${isRoot && t.owner ? "Mon réseau" : !kids.length ? "Ma place" : all.length < 5 ? `Équipe en construction · ${all.length}/5` : isRoot ? "Mon équipe" : "Équipe"}</small><h2>${esc(T.name(e))}</h2>
+      <p>${isRoot ? (t.owner ? "Vous êtes la tête de réseau" : `${kids.length ? "Vous êtes responsable" : "Vous êtes partenaire"} · dans « ${esc(t.name)} »`) : node.spot ? "Place en attente" : `Responsable : ${esc(tmName(e))}`} · ${all.length} pers.${nT ? ` · ${nT} équipe${nT > 1 ? "s" : ""}` : ""}</p>
       <div class="tc-hs"><div><b>${on}/${all.length}</b><span>actifs aujourd'hui</span></div><div><b>${sum("full7")}</b><span>plans terminés (7 j)</span></div><div><b>${euros(sum("rap"))}</b><span>rapportés ce mois</span></div></div>
       <div class="tc-bar"><span style="width:${Math.round(100 * on / Math.max(1, all.length))}%"></span></div></div>
-    ${isRoot ? minNote(t) + tcChallenges(t) : ""}
+    ${isRoot ? (asPage ? tcPay(t) : "") + minNote(t) + tcChallenges(t) : ""}
     <div class="tc-seg">${[["today", "Aujourd'hui"], ["teams", "Équipes"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "today") {
-    const M = kids.filter(x => x.stats);   // seulement le niveau juste en dessous : les équipes plus bas sont résumées dans leur carte
+    const M = kids.filter(x => x.stats && !x.spot);   // seulement le niveau juste en dessous : les équipes plus bas sont résumées dans leur carte
     const cheer = M.map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]), help = M.map(x => [x, tmHelp(x.stats)[0]]).filter(y => y[1]);
     body = `${cheer.length ? `<div class="tc-h">À féliciter <em>${cheer.length}</em></div>${cheer.slice(0, 4).map(([x, b]) => `<div class="tc-c" style="cursor:default"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="ok"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(b)}</small></span><span class="tc-acts"><button class="chip" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button><a class="chip" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a></span></div>`).join("")}` : ""}
       ${help.length ? `<div class="tc-h">À aider <em>${help.length}</em></div>${help.slice(0, 4).map(([x, h]) => `<button class="tc-c" data-act="tmDetail" data-e="${esc(x.email)}"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="${tmStatus(x.stats)[0]}"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(h)}</small></span><span class="tc-go">›</span></button>`).join("")}` : ""}
       ${teams.length ? `<div class="tc-h">Les équipes <em>${teams.length}</em></div>${teams.map(x => tcTeamCard(T, x)).join("")}` : ""}
       ${build.length ? `<div class="tc-h">En construction <em>moins de 5</em></div>${build.map(x => tcTeamCard(T, x)).join("")}` : ""}
       <div class="tc-h">${teams.length ? "Partenaires directs" : "Partenaires"} <em>${solo.length + 1}</em></div>${[node, ...solo].map(x => tcPersonCard(x, me)).join("")}`;
+  } else if (tab === "org") {
+    body = tcOrg(t, T, e, me);
   } else if (tab === "teams") {
     body = `${isRoot && t.owner ? teamSpider(t).split('<div class="card list" style="margin-top:8px">')[0].replace('<h4 style="margin:18px 0 8px">Mon réseau</h4>', '<div class="tc-h">Vue du réseau</div>') : ""}
       ${teams.length || !build.length ? `<div class="tc-h">Équipes directes <em>${teams.length}</em></div>` : ""}${teams.length ? teams.map(x => tcTeamCard(T, x)).join("") : build.length ? "" : `<p class="tc-note">Pas encore d'équipe sous ${isRoot ? "vous" : esc(tmName(e))}. Dès qu'un partenaire fait venir quelqu'un avec son lien, son équipe apparaît ici.</p>`}
@@ -1810,13 +1964,25 @@ function tcRender() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn soft" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Mon lien</button><button class="btn soft" data-act="invMail">Par email</button></div>
       <p class="tc-note">Votre lien place chaque personne sous vous. Une équipe déjà sur Recharge peut vous rejoindre telle quelle, si elle l'accepte.</p>
       <div class="tc-h">Organiser</div>
-      <button class="btn soft" data-act="tcRename" data-e="${esc(e)}">${T.by.get(e) && T.by.get(e).group ? "Renommer cette équipe" : "Donner un nom à cette équipe"}</button>
+      <button class="btn soft" data-act="spotNew" data-e="${esc(e)}">Réserver une place à quelqu'un</button>
+      <p class="tc-note">Pour une personne de votre réseau qui n'a pas encore Recharge : sa place est prête dans l'organigramme, et elle la prend avec le lien que vous lui envoyez.</p>
+      ${isRoot && !t.owner && (t.lineage || []).length ? `<button class="btn soft" style="margin-top:8px" data-act="placeReq">Mes personnes ne sont pas sous moi</button>` : ""}
+      ${kids.length ? `<button class="btn soft" style="margin-top:8px" data-act="tcRename" data-e="${esc(e)}">${T.by.get(e) && T.by.get(e).group ? "Renommer cette équipe" : "Donner un nom à cette équipe"}</button>` : ""}
       ${kids.length ? `<div class="card list" style="margin-top:8px">${kids.map(x => `<div class="row" style="align-items:center"><span style="min-width:0"><b style="font-weight:700">${esc(tmName(x.email))}</b>${T.isTeam(x.email) && T.name(x.email) !== tmName(x.email) ? ` <small>· ${esc(T.name(x.email))}</small>` : T.isTeam(x.email) ? ` <small>· son équipe</small>` : ""}</span><button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button></div>`).join("")}</div>` : ""}
-      <button class="btn soft" style="margin-top:8px" data-act="teamCoach">Demander au coach comment faire progresser ${isRoot ? "mon équipe" : "cette équipe"}</button>
+      ${kids.length ? `<button class="btn soft" style="margin-top:8px" data-act="teamCoach">Demander au coach comment faire progresser ${isRoot ? "mon équipe" : "cette équipe"}</button>` : ""}
       ${isRoot && t.owner ? `<div class="tc-h">Abonnements <em>${t.used} part${t.used > 1 ? "s" : ""} active${t.used > 1 ? "s" : ""}${t.missing ? ` · encore ${t.missing} pour ${t.min}` : ""}</em></div>
         <div class="card list">${t.members.map(x => `<div class="row"><span style="min-width:0"><b style="font-weight:650">${esc(x.email)}</b><br><small>${x.owner ? "vous gérez le réseau" : `${x.trial ? "en essai" : x.active ? "part active" : "part pas encore payée"}${x.byMe ? " · venu grâce à vous" : ""}`}</small></span>${x.owner ? "" : `<button class="x" data-act="teamRemove" data-e="${esc(x.email)}" aria-label="Retirer ${esc(x.email)}">${I.x}</button>`}</div>`).join("")}</div>
         <p class="tc-note">Code du réseau : <b>${esc(t.code)}</b>. Retirer quelqu'un arrête sa part Équipe ; un abonnement à son nom continue.</p>` : ""}
       ${isRoot && !t.owner ? `<p class="tc-note">Vos chiffres d'activité (des totaux) sont visibles par les responsables au-dessus de vous. Vos clients, jamais.</p><button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>` : ""}`;
+  }
+  if (asPage) {
+    const role = t.owner ? "Tête de réseau" : (T.kids.get(T.root) || []).length ? "Responsable" : "Partenaire";
+    const alone = t.owner && (t.members || []).filter(x => !x.spot).length <= 1;
+    const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Rejoins-nous avec ce lien : ${t.link}`;
+    const seg = alone ? "" : `<div class="tc-seg tp-seg">${[["today", "Aujourd'hui"], ["org", "Organigramme"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
+    const hero = head.replace(/^<div class="shead">[\s\S]*?<\/div>/, "").split('<div class="tc-seg">')[0];
+    return `<div class="tp"><div class="tp-top"><h1 class="title">Mon équipe</h1><span class="tp-role">${role}</span></div>
+      ${hero}${tcRequests(t)}${seg}<div style="padding-bottom:8px">${alone ? teamStart(t, msgTxt) + `<button class="btn soft" style="margin-top:12px" data-act="spotNew" data-e="${esc(T.root)}">Réserver une place à quelqu'un</button>` : body}</div></div>`;
   }
   const html = head + `<div style="padding-bottom:8px">${body}</div>`;
   const cur = sheetEl.querySelector(".sheet.tcsheet");
@@ -1833,6 +1999,12 @@ function teamStart(t, msgTxt) {
     ${st(3, "Voir les résultats", "Rien à régler : dès que vos partenaires utilisent Recharge, leurs chiffres apparaissent ici. Les clients, jamais.")}`;
 }
 async function openTeam() {
+  if (!DEMO && session) {
+    let r; try { r = await api("GET", "team"); } catch (e) { return toast(e.message); }
+    if (r.team) { setTeam(r.team); if (!session.team) { session = { ...session, team: true }; writeLS(SESSION_KEY, session); }
+      const was = tab; tab = "team"; closeSheet(); render(); if (was !== "team") window.scrollTo(0, 0); return; }
+    setTeam(null); return openTeamOld(r);
+  }
   if (!sheetEl.querySelector(".sheet.tcsheet")) openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">Chargement…</p>`);
   let r; try { r = await api("GET", "team"); } catch (e) { return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
   const t = r.team; spiderTeam = t;
@@ -1878,11 +2050,11 @@ async function openTeamOld(pre) {
 let accMode = "";
 function openAccountForm(mode) {
   accMode = mode || "";
-  try { if (mode === "parrain" || mode === "equipe") localStorage.setItem("recharge.ensuite", mode); else localStorage.removeItem("recharge.ensuite"); } catch (e) {}
+  try { if (mode === "parrain" || mode === "equipe" || mode === "place") localStorage.setItem("recharge.ensuite", mode); else localStorage.removeItem("recharge.ensuite"); } catch (e) {}
   const lockLogin = mode === "login" && !session;   // « Se connecter » : pas de croix vers la version gratuite
-  openSheet(`<div class="shead"><h3>${mode === "login" ? "Me connecter" : mode === "parrain" ? "Mon lien d'invitation" : mode === "equipe" ? "Rejoindre mon équipe" : mode === "gratuit" ? "Créer mon compte gratuit" : "Passer à la version complète"}</h3>${closeBtn}</div>
+  openSheet(`<div class="shead"><h3>${mode === "login" ? "Me connecter" : mode === "parrain" ? "Mon lien d'invitation" : mode === "equipe" ? "Rejoindre mon équipe" : mode === "place" ? "Prendre ma place" : mode === "gratuit" ? "Créer mon compte gratuit" : "Passer à la version complète"}</h3>${closeBtn}</div>
     ${mode === "gratuit" ? `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe, pas de carte bancaire.</p>
-    <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos ${FREE_MAX} premiers clients</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>🌱 Plan du jour, relances, recommandations et réseau</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>` : mode === "equipe" ? `<p class="lede" style="margin-top:8px">Créez votre compte avec votre email, sans mot de passe : vous rejoignez ensuite votre équipe en payant votre part.</p>` : mode === "parrain" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe. Vous recevez un lien de connexion, puis votre lien d'invitation s'affiche ici.</p>` : mode === "login" ? `<p class="lede" style="margin-top:8px">Indiquez l'email de votre compte : vous recevez un lien et un code pour retrouver vos clients.</p>` : `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe. Vous recevez un lien et un code pour vous connecter.</p>
+    <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos ${FREE_MAX} premiers clients</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>🌱 Plan du jour, relances, recommandations et réseau</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>` : mode === "place" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe ni carte bancaire. Vous recevez un lien de connexion, puis vous prenez votre place dans l'équipe.</p>` : mode === "equipe" ? `<p class="lede" style="margin-top:8px">Créez votre compte avec votre email, sans mot de passe : vous rejoignez ensuite votre équipe en payant votre part.</p>` : mode === "parrain" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe. Vous recevez un lien de connexion, puis votre lien d'invitation s'affiche ici.</p>` : mode === "login" ? `<p class="lede" style="margin-top:8px">Indiquez l'email de votre compte : vous recevez un lien et un code pour retrouver vos clients.</p>` : `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe. Vous recevez un lien et un code pour vous connecter.</p>
     <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos clients, prospects et relances</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>♾️ <b>Clients illimités</b> (la version gratuite va jusqu'à 10)</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>
     <p class="hint" style="margin-top:6px">${hasRealData(S) ? "Vos données de ce téléphone seront envoyées sur votre compte, sans rien perdre." : ""}</p>`}
     <form id="accForm" autocomplete="on"><label class="field"><span>Votre email</span><input class="input" id="accEmail" type="email" inputmode="email" autocomplete="email" required placeholder="vous@exemple.fr" value="${esc(loginEmail || "")}"></label>
@@ -3019,14 +3191,17 @@ function render() {
   if (gated()) { app.innerHTML = viewGate(); return; }
   if (DEMO_ONLY) { tab = "coach"; document.body.classList.add("only-coach"); }
   document.body.dataset.view = tab;   // pour adapter la mise en page (coach plein écran sur tablette). Surtout pas data-tab : le clic global le prendrait pour un bouton d'onglet
+  { const tb = document.querySelector('nav.tabs .tab[data-tab="clients"], nav.tabs .tab[data-tab="team"]'), want = inTeam() ? "team" : "clients";   // équipe : « Équipe » à la place de « Clients » (les clients restent dans le Menu)
+    if (tb && tb.dataset.tab !== want) { tb.dataset.tab = want; tb.lastChild.textContent = want === "team" ? "Équipe" : "Clients"; }
+    if (tab === "team" && !inTeam()) tab = "today"; }
   document.querySelectorAll("nav.tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   const n = planLeft != null ? planLeft : Math.min(MAX_TODAY, todayList().length);   // le même nombre que « actions dans votre plan du jour »
   document.getElementById("tabDot").innerHTML = n ? `<span class="dot num">${n}</span>` : "";
   document.getElementById("topMeta").textContent = cap(parse(today()).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }));
   if (tab === "dev" || tab === "map") document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
-  app.innerHTML = `<div class="enter">${({ today: viewToday, clients: viewClients, results: viewResults, settings: viewSettings, dev: viewDev, map: viewMap, coach: viewCoach })[tab]()}</div>`;
+  app.innerHTML = `<div class="enter">${({ today: viewToday, clients: viewClients, results: viewResults, settings: viewSettings, dev: viewDev, map: viewMap, coach: viewCoach, team: viewTeam })[tab]()}</div>`;
   document.getElementById("coachFab").classList.add("hidden");   // le coach est dans la barre du bas
-  if (tab === "results") document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
+  if (tab === "results" || (tab === "clients" && inTeam())) document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
   if (tab === "dev") mountDev();
   if (tab === "coach" && isPaidS()) maybeCoachQuiz();
   if (tab === "map") mountMap();
@@ -4395,6 +4570,7 @@ const SPOT = [
   ["#fab", "Ajouter une vente", "Un client a commandé ? Appuyez sur +. S'il est nouveau, sa fiche se crée toute seule, et Recharge calcule quand le relancer."],
   [".micbtn", "Ou dites-le", "« Julie a pris 2 thés détox hier » : Recharge comprend et remplit tout. Réappuyez sur le micro quand vous avez fini de parler."],
   ['nav.tabs .tab[data-tab="clients"]', "Vos clients et leur historique", "Touchez un nom : vous voyez tout ce qu'il a acheté, quand son produit sera fini et vos relances. C'est aussi là que vous offrez la carte fidélité et que vous demandez des recommandations."],
+  ['nav.tabs .tab[data-tab="team"]', "Votre équipe", "Votre place dans le réseau, l'organigramme, l'activité du jour de vos partenaires. Vos clients sont dans le Menu."],
   ['nav.tabs .tab[data-tab="coach"]', "Votre coach", "Un client hésite ou ne répond pas ? Collez sa réponse : le coach vous propose quoi lui dire. Il vous aide aussi à trouver de nouveaux clients, en commençant par ceux qui vous connaissent."],
   [".cworth", "Vos résultats", "Ce que vos relances vous ont rapporté ce mois-ci. Touchez-le pour le détail, mois par mois."],
   ['nav.tabs .tab[data-tab="settings"]', "Le Menu", "Carte fidélité, promos, recommandations, parrainage, sauvegarde : tout le reste est ici. Pour revoir ce guide : Menu › Revoir le guide."]
@@ -6270,8 +6446,31 @@ const actions = {
   chTgt: el => { chKeep(); chalDraft.target = Math.max(1, Math.min(chalDraft.kind === "plan" ? chalDraft.days : 999, chalDraft.target + (+el.dataset.v))); openChalNew(); },
   chLaunch: async () => { chKeep(); try { await api("POST", "team/challenges", chalDraft); toast("C'est lancé : toute votre équipe le voit dans son appli."); chalDraft.prize = ""; openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
   chalStop2: async el => { if (!confirm("Arrêter pour toute l'équipe ?")) return; try { await api("POST", "team/challenges", { stop: el.dataset.id }); openTeam(); teamPulse(); } catch (e) { toast(e.message); } },
-  tcGo: el => { tcView.e = el.dataset.e; const sh = sheetEl.querySelector(".sheet.tcsheet"); tcRender(); if (sh) sh.scrollTop = 0; },
-  tcTab: el => { tcView.tab = el.dataset.k; const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0, hero = sh && sh.querySelector(".tc-seg"); tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2 && hero) s2.scrollTop = Math.min(y, hero.offsetTop - 8); },
+  ogTog: el => { const e = el.dataset.e; if (ogOpen.has(e)) ogOpen.delete(e); else ogOpen.add(e); render(); },
+  ogAll: el => { const t = spiderTeam; if (!t) return; if (el.dataset.v === "1") { const T = teamTree(t); [T.root, ...T.under(T.root).map(x => x.email)].forEach(e => ogOpen.add(e)); } else ogOpen.clear(); render(); },
+  ogSpot: el => openSpot(el.dataset.e),
+  spotNew: el => openSpotNew(el.dataset.e || ""),
+  spotGo: async () => { spotKeep(); const d = spotDraft; if (d.name.trim().length < 2) return toast("Donnez un prénom à cette place.");
+    try { const r = await api("POST", "team/spot", { name: d.name.trim(), under: d.under, kids: d.kids }); const nm = d.name.trim(); spotDraft = { name: "", under: "", kids: [] };
+      teamRefresh(); teamAt = 0;
+      openSheet(`<div class="shead"><h3>La place de ${esc(nm)} est prête</h3>${closeBtn}</div><p class="lede" style="margin-top:6px">Elle apparaît en pointillés dans l'organigramme. Envoyez maintenant son lien à ${esc(nm)}.</p>${spotShare(nm, r.link, (spiderTeam || {}).name || "")}`);
+    } catch (e) { toast(e.message); } },
+  spotDel: async el => { if (!confirm("Retirer cette place ? Les personnes rangées dessous remontent d'un cran.")) return;
+    try { await api("POST", "team/spot", { remove: el.dataset.e }); toast("Place retirée."); openTeam(); } catch (e) { toast(e.message); } },
+  placeReq: () => openPlaceReq(),
+  placeReqGo: async () => { const n = (document.getElementById("prNote") || {}).value || "";
+    try { await api("POST", "team/request", { note: n.trim() }); toast("Demande envoyée ✅"); openTeam(); } catch (e) { toast(e.message); } },
+  placeReqCancel: async () => { try { await api("POST", "team/request", { cancel: true }); openTeam(); } catch (e) { toast(e.message); } },
+  reqOpen: el => openReqAnswer(el.dataset.id),
+  reqYes: async el => { const emails = [...document.querySelectorAll(".raKid:checked")].map(x => x.value); if (!emails.length) return toast("Cochez au moins une personne.");
+    try { await api("POST", "team/request-answer", { id: el.dataset.id, accept: true, emails }); toast("C'est rangé ✅"); openTeam(); } catch (e) { toast(e.message); } },
+  reqNo: async el => { if (!confirm("Refuser cette demande ?")) return; try { await api("POST", "team/request-answer", { id: el.dataset.id }); openTeam(); } catch (e) { toast(e.message); } },
+  placeAcc: () => openAccountForm("place"),
+  placeClaim: async () => { let tok = null; try { tok = localStorage.getItem(PLACE_KEY); } catch (e) {}
+    try { const r = await api("POST", "team/claim", { token: tok }); try { localStorage.removeItem(PLACE_KEY); } catch (e) {}
+      session = { ...session, team: true }; writeLS(SESSION_KEY, session); toast(`Bienvenue dans « ${r.team} » ✅`); openTeam(); } catch (e) { toast(e.message); } },
+  tcGo: el => { tcView.e = el.dataset.e; if (tab === "team") { closeSheet(); render(); window.scrollTo(0, 0); return; } const sh = sheetEl.querySelector(".sheet.tcsheet"); tcRender(); if (sh) sh.scrollTop = 0; },
+  tcTab: el => { tcView.tab = el.dataset.k; if (tab === "team") { const y = scrollY; render(); const sg = app.querySelector(".tp-seg"); if (sg) window.scrollTo(0, Math.min(y, sg.getBoundingClientRect().top + scrollY - 70)); return; } const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0, hero = sh && sh.querySelector(".tc-seg"); tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2 && hero) s2.scrollTop = Math.min(y, hero.offsetTop - 8); },
   tcBack: () => tcRender(),
   tcRename: async el => { const T = spiderTeam && teamTree(spiderTeam), x = T && T.by.get(el.dataset.e); const n = prompt("Nom de cette équipe (ex. Team Aura)", (x && x.group) || ""); if (n == null) return;
     try { await api("POST", "team/place", { email: el.dataset.e, group: n.trim() }); toast("C'est noté."); openTeam(); } catch (e) { toast(e.message); } },
@@ -6801,6 +7000,7 @@ document.addEventListener("input", ev => {
   }
 });
 document.addEventListener("change", ev => {
+  if (ev.target && ev.target.id === "spUnder") { spotKeep(); spotDraft.kids = []; openSpotNew(); return; }
   const t = ev.target;
   const row = t.closest(".prodrow");
   if (row) {
@@ -6910,6 +7110,8 @@ let obSkipFlag = false; try { obSkipFlag = localStorage.getItem("recharge.ob") =
 const loginParam = DEMO ? null : new URLSearchParams(location.search).get("login");
 const paidParam = DEMO ? null : new URLSearchParams(location.search).get("paid");
 const joinParam = DEMO ? null : new URLSearchParams(location.search).get("rejoindre");
+const placeParam = DEMO ? null : new URLSearchParams(location.search).get("place");
+if (placeParam) { history.replaceState(null, "", location.pathname); try { localStorage.setItem(PLACE_KEY, placeParam.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64)); } catch (e) {} setTimeout(() => placeOffer(), 800); }
 if (joinParam) { history.replaceState(null, "", location.pathname); try { localStorage.setItem(TEAM_KEY, joinParam.toUpperCase().replace(/[^A-Z0-9]/g, "")); } catch (e) {} setTimeout(() => joinTeam(), 700); }
 if (paidParam) {
   history.replaceState(null, "", location.pathname);
