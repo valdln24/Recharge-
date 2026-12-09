@@ -4311,16 +4311,18 @@ function obApply() {
   if (!S.settings.shopName && (ob.name || ob.brand)) S.settings.shopName = [ob.name, ob.brand].filter(Boolean).join(" · ");
 }
 /* ---------- Parrainage ----------
-   Règle simple : quand une personne invitée s'abonne et paie son premier mois, vous gagnez chacune 1 mois offert
-   (au mérite, sans plafond). Le lien et le suivi sont rattachés au compte. */
+   Quand une personne invitée s'abonne et paie son premier mois, vous gagnez chacune 1 mois offert (3 mois par an au plus pour la marraine).
+   Dès 3 personnes abonnées : Ambassadrice, le prix fondateur tant que l'abonnement continue. Le lien et le suivi sont rattachés au compte. */
+const ambPrice = () => PRICING ? `${eur(PRICING.tiers.pro.founderMonth)}/mois en Pro (au lieu de ${eur(PRICING.tiers.pro.month)})` : "le prix fondateur";
 async function openParrain() {
   rcTrack("parrainage_ouvert");
-  /* L'offre, en une phrase : 1 collègue = 1 mois offert pour vous deux. 12 collègues = 1 an. */
-  const hero = (won = 0) => `<div class="parhero"><small>Parrainage</small><h3>1 mois offert.<br>Pour vous deux.</h3>
-    <p>Chaque personne que vous faites venir vous rapporte 1 mois : <b>une collègue invitée ou un membre de votre équipe, ça compte pareil.</b> 12 personnes = 1 an de Recharge offert.</p>
-    <div class="pardots" aria-label="${won} mois gagnés sur 12">${Array.from({ length: 12 }, (_, k) => `<i class="${k < won ? "on" : ""}"></i>`).join("")}</div>
-    <span class="parwon">${won ? `${plural(won, "mois gagné", "mois gagnés")} sur 12` : "Votre première collègue vous attend"}</span></div>`;
-  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1 mois offert pour vous</b> à chaque collègue invitée qui s'abonne</li><li>🤝 <b>1 mois offert pour elle</b>, en plus de ses 7 jours d'essai</li><li>🏆 <b>Au mérite, sans plafond</b> : plus vous faites venir de monde, moins vous êtes débité</li><li>👥 <b>En équipe aussi</b> : chaque nouveau membre a 1 mois offert, et la personne qui l'a fait venir gagne 1 mois. Chaque membre a son lien.</li></ul>
+  if (!PRICING) await pricingReady;
+  const hero = (n = 0, amb = false) => `<div class="parhero"><small>Parrainage</small><h3>${amb ? "Vous êtes<br>Ambassadrice ou Ambassadeur." : "1 mois offert.<br>Pour vous deux."}</h3>
+    <p>${amb ? `Vous payez le prix Ambassadeur : ${ambPrice()}, tant que votre abonnement continue. Chaque personne que vous invitez a toujours son mois offert.`
+      : `Vos 3 premières personnes abonnées vous rapportent 1 mois chacune. <b>Dès 3, vous devenez Ambassadrice ou Ambassadeur</b> : ${ambPrice()}, tant que votre abonnement continue.`}</p>
+    <div class="pardots" aria-label="${Math.min(n, 3)} personnes abonnées sur 3">${Array.from({ length: 3 }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>
+    <span class="parwon">${amb ? "Ambassadrice ou Ambassadeur" : n ? `${n} sur 3 pour le prix Ambassadeur` : "Votre première collègue vous attend"}</span></div>`;
+  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1 mois offert pour vous</b> à chaque collègue invitée qui s'abonne</li><li>🤝 <b>1 mois offert pour elle</b>, en plus de ses 7 jours d'essai</li><li>🏆 <b>Ambassadrice ou Ambassadeur dès 3 personnes abonnées</b> : le prix fondateur tant que votre abonnement continue. Les mois offerts pour vous : 3 par an au plus. Jamais cumulé avec un prix déjà plus bas.</li><li>👥 <b>En équipe aussi</b> : chaque nouveau membre a 1 mois offert, et la personne qui l'a fait venir gagne 1 mois. Chaque membre a son lien.</li></ul>
     <p class="hint">Les mois sont gagnés quand la personne invitée paie son premier mois, après son essai.</p></details>`;
   if (!session) {
     openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero()}
@@ -4331,7 +4333,7 @@ async function openParrain() {
   openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero()}<p class="lede" style="margin-top:8px;text-align:center">Chargement de votre lien…</p>`);
   let r; try { r = await api("GET", "referral"); } catch (e) { return openSheet(`<div class="shead"><h3>Parrainage</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
   const msgTxt = `Coucou ! J'utilise Recharge pour savoir quand relancer mes clientes, avec le message déjà prêt (fini le carnet 😅). Si tu veux essayer, avec mon lien tu as 1 mois offert : ${r.link}`;
-  openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(Math.min(r.paid, 12))}
+  openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(Math.min(r.paid, 3), r.ambassador)}
     <a class="btn orange send" style="margin-top:16px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener" data-act="parrainShare">${I.wa} Inviter sur WhatsApp</a>
     <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(r.link)}">${I.copy} Copier mon lien</button>
     ${r.invited ? `<p class="hint" style="text-align:center;margin-top:10px">${plural(r.invited, "collègue inscrite", "collègues inscrites")} avec votre lien · ${plural(r.paid, "abonnée", "abonnées")}</p>` : ""}

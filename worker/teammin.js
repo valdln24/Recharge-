@@ -6,7 +6,7 @@
 // Pas concernés : un réseau qui en a rejoint un autre (il compte dans le réseau du dessus), une équipe à prix spécial (back-office),
 // une part à prix privé (code bêta) : seule une part au tarif Équipe normal est modifiée.
 // Aucun secret ici : STRIPE_SECRET_KEY et RESEND_API_KEY sont des secrets Cloudflare.
-import { TIERS, stripe, founderCoupon } from "./billing.js";
+import { TIERS, stripe, founderCoupon, ambassadorCoupon } from "./billing.js";
 
 const DAY = 864e5, GRACE = 30 * DAY, WARN = 7 * DAY, MIN = TIERS.equipe.minSeats || 5;
 const RULE_START = Date.parse("2026-12-09T00:00:00+01:00");   // les équipes déjà là ont aussi 30 jours, à partir de la mise en ligne de la règle
@@ -45,8 +45,9 @@ async function switchPart(env, u, from, to) {
   const it = sub.items && sub.items.data && sub.items.data[0], pr = it && it.price, iv = pr && pr.recurring && pr.recurring.interval === "year" ? "year" : "month";
   if (!it || !pr || pr.unit_amount !== TIERS[from][iv]) return null;   // prix spécial ou privé : on n'y touche pas
   const disc = sub.discount || (Array.isArray(sub.discounts) && typeof sub.discounts[0] === "object" ? sub.discounts[0] : null);
-  const founder = !!(disc && disc.coupon && String(disc.coupon.id || "").startsWith(`recharge_fondateur_${from}_`));
-  const coupon = founder ? await founderCoupon(env, to, iv) : null;
+  const cid = disc && disc.coupon ? String(disc.coupon.id || "") : "";
+  const amb = cid.startsWith(`recharge_ambassadeur_${from}_`), founder = amb || cid.startsWith(`recharge_fondateur_${from}_`);
+  const coupon = amb ? await ambassadorCoupon(env, to, iv) : founder ? await founderCoupon(env, to, iv) : null;
   await stripe(env, "POST", `subscriptions/${u.stripe_sub}`, {
     items: { 0: { id: it.id, price_data: { currency: "eur", product: await product(env, to), unit_amount: TIERS[to][iv], recurring: { interval: iv } } } },
     proration_behavior: "none", ...(coupon ? { discounts: { 0: { coupon } } } : {}), metadata: { price_rule: to === "pro" ? "equipe_moins_de_5" : "" }

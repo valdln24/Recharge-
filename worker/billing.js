@@ -60,9 +60,9 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   if (!t) throw new BillingError(400, "Offre inconnue.");
   const sp = offer.special && offer.special[period];   // prix spécial d'équipe (back-office)
   const amount = sp || t[period];   // sinon toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
-  const coupon = offer.founder ? await founderCoupon(env, offer.tier, period) : null;
+  const coupon = sp ? null : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period) : offer.founder ? await founderCoupon(env, offer.tier, period) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
-  const label = `Recharge ${t.name}${team}${sp ? (offer.privateCode ? " · prix privé" : " · prix spécial équipe") : offer.founder ? " · prix fondateur" : ""}`;
+  const label = `Recharge ${t.name}${team}${sp ? (offer.privateCode ? " · prix privé" : " · prix spécial équipe") : offer.ambassador ? " · prix Ambassadeur" : offer.founder ? " · prix fondateur" : ""}`;
   const items = { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: amount, recurring: { interval: period }, product_data: { name: label } } } };
   // team_code : l'équipe à rejoindre (filleul) ; team_name seul : l'équipe à créer (tête de réseau)
   const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "" };
@@ -146,16 +146,54 @@ export async function refreshPlan(env, db, u) {
   } catch (e) { return u.plan; }   // Stripe injoignable : on garde le dernier statut connu
 }
 
-/* Parrainage (en solo ou en équipe) : au premier vrai paiement d'une invitée ou d'un nouveau membre, la personne qui l'a fait venir gagne 1 mois. Au mérite : sans plafond.
+/* Prix Ambassadrice : le prix fondateur, sans limite de durée (réduction Stripe « forever ») */
+export async function ambassadorCoupon(env, tier, period) {
+  const t = TIERS[tier]; if (!t) return null;
+  const off = t[period] - t[period === "year" ? "founderYear" : "founderMonth"];
+  if (!(off > 0)) return null;
+  const id = `recharge_ambassadeur_${tier}_${period}_${off}`;
+  try { await stripe(env, "GET", `coupons/${id}`); return id; } catch (e) { /* pas encore créée */ }
+  await stripe(env, "POST", "coupons", { id, currency: "eur", amount_off: off, name: `Prix Ambassadeur ${t.name}`, duration: "forever" });
+  return id;
+}
+/* Passer l'abonnement d'une ambassadrice au prix Ambassadrice. Pas touché : prix privé (code), prix spécial d'équipe, prix déjà plus bas. */
+export async function applyAmbassador(env, subId) {
+  const sub = await stripe(env, "GET", `subscriptions/${subId}`);
+  if (!ACTIVE.includes(sub.status) || (sub.metadata && sub.metadata.private_code)) return false;
+  const it = sub.items && sub.items.data && sub.items.data[0], pr = it && it.price, iv = pr && pr.recurring && pr.recurring.interval === "year" ? "year" : "month";
+  if (!pr) return false;
+  const tier = ["pro", "equipe"].find(k => TIERS[k][iv] === pr.unit_amount);
+  if (!tier) return false;   // prix spécial ou privé : on n'y touche pas
+  const disc = sub.discount || (Array.isArray(sub.discounts) && typeof sub.discounts[0] === "object" ? sub.discounts[0] : null);
+  const cid = disc && disc.coupon && String(disc.coupon.id || "");
+  if (cid && cid.startsWith("recharge_ambassadeur_")) return false;   // déjà fait
+  if (cid && !cid.startsWith("recharge_fondateur_")) return false;    // autre réduction : on ne cumule pas
+  const coupon = await ambassadorCoupon(env, tier, iv);   // une fondatrice garde le même prix, mais sans limite de durée
+  if (!coupon) return false;
+  await stripe(env, "POST", `subscriptions/${subId}`, { discounts: { 0: { coupon } }, proration_behavior: "none" });
+  return true;
+}
+
+/* Parrainage (en solo ou en équipe) : au premier vrai paiement d'une invitée ou d'un nouveau membre, la personne qui l'a fait venir gagne 1 mois,
+   3 mois par an au plus. Dès 3 filleules abonnées, elle devient Ambassadrice : le prix fondateur, tant que son abonnement continue.
    Si la marraine est abonnée, le mois est déduit de sa prochaine facture (crédit Stripe) ;
    sinon il est mis de côté et ajouté à son essai quand elle s'abonnera. */
+const REF = PRICING.referral || {};
 async function rewardReferral(env, db, userId) {
   try {
     const me = await db.prepare("SELECT referred_by, ref_rewarded_at FROM users WHERE id = ?").bind(userId).first();
     if (!me || !me.referred_by || me.ref_rewarded_at) return;
     const upd = await db.prepare("UPDATE users SET ref_rewarded_at = ? WHERE id = ? AND ref_rewarded_at IS NULL").bind(Date.now(), userId).run();
     if (!upd.meta || !upd.meta.changes) return;                 // déjà récompensée (deux vérifications en même temps)
-    const sp = await db.prepare("SELECT stripe_customer, stripe_sub FROM users WHERE id = ?").bind(me.referred_by).first();
+    const sp = await db.prepare("SELECT stripe_customer, stripe_sub, ambassador_at FROM users WHERE id = ?").bind(me.referred_by).first();
+    const cnt = await db.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN ref_rewarded_at > ? THEN 1 ELSE 0 END) AS y FROM users WHERE referred_by = ? AND ref_rewarded_at IS NOT NULL")
+      .bind(Date.now() - 365 * 864e5, me.referred_by).first();
+    // Ambassadrice dès 3 filleules abonnées
+    if (sp && !sp.ambassador_at && cnt && cnt.n >= (REF.ambassadorAfter || 3)) {
+      await db.prepare("UPDATE users SET ambassador_at = ? WHERE id = ? AND ambassador_at IS NULL").bind(Date.now(), me.referred_by).run();
+      if (sp.stripe_sub) { try { await applyAmbassador(env, sp.stripe_sub); } catch (e) { console.error("ambassadrice : prix", e && e.message); } }
+    }
+    if (cnt && cnt.y > (REF.monthsPerYear || 3)) return;   // plafond : 3 mois offerts par an
     if (sp && sp.stripe_customer && sp.stripe_sub) {
       try {
         const sub = await stripe(env, "GET", `subscriptions/${sp.stripe_sub}`);
@@ -167,7 +205,7 @@ async function rewardReferral(env, db, userId) {
         }
       } catch (e) { console.error("parrainage: crédit Stripe impossible, mis de côté", e && e.message); }
     }
-    await db.prepare("UPDATE users SET ref_pending = MIN(ref_pending + 1, 12) WHERE id = ?").bind(me.referred_by).run();
+    await db.prepare("UPDATE users SET ref_pending = MIN(ref_pending + 1, 3) WHERE id = ?").bind(me.referred_by).run();
   } catch (e) { console.error("parrainage", e && e.message); }
 }
 

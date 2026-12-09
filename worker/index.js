@@ -352,7 +352,10 @@ async function referral(request, env, url) {
   }
   const inv = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN ref_rewarded_at IS NOT NULL THEN 1 ELSE 0 END) AS paid FROM users WHERE referred_by = ?").bind(u.id).first();
   const origin = env.APP_ORIGIN || url.origin;
-  return json({ code, link: `${origin}/?parrain=${code}`, invited: (inv && inv.n) || 0, paid: (inv && inv.paid) || 0, pending: (row && row.ref_pending) || 0, cap: null });
+  const yr = await env.DB.prepare("SELECT COUNT(*) AS y FROM users WHERE referred_by = ? AND ref_rewarded_at > ?").bind(u.id, Date.now() - 365 * 864e5).first().catch(() => null);
+  const am = await env.DB.prepare("SELECT ambassador_at FROM users WHERE id = ?").bind(u.id).first().catch(() => null);
+  return json({ code, link: `${origin}/?parrain=${code}`, invited: (inv && inv.n) || 0, paid: (inv && inv.paid) || 0, pending: (row && row.ref_pending) || 0,
+    cap: 3, yearMonths: Math.min(3, (yr && yr.y) || 0), ambassador: !!(am && am.ambassador_at), ambassadorAfter: 3 });
 }
 
 /* ---------- Mesure anonyme du parcours ----------
@@ -546,7 +549,9 @@ async function billingCheckout(request, env, url) {
     try { const r = await env.DB.prepare("SELECT id FROM users WHERE ref_code = ?").bind(cleanRef(body.ref)).first(); if (r) { refCode = cleanRef(body.ref); invited = true; } } catch { /* pas de parrainage */ }
   }
   if (!u && tier === "equipe" && teamCode) invited = true;   // nouveau membre d'une équipe : 1 mois offert aussi (sa marraine est rattachée à la création du compte)
-  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder, cgv, refCode, special, privateCode: privCode };
+  let ambassador = false;   // Ambassadrice (3 filleules abonnées) : prix fondateur, sans limite de durée
+  if (u && !special) { try { const r = await env.DB.prepare("SELECT ambassador_at FROM users WHERE id = ?").bind(u.id).first(); ambassador = !!(r && r.ambassador_at); } catch { /* colonne absente */ } }
+  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder: founder && !ambassador, ambassador, cgv, refCode, special, privateCode: privCode };
   return json({ url: await checkout(env, sameOrigin(env, url), offer, u, { invited, refMonths }) });
 }
 /* Prix fondateur : les 100 premiers comptes abonnés (pricing.json), jusqu’au 31/01/2027 (un abonnement arrêté libère la place) */
