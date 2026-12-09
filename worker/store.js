@@ -26,8 +26,9 @@ import m20 from "../migrations/0020_challenges.sql";
 import m21 from "../migrations/0021_equipe_minimum.sql";
 import m22 from "../migrations/0022_code_une_fois.sql";
 import m23 from "../migrations/0023_ambassadrice.sql";
+import m24 from "../migrations/0024_places_en_attente.sql";
 
-const MIGRATIONS = [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23];
+const MIGRATIONS = [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24];
 const statements = sql => sql.split("\n").map(l => l.replace(/--.*$/, "")).join("\n").split(";").map(x => x.trim()).filter(Boolean);
 
 export class Store extends DurableObject {

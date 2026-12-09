@@ -35,7 +35,7 @@ export async function adminRoute(p, m, request, env, url, h) {
     const ev = (await env.DB.prepare("SELECT name, SUM(n) AS n FROM events_daily WHERE day >= ? GROUP BY name").bind(since).all()).results || [];
     let prospects = 0; try { prospects = await one("SELECT COUNT(*) AS n FROM prospects"); } catch { /* table absente */ }
     return json({
-      users: await one("SELECT COUNT(*) AS n FROM users"),
+      users: await one("SELECT COUNT(*) AS n FROM users WHERE plan NOT LIKE 'attente%'"),
       plans: Object.fromEntries(plans.map(r => [r.plan, r.n])),
       trials: await one("SELECT COUNT(*) AS n FROM users WHERE stripe_sub IS NOT NULL AND trial_end > ?", now),
       paying: await one("SELECT COUNT(*) AS n FROM users WHERE stripe_sub IS NOT NULL AND plan != 'free' AND (trial_end IS NULL OR trial_end <= ?)", now),
@@ -50,7 +50,7 @@ export async function adminRoute(p, m, request, env, url, h) {
 
   if (p === "/api/admin/users" && m === "GET") {
     const q = String(url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 100), f = url.searchParams.get("f") || "";
-    const where = [], b = [];
+    const where = ["u.plan NOT LIKE 'attente%'"], b = [];   // les places en attente ne sont pas des comptes
     if (q) { where.push("u.email LIKE ?"); b.push("%" + q.replace(/[%_]/g, "") + "%"); }
     if (f === "offert") where.push("u.plan = 'offert'");
     if (f === "free") where.push("u.plan = 'free'");
@@ -98,7 +98,7 @@ export async function adminRoute(p, m, request, env, url, h) {
   if (p === "/api/admin/teams" && m === "GET") {
     const rows = (await env.DB.prepare(
       "SELECT t.id, t.name, t.code, t.created_at, t.price_month, t.price_year, t.merged_into, (SELECT p.name FROM teams p WHERE p.id = t.merged_into) AS parent_name, o.email AS owner, o.plan AS owner_plan, " +
-      "(SELECT COUNT(*) FROM users x WHERE x.team_id = t.id) AS members, (SELECT COUNT(*) FROM users x WHERE x.team_id = t.id AND x.plan IN ('equipe','offert')) AS active " +
+      "(SELECT COUNT(*) FROM users x WHERE x.team_id = t.id AND x.plan != 'attente') AS members, (SELECT COUNT(*) FROM users x WHERE x.team_id = t.id AND x.plan IN ('equipe','offert')) AS active " +
       "FROM teams t LEFT JOIN users o ON o.id = t.owner_id ORDER BY t.created_at DESC LIMIT 300").all()).results || [];
     const origin = env.APP_ORIGIN || url.origin;
     return json({ teams: rows.map(r => ({ ...r, link: `${origin}/app/?rejoindre=${r.code}` })) });
@@ -197,10 +197,11 @@ export async function adminRoute(p, m, request, env, url, h) {
     const code = String(url.searchParams.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
     const t = await env.DB.prepare("SELECT id, name, code, owner_id, price_month FROM teams WHERE code = ?").bind(code).first();
     if (!t) throw new HttpError(404, "Équipe introuvable.");
-    const rows = (await env.DB.prepare("SELECT id, email, plan, referred_by, group_name, ref_code FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all()).results || [];
+    const rows = (await env.DB.prepare("SELECT id, email, plan, referred_by, group_name, ref_code, display_name FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all()).results || [];
     const byId = new Map(rows.map(x => [x.id, x])), origin = env.APP_ORIGIN || url.origin;
     const out = [];
     for (const x of rows) {
+      if (x.plan === "attente") { out.push({ email: x.email, plan: x.plan, spot: true, name: x.display_name || "Place en attente", owner: false, under: (byId.get(x.referred_by) || {}).email || null, group: x.group_name || "", link: "" }); continue; }
       const rc = x.ref_code || await h.ensureRefCode(env, x);
       out.push({ email: x.email, plan: x.plan, owner: x.id === t.owner_id, under: (byId.get(x.referred_by) || {}).email || null, group: x.group_name || "", link: `${origin}/app/?rejoindre=${t.code}&parrain=${rc}` });
     }

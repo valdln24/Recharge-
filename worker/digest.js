@@ -69,10 +69,10 @@ function randomKey() { const b = crypto.getRandomValues(new Uint8Array(18)); ret
 export async function teamDigest(env, u, H) {
   if (!u.team_id || !H || !H.memberStats) return null;
   const t = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first(); if (!t) return null;
-  const rows = (await env.DB.prepare("SELECT id, email, referred_by, group_name FROM users WHERE team_id = ?").bind(u.team_id).all()).results || [];
+  const rows = (await env.DB.prepare("SELECT id, email, referred_by, group_name, plan FROM users WHERE team_id = ?").bind(u.team_id).all()).results || [];
   const byId = new Map(rows.map(x => [x.id, x]));
   const below = x => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === u.id) return true; return false; };
-  const mine = rows.filter(x => x.id !== u.id && (t.owner_id === u.id || below(x))).slice(0, 60);
+  const mine = rows.filter(x => x.id !== u.id && x.plan !== "attente" && (t.owner_id === u.id || below(x))).slice(0, 60);   // une place en attente n'est pas une personne à suivre
   if (!mine.length) return null;
   const T = Date.now(), wk = new Date(T - 7 * DAY).toISOString().slice(0, 10), out = { n: mine.length, doneY: [], bravo: [], drop: [] };
   for (const x of mine) {

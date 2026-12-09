@@ -126,6 +126,11 @@ async function route(request, env, url, ctx) {
   if (p === "/api/team/join" && m === "POST") return teamJoin(request, env);
   if (p === "/api/team/share" && m === "POST") return teamShare(request, env);
   if (p === "/api/team/place" && m === "POST") return teamPlace(request, env);
+  if (p === "/api/team/spot" && m === "POST") return teamSpot(request, env, url);
+  if (p === "/api/team/spot-info" && m === "GET") return teamSpotInfo(env, url);
+  if (p === "/api/team/claim" && m === "POST") return teamClaim(request, env);
+  if (p === "/api/team/request" && m === "POST") return teamRequest(request, env);
+  if (p === "/api/team/request-answer" && m === "POST") return teamRequestAnswer(request, env);
   if (p === "/api/team/leave" && m === "POST") return teamLeave(request, env);
   if (p === "/api/team/challenge" && m === "POST") return teamChallenge(request, env);
   if (p === "/api/team/challenges" && m === "POST") return teamChallenges(request, env);
@@ -609,10 +614,11 @@ async function teamInfo(request, env, url) {
   const t = await env.DB.prepare("SELECT id, name, owner_id, code FROM teams WHERE id = ?").bind(u.team_id).first();
   if (!t) return json({ team: null });
   const owner = t.owner_id === u.id, min = TIERS.equipe.minSeats;
-  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
+  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
-    paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined }));
+    paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined,
+    name: x.display_name || undefined, spot: x.plan === "attente" || undefined }));
   /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
   const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
   const under = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
@@ -636,7 +642,7 @@ async function teamInfo(request, env, url) {
   let kpi;
   if (owner) {
     const m30 = T - 30 * 864e5, rew = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE referred_by = ? AND ref_rewarded_at IS NOT NULL").bind(u.id).first();
-    kpi = { members: list.length, active: list.filter(x => x.active).length, trial: list.filter(x => x.trial).length, week: list.filter(x => x.week).length,
+    kpi = { members: list.filter(x => !x.spot).length, active: list.filter(x => x.active).length, trial: list.filter(x => x.trial).length, week: list.filter(x => x.week).length,
       new30: list.filter(x => x.joined && x.joined > m30).length, byMe: list.filter(x => x.byMe).length, months: (rew && rew.n) || 0 };
     // Chiffres commerciaux : calculés à la volée depuis la sauvegarde de chaque membre qui a donné son accord (rien de plus n'est stocké)
     for (let i = 0; i < rows0.length; i++) await stats(i);
@@ -644,13 +650,13 @@ async function teamInfo(request, env, url) {
   const paying = list.filter(x => x.active).length;
   /* Podium de la semaine : plans du jour terminés puis actions de prospection (jamais le chiffre d'affaires) */
   const scope = owner ? list : (sub || list.filter(x => x.me));   // anti-crossline : on ne se compare qu'à sa propre lignée
-  const ranked = scope.filter(x => x.stats).map(x => ({ name: x.group && !x.owner ? x.group : x.email.split("@")[0], plans: x.stats.full7, dev: x.stats.dev7, me: x.me }))
+  const ranked = scope.filter(x => x.stats && !x.spot).map(x => ({ name: x.group && !x.owner ? x.group : x.email.split("@")[0], plans: x.stats.full7, dev: x.stats.dev7, me: x.me }))
     .sort((a, b) => b.plans - a.plans || b.dev - a.dev);
   const myRank = ranked.findIndex(x => x.me) + 1;
   const podium = ranked.slice(0, 5).map(x => ({ name: x.name, plans: x.plans, dev: x.dev, me: x.me || undefined }));
   let challenge = null;
   const tc = await env.DB.prepare("SELECT challenge FROM teams WHERE id = ?").bind(t.id).first();
-  if (tc && tc.challenge) { try { const ch = JSON.parse(tc.challenge), inScope = new Set(scope), vals = rows0.map((x, i) => inScope.has(list[i]) ? chalValue(datas[i], ch, T) : null).filter(v => v !== null);   // la progression de sa propre lignée seulement
+  if (tc && tc.challenge) { try { const ch = JSON.parse(tc.challenge), inScope = new Set(scope.filter(x => !x.spot)), vals = rows0.map((x, i) => inScope.has(list[i]) ? chalValue(datas[i], ch, T) : null).filter(v => v !== null);   // la progression de sa propre lignée seulement
     const n = vals.length || 1, done = vals.filter(v => v >= ch.target).length, me = chalValue(datas[rows0.findIndex(x => x.id === u.id)], ch, T);
     challenge = { ...ch, n, done, pct: Math.round(100 * vals.reduce((a, v) => a + Math.min(v, ch.target), 0) / (ch.target * n)), mine: me, over: day0(T) > ch.end };
   } catch (e) { challenge = null; } }
@@ -664,7 +670,7 @@ async function teamInfo(request, env, url) {
     for (const c of chs) {
       if (!anc.has(c.by_user)) continue;
       const ch = { kind: c.kind, start: c.start, end: c.end_day, target: c.target }, launcher = byId.get(c.by_user);
-      const idx = rows0.map((x, i) => i).filter(i => c.by_user === t.owner_id || rows0[i].id === c.by_user || under(rows0[i], c.by_user));
+      const idx = rows0.map((x, i) => i).filter(i => rows0[i].plan !== "attente" && (c.by_user === t.owner_id || rows0[i].id === c.by_user || under(rows0[i], c.by_user)));
       const val = new Map(idx.map(i => [i, chalValue(datas[i], ch, T)])), full = c.by_user === u.id || owner;
       const o = { id: c.id, mode: c.mode, kind: c.kind, target: c.target, days: c.days, start: c.start, end: c.end_day, prize: c.prize || undefined, over: day0(T) > c.end_day,
         by: c.by_user === u.id ? "vous" : c.by_user === t.owner_id ? "la tête de réseau" : launcher ? (launcher.group_name || launcher.email.split("@")[0]) : "", mine: c.by_user === u.id || owner, me: val.get(meI) || 0, n: idx.length };
@@ -681,9 +687,18 @@ async function teamInfo(request, env, url) {
     }
   } catch (e) { console.error("challenges", e && e.message); }
   const meRow = rows0.find(x => x.id === u.id) || {}, upRow = byId.get(meRow.referred_by);
+  /* Ma lignée : les personnes au-dessus de moi jusqu'à la tête de réseau (les noms seulement, jamais les branches à côté) */
+  const pName = x => x.display_name || x.group_name || x.email.split("@")[0];
+  const lineage = []; for (let c = upRow, n = 0; c && n < 50; c = byId.get(c.referred_by), n++) lineage.unshift({ name: pName(c), spot: c.plan === "attente" || undefined, owner: c.id === t.owner_id || undefined, group: c.group_name || undefined });
+  let requests = [], myRequest = null;
+  try {
+    requests = ((await env.DB.prepare("SELECT id, from_user, note, created_at FROM place_requests WHERE team_id = ? AND status = 'open' AND (to_user = ? OR ?)").bind(t.id, u.id, owner ? 1 : 0).all()).results || [])
+      .map(r => { const f = byId.get(r.from_user); return f ? { id: r.id, email: f.email, name: pName(f), note: r.note, at: r.created_at } : null; }).filter(Boolean);
+    const mr = await env.DB.prepare("SELECT note, created_at FROM place_requests WHERE from_user = ? AND status = 'open'").bind(u.id).first(); if (mr) myRequest = { note: mr.note, at: mr.created_at };
+  } catch (e) { /* table absente */ }
   const tm = await env.DB.prepare("SELECT min_deadline, below_min, price_month, price_year, merged_into FROM teams WHERE id = ?").bind(t.id).first().catch(() => null);
   const minRule = tm && !tm.price_month && !tm.price_year && !tm.merged_into ? { deadline: tm.min_deadline || null, below: !!tm.below_min, count: list.filter(x => x.paid).length } : null;
-  return json({ team: { minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  return json({ team: { lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
@@ -751,6 +766,9 @@ const CH_KINDS = ["plan", "prosp", "hot", "relance", "reco", "contacts"], CH_MOD
 /* Les responsables gèrent leur partie : la tête de réseau tout le réseau, un responsable de groupe les personnes sous lui */
 async function teamPlace(request, env) {
   const u = await auth(request, env), body = await readJson(request);
+  return placeCore(env, u, body);
+}
+async function placeCore(env, u, body) {
   if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
   const t = await env.DB.prepare("SELECT id, owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
   const rows = (await env.DB.prepare("SELECT id, email, referred_by FROM users WHERE team_id = ?").bind(t.id).all()).results || [];
@@ -776,6 +794,105 @@ async function teamPlace(request, env) {
     under = nu.id;
   }
   await env.DB.prepare("UPDATE users SET referred_by = ?" + (group !== undefined ? ", group_name = ?" : "") + " WHERE id = ?").bind(...(group !== undefined ? [under, group, target.id] : [under, target.id])).run();
+  return json({ ok: true });
+}
+/* ---------- Places en attente et demandes de placement ----------
+   Une place en attente = une personne du réseau qui n'est pas encore sur Recharge (ex. une marraine arrivée plus tard).
+   Seuls la tête de réseau et les responsables (pour leur partie) en créent ; la personne prend sa place avec son lien, à usage unique. */
+const cleanName = v => String(v || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40);
+async function teamRows(env, teamId) {
+  const rows = (await env.DB.prepare("SELECT id, email, plan, referred_by, group_name, display_name, spot_token FROM users WHERE team_id = ?").bind(teamId).all()).results || [];
+  const byId = new Map(rows.map(x => [x.id, x]));
+  const below = (x, lead) => { for (let p = x.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === lead) return true; return false; };
+  return { rows, byId, byE: new Map(rows.map(x => [x.email, x])), below };
+}
+async function teamSpot(request, env, url) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
+  const t = await env.DB.prepare("SELECT id, owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
+  const { byE, byId, below } = await teamRows(env, t.id), owner = t.owner_id === u.id, mine = x => owner || x.id === u.id || below(x, u.id);
+  if (body.remove) {   // retirer une place jamais prise : ses personnes remontent d'un cran, rien n'est supprimé
+    const sp = byE.get(String(body.remove).toLowerCase());
+    if (!sp || sp.plan !== "attente" || !(owner || below(sp, u.id))) throw new HttpError(404, "Place introuvable.");
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET referred_by = ? WHERE team_id = ? AND referred_by = ?").bind(sp.referred_by, t.id, sp.id),
+      env.DB.prepare("UPDATE users SET plan = 'attente_retiree', team_id = NULL, spot_token = NULL WHERE id = ?").bind(sp.id)
+    ]);
+    return json({ ok: true });
+  }
+  const name = cleanName(body.name);
+  if (name.length < 2) throw new HttpError(400, "Donnez un prénom à cette place.");
+  const up = body.under ? byE.get(String(body.under).toLowerCase()) : (owner ? byId.get(t.owner_id) : u);
+  if (!up || !mine(up)) throw new HttpError(403, "Vous ne pouvez créer une place que dans votre partie du réseau.");
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ? AND plan = 'attente'").bind(t.id).first();
+  if (n && n.n >= 50) throw new HttpError(429, "Trop de places en attente dans ce réseau. Retirez celles qui ne servent plus.");
+  const id = crypto.randomUUID(), token = randomToken(18);
+  const kids = (Array.isArray(body.kids) ? body.kids : []).slice(0, 50).map(e => byE.get(String(e).toLowerCase())).filter(Boolean);
+  for (const k of kids) if (!mine(k) || k.id === u.id || k.id === t.owner_id || k.id === up.id || below(up, k.id)) throw new HttpError(403, "Vous ne pouvez ranger sous cette place que des personnes de votre partie, en dessous d'elle.");
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO users (id, email, plan, created_at, team_id, referred_by, display_name, spot_token) VALUES (?, ?, 'attente', ?, ?, ?, ?, ?)").bind(id, `place-${id}@attente.invalid`, now(), t.id, up.id, name, token),
+    ...kids.map(k => env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ?").bind(id, k.id))
+  ]);
+  return json({ ok: true, link: `${env.APP_ORIGIN || url.origin}/app/?place=${token}` });
+}
+async function spotByToken(env, raw) {
+  const tok = String(raw || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  if (tok.length < 16) return null;
+  return env.DB.prepare("SELECT u.id, u.team_id, u.referred_by, u.display_name, t.name AS team_name, t.owner_id FROM users u JOIN teams t ON t.id = u.team_id WHERE u.spot_token = ? AND u.plan = 'attente'").bind(tok).first();
+}
+async function teamSpotInfo(env, url) {
+  const sp = await spotByToken(env, url.searchParams.get("t"));
+  if (!sp) throw new HttpError(404, "Ce lien n'est plus valable : demandez-en un nouveau à votre responsable.");
+  const up = sp.referred_by ? await env.DB.prepare("SELECT email, group_name, display_name FROM users WHERE id = ?").bind(sp.referred_by).first() : null;
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE referred_by = ? AND team_id = ?").bind(sp.id, sp.team_id).first();
+  return json({ name: sp.display_name, team: sp.team_name, upName: up ? (up.display_name || up.group_name || up.email.split("@")[0]) : null, below: (n && n.n) || 0 });
+}
+async function teamClaim(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  const sp = await spotByToken(env, body.token);
+  if (!sp) throw new HttpError(404, "Ce lien n'est plus valable : demandez-en un nouveau à votre responsable.");
+  if (u.team_id && u.team_id !== sp.team_id) {
+    const own = await env.DB.prepare("SELECT id FROM teams WHERE owner_id = ? AND id = ?").bind(u.id, u.team_id).first();
+    throw new HttpError(409, own ? "Vous avez déjà votre propre réseau. Pour le placer sous celui-ci, ouvrez le lien d'équipe de la personne du dessus : « Rejoindre avec mon équipe »." : "Vous faites déjà partie d'une autre équipe. Parlez-en à votre responsable.");
+  }
+  if (sp.owner_id === u.id) throw new HttpError(400, "C'est votre propre réseau.");
+  if (u.team_id === sp.team_id) {   // déjà dans le réseau : on vérifie qu'on ne crée pas de boucle (prendre une place sous soi-même)
+    const { byId } = await teamRows(env, sp.team_id);
+    for (let p = sp.referred_by, n = 0; p && n < 50; p = (byId.get(p) || {}).referred_by, n++) if (p === u.id) throw new HttpError(400, "Cette place est sous vous dans le réseau : demandez à votre responsable de vous déplacer.");
+  }
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET referred_by = ? WHERE team_id = ? AND referred_by = ? AND id != ?").bind(u.id, sp.team_id, sp.id, u.id),
+    env.DB.prepare("UPDATE users SET team_id = ?, referred_by = ?, display_name = COALESCE(display_name, ?) WHERE id = ?").bind(sp.team_id, sp.referred_by, sp.display_name, u.id),
+    env.DB.prepare("UPDATE users SET plan = 'attente_prise', team_id = NULL, spot_token = NULL, referred_by = NULL WHERE id = ?").bind(sp.id)
+  ]);
+  return json({ ok: true, team: sp.team_name });
+}
+async function teamRequest(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
+  const me = await env.DB.prepare("SELECT referred_by FROM users WHERE id = ?").bind(u.id).first();
+  if (!me || !me.referred_by) throw new HttpError(400, "Vous êtes en haut du réseau : placez directement vos partenaires.");
+  if (body.cancel) { await env.DB.prepare("UPDATE place_requests SET status = 'cancelled' WHERE from_user = ? AND status = 'open'").bind(u.id).run(); return json({ ok: true }); }
+  const note = String(body.note || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 200);
+  if (note.length < 2) throw new HttpError(400, "Écrivez les prénoms des personnes que vous avez fait venir.");
+  await env.DB.batch([
+    env.DB.prepare("UPDATE place_requests SET status = 'cancelled' WHERE from_user = ? AND status = 'open'").bind(u.id),
+    env.DB.prepare("INSERT INTO place_requests (id, team_id, from_user, to_user, note, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(crypto.randomUUID(), u.team_id, u.id, me.referred_by, note, now())
+  ]);
+  return json({ ok: true });
+}
+async function teamRequestAnswer(request, env) {
+  const u = await auth(request, env), body = await readJson(request);
+  const r = await env.DB.prepare("SELECT * FROM place_requests WHERE id = ? AND status = 'open'").bind(String(body.id || "")).first();
+  const t = r ? await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(r.team_id).first() : null;
+  if (!r || r.team_id !== u.team_id || (r.to_user !== u.id && !(t && t.owner_id === u.id))) throw new HttpError(404, "Demande introuvable.");
+  if (body.accept) {
+    const from = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(r.from_user).first();
+    const emails = (Array.isArray(body.emails) ? body.emails : []).slice(0, 30);
+    if (!from || !emails.length) throw new HttpError(400, "Choisissez les personnes à ranger sous elle.");
+    for (const e of emails) await placeCore(env, u, { email: e, under: from.email });
+  }
+  await env.DB.prepare("UPDATE place_requests SET status = ? WHERE id = ?").bind(body.accept ? "done" : "refused", r.id).run();
   return json({ ok: true });
 }
 /* Défi d'équipe : lancé ou arrêté par la tête de réseau, visible par toute l'équipe */
