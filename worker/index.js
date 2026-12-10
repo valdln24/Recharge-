@@ -13,7 +13,7 @@ import { sameKey } from "./util.js";
 import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
 import { teamMinCheck, toNormalPrice } from "./teammin.js";
-import { leadFreeCheck, payersCount, LEAD_FREE_AT } from "./leadfree.js";
+import { leadFreeCheck, directPayers, LEAD_FREE_AT } from "./leadfree.js";
 import { adminRoute, isAdmin } from "./admin.js";
 import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError, stripe as stripeApi, netAmount as netAmountOf } from "./billing.js";
 export { Quota, Store };
@@ -363,7 +363,8 @@ async function referral(request, env, url) {
   const origin = env.APP_ORIGIN || url.origin;
   const yr = await env.DB.prepare("SELECT COUNT(*) AS y FROM users WHERE referred_by = ? AND ref_rewarded_at > ?").bind(u.id, Date.now() - 365 * 864e5).first().catch(() => null);
   const am = await env.DB.prepare("SELECT ambassador_at FROM users WHERE id = ?").bind(u.id).first().catch(() => null);
-  return json({ code, link: `${origin}/?parrain=${code}`, invited: (inv && inv.n) || 0, paid: (inv && inv.paid) || 0, pending: (row && row.ref_pending) || 0,
+  let lead = null; try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); lead = { n: await directPayers(env, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { lead = null; }
+  return json({ lead, rewards: (PRICING.referral || {}).rewards !== false, code, link: `${origin}/?parrain=${code}`, invited: (inv && inv.n) || 0, paid: (inv && inv.paid) || 0, pending: (row && row.ref_pending) || 0,
     cap: 3, yearMonths: Math.min(3, (yr && yr.y) || 0), ambassador: !!(am && am.ambassador_at), ambassadorAfter: 3 });
 }
 
@@ -705,9 +706,9 @@ async function teamInfo(request, env, url) {
   } catch (e) { /* table absente */ }
   const tm = await env.DB.prepare("SELECT min_deadline, below_min, price_month, price_year, merged_into FROM teams WHERE id = ?").bind(t.id).first().catch(() => null);
   const minRule = tm && !tm.price_month && !tm.price_year && !tm.merged_into ? { deadline: tm.min_deadline || null, below: !!tm.below_min, count: list.filter(x => x.paid).length } : null;
-  /* Tête de réseau offerte : combien de personnes paient dans l'équipe, et si son abonnement est offert (worker/leadfree.js) */
+  /* Abonnement offert dès 5 personnes qui paient venues grâce à soi (worker/leadfree.js) : où on en est */
   let leadFree;
-  if (owner) { try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); leadFree = { n: await payersCount(env, t.id, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { leadFree = undefined; } }
+  try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); leadFree = { n: await directPayers(env, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { leadFree = undefined; }
   return json({ team: { leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }

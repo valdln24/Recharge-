@@ -77,7 +77,9 @@
     "monthsEach": 1,
     "monthsPerYear": 3,
     "ambassadorAfter": 3,
-    "label": "1 mois offert pour vous deux. Dès 3 personnes abonnées, le Pro à 9,90 € par mois à vie"
+    "label": "1er mois offert pour la personne invitée. Dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert",
+    "rewards": false,
+    "_note": "Depuis le 10/12/2026 : plus de mois gagnés ni de prix Ambassadeur pour la personne qui invite (rewards false, gardé dans le code). La personne invitée garde son 1er mois offert. La récompense est « 5 personnes qui paient venues grâce à vous = abonnement offert » (bloc leader). Les mois déjà gagnés et les prix Ambassadeur déjà donnés restent."
   },
   "addons": {
     "_note": "Options à cocher au moment du paiement. Une option sans prix (price null) reste cachée.",
@@ -95,8 +97,9 @@
   },
   "_prixUnique": "Depuis le 10/12/2026 : un seul prix, seul ou en équipe. Pro 14,90 € par mois ou 149 € par an ; prix fondateur 8,90 € ou 89 € pour les 100 premiers (jusqu'au 31/01/2027). L'offre Équipe reste une façon de s'abonner (créer ou rejoindre une équipe) au même prix, sans minimum de personnes. Les abonnés déjà en cours gardent leur prix.",
   "leader": {
-    "_note": "Tête de réseau offerte (10/12/2026) : dès freeAt personnes qui paient dans son équipe (elle non comprise, accès offerts non comptés), son abonnement est offert ; les prélèvements reprennent si l'équipe repasse en dessous. Vérifié chaque heure (worker/leadfree.js).",
+    "_note": "Depuis le 10/12/2026, pour tout le monde (seul ou en équipe) : dès freeAt personnes qui paient et qui sont venues grâce à vous (users.referred_by = vous : votre lien, ou placées directement sous vous dans l'équipe), votre abonnement est offert ; les prélèvements reprennent si elles repassent en dessous. Accès offerts et paiements en échec non comptés. Vérifié chaque heure (worker/leadfree.js).",
     "freeAt": 5,
-    "label": "Tête de réseau : votre abonnement est offert dès 5 personnes qui paient dans votre équipe"
+    "label": "Dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert",
+    "scope": "direct"
   }
 }

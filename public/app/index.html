@@ -2025,12 +2025,12 @@ function viewTeam() {
 /* Part pas encore payée : on le dit tout en haut */
 /* Tête de réseau offerte : dès 5 personnes qui paient dans l'équipe (pricing.json leader.freeAt), son abonnement est offert */
 function leadNote(t) {
-  const L = t.leadFree; if (!t.owner || !L) return "";
+  const L = t.leadFree; if (!L) return "";
   if (session && session.plan === "offert" && !L.on) return "";   // accès déjà offert (back-office) : rien à gagner
   const n = Math.min(L.n, L.at), miss = Math.max(0, L.at - L.n);
   const dots = `<div class="pardots ld" style="margin:10px 0 0" aria-label="${n} sur ${L.at}">${Array.from({ length: L.at }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>`;
-  if (L.on || (session && session.plan === "offert" && !miss)) return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--green, #1f9d55)"><b>Votre abonnement est offert</b><p class="hint" style="margin:4px 0 0">${plural(L.n, "personne paie", "personnes paient")} Recharge dans votre équipe. Il reste offert tant qu'elles sont au moins ${L.at}.</p>${dots}</div>`;
-  return `<div class="card pad" style="margin-top:12px"><b>Encore ${plural(miss, "personne", "personnes")} et votre abonnement est offert</b><p class="hint" style="margin:4px 0 0">Dès ${L.at} personnes qui paient dans votre équipe, vous ne payez plus rien. C'est automatique.</p>${dots}</div>`;
+  if (L.on || (session && session.plan === "offert" && !miss)) return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--green, #1f9d55)"><b>Votre abonnement est offert</b><p class="hint" style="margin:4px 0 0">${plural(L.n, "personne venue grâce à vous paie", "personnes venues grâce à vous paient")} Recharge. Il reste offert tant qu'elles sont au moins ${L.at}.</p>${dots}</div>`;
+  return `<div class="card pad" style="margin-top:12px"><b>Encore ${plural(miss, "personne", "personnes")} et votre abonnement est offert</b><p class="hint" style="margin:4px 0 0">Dès ${L.at} personnes qui paient, venues grâce à vous (votre lien, ou placées directement sous vous), vous ne payez plus rien. C'est automatique.</p>${dots}</div>`;
 }
 function tcPay(t) {
   if (t.owner || t.active || t.ownSub) return "";
@@ -2357,7 +2357,7 @@ async function openTeamOld(pre) {
   if (!t.owner) return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div>
     <div class="tc-hero"><small>Mon équipe</small><h2>${esc(t.name)}</h2><p>${t.upName ? `Votre responsable : ${esc(t.upName)}` : "Vous faites partie du réseau"}</p></div>${minNote(t)}
     <p class="lede" style="margin-top:12px">${t.ownSub ? "Vous faites partie de cette équipe et vous gardez votre abonnement actuel." : t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
-    ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert, et vous gagnez 1 mois.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
+    ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert${REF_REWARDS() ? ", et vous gagnez 1 mois" : `, et dès ${FREE_AT()} personnes qui paient venues grâce à vous, votre abonnement est offert`}.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <p class="hint" style="margin-top:12px">Dans une équipe, vos chiffres d'activité (des totaux : relances, ventes, prospects, plan du jour) sont visibles par les responsables au-dessus de vous. Vos clients, jamais : ni nom, ni numéro.</p>
     ${t.sub ? `<h4 style="margin:18px 0 0">${esc(t.group || "Mon équipe dans le réseau")}</h4>` + nodeHTML(t, (t.sub.find(x => x.me) || {}).email) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
     ${t.sub ? "" : tcChallenges(t)}${t.sub ? challengeHTML(t) + podiumHTML(t) : ""}
@@ -4269,7 +4269,7 @@ function viewSettings() {
   /* Le Menu : seulement des tuiles. Les réglages ont leur propre page (setPage), ouverte depuis « Réglages » ou une tuile qui y mène. */
   if (!setPage) return `<h1 class="title">Menu</h1>
     ${teamEntry()}
-    ${DEMO ? "" : `<button class="parcard" data-act="openParrain"><small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>${AMB_ON() ? "Dès 3 personnes abonnées : le prix fondateur à vie" : "Jusqu'à 3 mois offerts par an"} ›</span></button>`}
+    ${DEMO ? "" : `<button class="parcard" data-act="openParrain">${REF_REWARDS() ? `<small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>${AMB_ON() ? "Dès 3 personnes abonnées : le prix fondateur à vie" : "Jusqu'à 3 mois offerts par an"} ›</span>` : `<small>Inviter</small><b>${FREE_AT()} personnes. Votre abonnement offert.</b><span>Leur 1er mois est offert ›</span>`}</button>`}
     <div class="section"><h2>L'essentiel</h2></div>${modsHTML(MODS)}
     <div class="section"><h2>Fidéliser et développer</h2></div>${modsHTML(GROW)}
     <details class="mfold"><summary>Plus d'outils</summary>${modsHTML(MORE)}</details>
@@ -4832,8 +4832,37 @@ function obApply() {
 /* ---------- Parrainage ----------
    Quand une personne invitée s'abonne et paie son premier mois, vous gagnez chacune 1 mois offert (3 mois par an au plus pour la marraine).
    Dès 3 personnes abonnées : Ambassadrice, le Pro à 9,90 € par mois (pricing.json ambassadorMonth) tant que l'abonnement continue. Le lien et le suivi sont rattachés au compte. */
-const AMB_ON = () => { const p = PRICING && PRICING.tiers.pro; return !!(p && (p.ambassadorMonth || p.founderMonth) < p.month); };   // prix unique : plus de prix Ambassadeur
+const AMB_ON = () => { const p = PRICING && PRICING.tiers.pro; return !!(p && PRICING.referral.rewards !== false && (p.ambassadorMonth || p.founderMonth) < p.month); };
+/* Récompense depuis le 10/12/2026 : 5 personnes qui paient venues grâce à vous = abonnement offert (plus de mois gagnés) */
+const REF_REWARDS = () => !(PRICING && PRICING.referral && PRICING.referral.rewards === false);
+const FREE_AT = () => (PRICING && PRICING.leader && PRICING.leader.freeAt) || 5;   // prix unique : plus de prix Ambassadeur
 const ambPrice = () => { const p = PRICING && PRICING.tiers.pro; return p ? `${eur(p.ambassadorMonth || p.founderMonth)}/mois en Pro (au lieu de ${eur(p.month)})` : "le prix Ambassadeur"; };
+/* Inviter (depuis le 10/12/2026) : la personne invitée a son 1er mois offert ; dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert */
+async function openInvite() {
+  const A = FREE_AT();
+  const hero = (n = 0, on = false) => `<div class="parhero"><small>Inviter</small><h3>${on ? "Votre abonnement<br>est offert." : `${A} personnes.<br>Votre abonnement offert.`}</h3>
+    <p>${on ? `Merci : ${plural(n, "personne venue grâce à vous paie", "personnes venues grâce à vous paient")} Recharge. Il reste offert tant qu'elles sont au moins ${A}.` : `Invitez les personnes de votre entourage et de votre équipe. Dès ${A} qui paient Recharge, vous ne payez plus rien, tant qu'elles continuent.`}</p>
+    <div class="pardots" aria-label="${Math.min(n, A)} sur ${A}">${Array.from({ length: A }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>
+    <span class="parwon">${on ? "Abonnement offert" : n ? `${n} sur ${A}` : "Votre première invitation vous attend"}</span></div>`;
+  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1er mois offert</b> pour chaque personne que vous invitez</li><li>🤝 <b>Dès ${A} personnes qui paient</b>, venues par votre lien ou placées directement sous vous dans l'équipe : <b>votre abonnement est offert</b>, sans rien faire</li><li>Si elles repassent sous ${A}, votre abonnement reprend au même prix, et un email vous prévient</li></ul></details>`;
+  if (!session) {
+    openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero()}
+      ${API_OK ? `<button class="btn orange" style="margin-top:16px" data-act="parrainAccount">Créer mon lien d'invitation</button><p class="hint" style="text-align:center">Votre email suffit, sans mot de passe ni carte.</p>` : ""}${how}`);
+    return;
+  }
+  openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero()}<p class="lede" style="margin-top:8px;text-align:center">Chargement de votre lien…</p>`);
+  let r; try { r = await api("GET", "referral"); } catch (e) { return openSheet(`<div class="shead"><h3>Inviter</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
+  const L = r.lead || { n: 0, on: false };
+  const t = teamData && teamData.link ? teamData : null;   // dans une équipe : le lien d'équipe place la personne sous vous
+  const link = t ? t.link : r.link;
+  const msgTxt = `Coucou ! J'utilise Recharge pour savoir quand relancer mes clientes, avec le message déjà prêt (fini le carnet 😅). Avec mon lien, ton 1er mois est offert : ${link}`;
+  openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(Math.min(L.n, A), L.on)}
+    <a class="btn orange send" style="margin-top:16px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener" data-act="parrainShare">${I.wa} Inviter sur WhatsApp</a>
+    <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(link)}">${I.copy} Copier mon lien</button>
+    ${r.invited ? `<p class="hint" style="text-align:center;margin-top:10px">${plural(r.invited, "personne inscrite", "personnes inscrites")} avec votre lien</p>` : ""}
+    ${r.pending ? `<p class="notice" style="margin-top:12px"><span>🎁 ${plural(r.pending, "mois offert vous attend", "mois offerts vous attendent")} : ils s'ajoutent automatiquement quand vous vous abonnez.</span></p>` : ""}
+    ${how}`);
+}
 async function openParrain() {
   rcTrack("parrainage_ouvert");
   if (!PRICING) await pricingReady;
@@ -4842,6 +4871,7 @@ async function openParrain() {
       : AMB_ON() ? `Vos 3 premières personnes abonnées vous rapportent 1 mois chacune. <b>Dès 3, vous devenez Ambassadrice ou Ambassadeur</b> : ${ambPrice()}, tant que votre abonnement continue.` : `Chaque personne invitée qui s'abonne vous rapporte 1 mois, jusqu'à 3 mois par an. Et elle a son premier mois offert.`}</p>
     <div class="pardots" aria-label="${Math.min(n, 3)} personnes abonnées sur 3">${Array.from({ length: 3 }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>
     <span class="parwon">${amb ? "Ambassadrice ou Ambassadeur" : n ? (AMB_ON() ? `${n} sur 3 pour le prix Ambassadeur` : `${plural(n, "personne abonnée", "personnes abonnées")} grâce à vous`) : "Votre première collègue vous attend"}</span></div>`;
+  if (!REF_REWARDS()) return openInvite();
   const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1 mois offert pour vous</b> à chaque collègue invitée qui s'abonne</li><li>🤝 <b>1 mois offert pour elle</b> : rien à payer pendant son premier mois</li>${AMB_ON() ? `<li>🏆 <b>Ambassadrice ou Ambassadeur dès 3 personnes abonnées</b> : ${ambPrice()}, tant que votre abonnement continue. Au prix fondateur, vous gardez le plus bas des deux, à vie. Les mois offerts pour vous : 3 par an au plus.</li>` : `<li>🎁 <b>3 mois offerts par an au plus</b> pour vous</li>`}<li>👥 <b>En équipe aussi</b> : chaque nouveau membre a 1 mois offert, et la personne qui l'a fait venir gagne 1 mois. Chaque membre a son lien.</li></ul>
     <p class="hint">Les mois sont gagnés quand la personne invitée paie son premier mois, après son essai.</p></details>`;
   if (!session) {

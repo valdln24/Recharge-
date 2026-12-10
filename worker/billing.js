@@ -197,6 +197,7 @@ async function rewardReferral(env, db, userId) {
     if (!me || !me.referred_by || me.ref_rewarded_at) return;
     const upd = await db.prepare("UPDATE users SET ref_rewarded_at = ? WHERE id = ? AND ref_rewarded_at IS NULL").bind(Date.now(), userId).run();
     if (!upd.meta || !upd.meta.changes) return;                 // déjà récompensée (deux vérifications en même temps)
+    if (REF.rewards === false) return;   // depuis le 10/12/2026 : plus de mois gagnés ni de prix Ambassadeur (récompense = 5 personnes qui paient, worker/leadfree.js)
     const sp = await db.prepare("SELECT stripe_customer, stripe_sub, ambassador_at FROM users WHERE id = ?").bind(me.referred_by).first();
     const cnt = await db.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN ref_rewarded_at > ? THEN 1 ELSE 0 END) AS y FROM users WHERE referred_by = ? AND ref_rewarded_at IS NOT NULL")
       .bind(Date.now() - 365 * 864e5, me.referred_by).first();
