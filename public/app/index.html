@@ -305,7 +305,7 @@ body.only-coach nav.tabs,body.only-coach #fab,body.only-coach .micbtn,body.only-
 .parhero small{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
 .parhero h3{margin:8px 0 10px;font-size:2.05rem;line-height:1.02;letter-spacing:-.045em}
 .parhero p{margin:0 auto;max-width:22em;font-size:.92rem;line-height:1.45;opacity:.96}.parhero p b{font-weight:800}
-.pardots{display:flex;justify-content:center;gap:6px;margin:16px 0 6px}.pardots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.3)}.pardots i.on{background:#fff}
+.pardots{display:flex;justify-content:center;gap:6px;margin:16px 0 6px}.pardots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.3)}.pardots i.on{background:#fff}.pardots.ld{justify-content:flex-start}.pardots.ld i{background:var(--line, #e6e1da)}.pardots.ld i.on{background:var(--orange)}
 .parwon{font-size:.78rem;font-weight:750;opacity:.92}
 .parhow{margin-top:14px}.parhow summary{cursor:pointer;font-weight:700;color:var(--ink-2);font-size:.9rem;padding:6px 2px}
 .parcard{display:block;width:100%;text-align:left;border:0;cursor:pointer;margin:14px 0 4px;padding:18px 18px 16px;border-radius:24px;background:var(--grad);color:#fff;font:inherit;box-shadow:0 18px 36px -22px rgba(255,94,31,.75)}
@@ -1594,7 +1594,7 @@ async function openUpgrade(tier) {
   const team = upTier !== "equipe" ? "" : `<div class="ofteam">
       <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
       ${upTeam.mode === "new" ? `<label class="field"><span>Le nom de votre équipe</span><input class="input" id="upTeamName" value="${esc(upTeam.name)}" placeholder="ex. : Les Étoiles de Laura" maxlength="60"></label>
-        <p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? `Chacun paie le même prix qu'en solo, quelle que soit la taille de l'équipe. Pas de minimum de personnes.` : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
+        <p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? `Chacun paie le même prix qu'en solo, sans minimum de personnes. Et dès ${(PRICING.leader && PRICING.leader.freeAt) || 5} personnes qui paient dans votre équipe, votre abonnement est offert.` : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
       : `<p class="hint" style="margin:12px 0 0">Tapez le code que votre chef de réseau ou votre marraine vous a donné : vous avez <b>1 mois offert</b>, puis ${ONE_PRICE() ? "le même prix qu'en solo, sans engagement" : "le prix Équipe, moins cher"}.</p>
         <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>`}</div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
@@ -2002,6 +2002,14 @@ function viewTeam() {
   return tcRender(true);
 }
 /* Part pas encore payée : on le dit tout en haut */
+/* Tête de réseau offerte : dès 5 personnes qui paient dans l'équipe (pricing.json leader.freeAt), son abonnement est offert */
+function leadNote(t) {
+  const L = t.leadFree; if (!t.owner || !L) return "";
+  const n = Math.min(L.n, L.at), miss = Math.max(0, L.at - L.n);
+  const dots = `<div class="pardots ld" style="margin:10px 0 0" aria-label="${n} sur ${L.at}">${Array.from({ length: L.at }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>`;
+  if (L.on || (session && session.plan === "offert" && !miss)) return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--green, #1f9d55)"><b>Votre abonnement est offert</b><p class="hint" style="margin:4px 0 0">${plural(L.n, "personne paie", "personnes paient")} Recharge dans votre équipe. Il reste offert tant qu'elles sont au moins ${L.at}.</p>${dots}</div>`;
+  return `<div class="card pad" style="margin-top:12px"><b>Encore ${plural(miss, "personne", "personnes")} et votre abonnement est offert</b><p class="hint" style="margin:4px 0 0">Dès ${L.at} personnes qui paient dans votre équipe, vous ne payez plus rien. C'est automatique.</p>${dots}</div>`;
+}
 function tcPay(t) {
   if (t.owner || t.active || t.ownSub) return "";
   return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--o2)"><b>Votre part d'équipe n'est pas encore active</b><p class="hint" style="margin:4px 0 8px">Vous avez votre place dans l'équipe. Payez votre part pour retrouver tout Recharge (coach, clients illimités…).</p><button class="btn orange" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button></div>`;
@@ -2234,7 +2242,7 @@ function tcRender(asPage) {
       <p>${isRoot ? (t.owner ? "Vous êtes la tête de réseau" : `${kids.length ? "Vous êtes responsable" : "Vous êtes partenaire"} · dans « ${esc(t.name)} »`) : node.spot ? "Place en attente" : `Responsable : ${esc(tmName(e))}`} · ${all.length} pers.${nT ? ` · ${nT} équipe${nT > 1 ? "s" : ""}` : ""}</p>
       <div class="tc-hs"><div><b>${on}/${all.length}</b><span>actifs aujourd'hui</span></div><div><b>${sum("full7")}</b><span>plans terminés (7 j)</span></div><div><b>${euros(sum("rap"))}</b><span>rapportés ce mois</span></div></div>
       <div class="tc-bar"><span style="width:${Math.round(100 * on / Math.max(1, all.length))}%"></span></div></div>
-    ${isRoot ? (asPage ? tcPay(t) : "") + minNote(t) + tcChallenges(t) : ""}
+    ${isRoot ? (asPage ? tcPay(t) : "") + minNote(t) + leadNote(t) + tcChallenges(t) : ""}
     <div class="tc-seg">${[["today", "Aujourd'hui"], ["teams", "Équipes"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "today") {

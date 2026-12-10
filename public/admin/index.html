@@ -183,7 +183,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     return "<span class='tag t-free'>Gratuit</span>";
   }
   function extra(u) {   // paiement échoué, options payées (séance de démarrage)
-    return (u.pay_status ? " <span class='tag t-trial'>Paiement échoué</span>" : "") + (u.addons && u.addons.indexOf("seance") >= 0 ? " <span class='tag t-gift'>Séance payée" + (u.addons_at ? " le " + d(u.addons_at) : "") + "</span>" : "");
+    return (+u.lead_free ? " <span class='tag t-gift'>Tête de réseau offerte</span>" : "") + (u.pay_status ? " <span class='tag t-trial'>Paiement échoué</span>" : "") + (u.addons && u.addons.indexOf("seance") >= 0 ? " <span class='tag t-gift'>Séance payée" + (u.addons_at ? " le " + d(u.addons_at) : "") + "</span>" : "");
   }
   function users() {
     api("GET", "admin/users?q=" + encodeURIComponent($("q").value.trim()) + "&f=" + $("f").value).then(function (j) {

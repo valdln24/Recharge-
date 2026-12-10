@@ -13,7 +13,7 @@ import PRICING from "../public/pricing.json";
 /* Les prix de Recharge, lus dans la source unique public/pricing.json (jamais écrits en dur dans la consigne) */
 const eurTxt = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
 const PRICES_TEXT = (() => { const P = PRICING, pro = P.tiers.pro;   // prix unique depuis le 10/12/2026 : l'équipe paie le même prix
-  return `Si la vendeuse demande les prix de Recharge : ${P.free.name} jusqu'à ${P.free.maxClients} clients, sans coach IA ; ${pro.name} ${eurTxt(pro.month)} par mois ou ${eurTxt(pro.year)} par an, sans essai gratuit mais sans engagement (résiliable en ligne) ; en équipe, le même prix pour chacun, sans minimum de personnes. ${P.founder.label} : ${eurTxt(pro.founderMonth)} par mois ou ${eurTxt(pro.founderYear)} par an, seul ou en équipe. ${P.founder.terms} Parrainage : ${P.referral.label}. Ne donne jamais d'autre prix.`; })();
+  return `Si la vendeuse demande les prix de Recharge : ${P.free.name} jusqu'à ${P.free.maxClients} clients, sans coach IA ; ${pro.name} ${eurTxt(pro.month)} par mois ou ${eurTxt(pro.year)} par an, sans essai gratuit mais sans engagement (résiliable en ligne) ; en équipe, le même prix pour chacun, sans minimum de personnes, et l'abonnement de la tête de réseau est offert dès ${(P.leader && P.leader.freeAt) || 5} personnes qui paient dans son équipe. ${P.founder.label} : ${eurTxt(pro.founderMonth)} par mois ou ${eurTxt(pro.founderYear)} par an, seul ou en équipe. ${P.founder.terms} Parrainage : ${P.referral.label}. Ne donne jamais d'autre prix.`; })();
 
 const FREE_PER_MONTH = 3;              // échanges gratuits par mois et par téléphone
 const FREE_PER_IP = 12;                // garde-fou : par connexion internet et par mois, pour la version gratuite
@@ -27,7 +27,7 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-10";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-10b";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;

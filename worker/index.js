@@ -13,6 +13,7 @@ import { sameKey } from "./util.js";
 import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
 import { teamMinCheck, toNormalPrice } from "./teammin.js";
+import { leadFreeCheck, payersCount, LEAD_FREE_AT } from "./leadfree.js";
 import { adminRoute, isAdmin } from "./admin.js";
 import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError, stripe as stripeApi, netAmount as netAmountOf } from "./billing.js";
 export { Quota, Store };
@@ -55,6 +56,7 @@ export default {
     ctx.waitUntil(trialReminders(env).then(r => console.log("rappel J-1", JSON.stringify(r))).catch(e => console.error("rappel J-1", e && e.message)));
     ctx.waitUntil(founderNotices(env).then(r => console.log("fin prix fondateur", JSON.stringify(r))).catch(e => console.error("fin prix fondateur", e && e.message)));
     ctx.waitUntil(teamMinCheck(env).then(r => (r.warned || r.down || r.up) && console.log("règle des 5", JSON.stringify(r))).catch(e => console.error("règle des 5", e && e.message)));
+    ctx.waitUntil(leadFreeCheck(env).then(r => (r.on || r.off) && console.log("tête offerte", JSON.stringify(r))).catch(e => console.error("tête offerte", e && e.message)));
     ctx.waitUntil(morningDigest(env, false, { memberStats }).then(r => r.sent && console.log("email du matin", JSON.stringify(r))).catch(e => console.error("email du matin", e && e.message)));
   }
 };
@@ -701,7 +703,10 @@ async function teamInfo(request, env, url) {
   } catch (e) { /* table absente */ }
   const tm = await env.DB.prepare("SELECT min_deadline, below_min, price_month, price_year, merged_into FROM teams WHERE id = ?").bind(t.id).first().catch(() => null);
   const minRule = tm && !tm.price_month && !tm.price_year && !tm.merged_into ? { deadline: tm.min_deadline || null, below: !!tm.below_min, count: list.filter(x => x.paid).length } : null;
-  return json({ team: { lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  /* Tête de réseau offerte : combien de personnes paient dans l'équipe, et si son abonnement est offert (worker/leadfree.js) */
+  let leadFree;
+  if (owner) { try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); leadFree = { n: await payersCount(env, t.id, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { leadFree = undefined; } }
+  return json({ team: { leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,

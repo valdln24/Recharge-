@@ -18,7 +18,7 @@ Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais l
 - Gratuit : jusqu'à 10 clients, sans coach IA ni import photo, avec un compte gratuit qui sauvegarde ces 10 clients.
 - Pro : 14,90 € par mois ou 149 € par an. Clients illimités, imports illimités, coach IA, prospection, promos, recommandations.
 - Prix fondateur : 8,90 € par mois ou 89 € par an pour les 100 premiers abonnés, jusqu'au 31 janvier 2027, garanti 12 mois.
-- En équipe : le même prix pour chacun, sans minimum de personnes. La tête de réseau voit les résultats de son équipe.
+- En équipe : le même prix pour chacun, sans minimum de personnes. L'abonnement de la tête de réseau est offert dès 5 personnes qui paient dans son équipe. La tête de réseau voit les résultats de son équipe.
 - Sans essai gratuit, sans engagement, résiliable en ligne. Parrainage : 1 mois offert pour vous deux. Paiement par Stripe.
 
 ## Pages

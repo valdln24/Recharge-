@@ -61,7 +61,7 @@ export async function adminRoute(p, m, request, env, url, h) {
     if (f === "trial") { where.push("u.stripe_sub IS NOT NULL AND u.trial_end > ?"); b.push(now); }
     if (f === "paid") { where.push("u.stripe_sub IS NOT NULL AND u.plan != 'free' AND (u.trial_end IS NULL OR u.trial_end <= ?)"); b.push(now); }
     const rows = (await env.DB.prepare(
-      "SELECT u.email, u.plan, u.tier, u.founder, u.created_at, u.last_seen_at, u.trial_end, u.stripe_customer, u.team_id, u.gift_until, u.gift_note, u.pay_status, u.addons, u.addons_at, bk.size AS data_size, bk.updated_at AS data_at " +
+      "SELECT u.email, u.plan, u.tier, u.founder, u.created_at, u.last_seen_at, u.trial_end, u.stripe_customer, u.team_id, u.gift_until, u.gift_note, u.pay_status, u.addons, u.addons_at, u.lead_free, bk.size AS data_size, bk.updated_at AS data_at " +
       "FROM users u LEFT JOIN backups bk ON bk.user_id = u.id " + (where.length ? "WHERE " + where.join(" AND ") + " " : "") + "ORDER BY u.created_at DESC LIMIT 200"
     ).bind(...b).all()).results || [];
     return json({ users: rows });

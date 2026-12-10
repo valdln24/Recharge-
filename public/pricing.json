@@ -93,5 +93,10 @@
     "_note": "Un seul jeu de chiffres d'exemple pour tout le site (toujours présenté comme un exemple).",
     "monthGain": 16800
   },
-  "_prixUnique": "Depuis le 10/12/2026 : un seul prix, seul ou en équipe. Pro 14,90 € par mois ou 149 € par an ; prix fondateur 8,90 € ou 89 € pour les 100 premiers (jusqu'au 31/01/2027). L'offre Équipe reste une façon de s'abonner (créer ou rejoindre une équipe) au même prix, sans minimum de personnes. Les abonnés déjà en cours gardent leur prix."
+  "_prixUnique": "Depuis le 10/12/2026 : un seul prix, seul ou en équipe. Pro 14,90 € par mois ou 149 € par an ; prix fondateur 8,90 € ou 89 € pour les 100 premiers (jusqu'au 31/01/2027). L'offre Équipe reste une façon de s'abonner (créer ou rejoindre une équipe) au même prix, sans minimum de personnes. Les abonnés déjà en cours gardent leur prix.",
+  "leader": {
+    "_note": "Tête de réseau offerte (10/12/2026) : dès freeAt personnes qui paient dans son équipe (elle non comprise, accès offerts non comptés), son abonnement est offert ; les prélèvements reprennent si l'équipe repasse en dessous. Vérifié chaque heure (worker/leadfree.js).",
+    "freeAt": 5,
+    "label": "Tête de réseau : votre abonnement est offert dès 5 personnes qui paient dans votre équipe"
+  }
 }
