@@ -196,7 +196,7 @@ export async function adminRoute(p, m, request, env, url, h) {
     await log("code privé", code, body.active ? "réactivé" : "désactivé");
     return json({ ok: true });
   }
-  /* Pyramide : les membres d'une équipe, qui est sous qui, nom de groupe, lien d'invitation de chacun */
+  /* Organigramme : les membres d'une équipe, qui est sous qui, nom de groupe, lien d'invitation de chacun */
   if (p === "/api/admin/team-members" && m === "GET") {
     const code = String(url.searchParams.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
     const t = await env.DB.prepare("SELECT id, name, code, owner_id, price_month FROM teams WHERE code = ?").bind(code).first();
@@ -232,7 +232,7 @@ export async function adminRoute(p, m, request, env, url, h) {
       if (!uu || (uu.team_id !== team.id && !(uu.id === team.owner_id))) throw new HttpError(400, "La personne du dessus doit faire partie de cette équipe.");
       if (uu.id === t.id) throw new HttpError(400, "Une personne ne peut pas être sous elle-même.");
       for (let p2 = uu.referred_by, n = 0; p2 && n < 50; n++) {
-        if (p2 === t.id) throw new HttpError(400, "Impossible : cela ferait une boucle dans la pyramide.");
+        if (p2 === t.id) throw new HttpError(400, "Impossible : cela ferait une boucle dans l'organigramme.");
         const r = await env.DB.prepare("SELECT referred_by FROM users WHERE id = ?").bind(p2).first(); p2 = r && r.referred_by;
       }
       under = uu.id;

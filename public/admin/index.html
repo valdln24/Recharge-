@@ -232,7 +232,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     curTeam = code || curTeam;
     api("GET", "admin/team-members?code=" + encodeURIComponent(curTeam)).then(function (j) {
       curMembers = j.members; $("tm").hidden = false;
-      $("tmT").textContent = "Pyramide · " + j.team.name + (j.team.price ? " · prix spécial " + (j.team.price / 100).toFixed(2).replace(".", ",") + " €/mois" : "");
+      $("tmT").textContent = "Organigramme · " + j.team.name + (j.team.price ? " · prix spécial " + (j.team.price / 100).toFixed(2).replace(".", ",") + " €/mois" : "");
       $("pUnder").innerHTML = "<option value=''>Sous la tête de réseau</option>" + j.members.map(function (m) { return "<option value='" + esc(m.email) + "'>Sous " + esc(m.group ? m.group + " (" + m.email + ")" : m.email) + "</option>"; }).join("");
       var kids = function (em) { return j.members.filter(function (m) { return em === null ? m.owner : !m.owner && (m.under === em || (!m.under && em === (j.members.filter(function (o) { return o.owner; })[0] || {}).email)); }); };
       var cntUnder = function (em) { var n = 0, st = kids(em).slice(); while (st.length) { var x = st.pop(); n++; st = st.concat(kids(x.email)); } return n; };

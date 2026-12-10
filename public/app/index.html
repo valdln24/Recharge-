@@ -7465,7 +7465,9 @@ if (paidParam) {
 } else if (session) {
   /* Au démarrage : on récupère ce qu'un autre téléphone aurait sauvegardé, ou on envoie ce qui attend */
   api("GET", "me").then(async r => {
+    const was0 = session.team + "|" + session.plan;
     session = { ...session, plan: r.user.plan, paid: !!r.user.paid, billing: !!r.user.billing, canSync: r.user.canSync, founder: !!r.user.founder, team: !!r.user.team, payIssue: r.user.payIssue || null }; writeLS(SESSION_KEY, session);
+    if (was0 !== session.team + "|" + session.plan) { teamData = undefined; render(); }   // équipe ou accès offert donnés depuis le back-office : l'onglet Équipe apparaît tout de suite
     if (r.analyse && !S.analyse) { S.analyse = r.analyse; save(); }
     const srv = r.backup ? r.backup.rev : 0;
     if (srv > sync.rev) return newerOnServer(r.backup);
@@ -7485,6 +7487,9 @@ let lastCheck = Date.now();
 async function checkServer() {
   if (DEMO || !session || syncing || Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
   try { const r = await api("GET", "me"); const srv = r.backup ? r.backup.rev : 0;
+    const was0 = session.team + "|" + session.plan;
+    session = { ...session, plan: r.user.plan, paid: !!r.user.paid, team: !!r.user.team, payIssue: r.user.payIssue || null }; writeLS(SESSION_KEY, session);
+    if (was0 !== session.team + "|" + session.plan) { teamData = undefined; if (!sheetEl.innerHTML) render(); }
     if (srv > sync.rev) return newerOnServer(r.backup);
     else if (sync.dirty) pushNow();
   } catch (e) {}
