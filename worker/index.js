@@ -1124,18 +1124,22 @@ async function billingConfirm(request, env) {
     env.DB.prepare("UPDATE users SET founder_since = CASE WHEN ? = 1 THEN COALESCE(founder_since, ?) ELSE founder_since END, founder_period = CASE WHEN ? = 1 THEN ? ELSE founder_period END, cancel_requested_at = NULL, cancel_effective_at = NULL WHERE id = ?")
       .bind(c.founder ? 1 : 0, now(), c.founder ? 1 : 0, c.interval || "month", user.id)
   ]);
-  let teamId = null;
+  let teamId = null, newTeam = false;
   if (c.tier === "equipe" && c.teamCode) {
     const t = await env.DB.prepare("SELECT id, owner_id, merged_into FROM teams WHERE code = ?").bind(c.teamCode).first();
     if (t && t.merged_into) {   // équipe rattachée à un autre réseau : on rejoint le parent, sous la responsable de l'équipe d'origine
       teamId = t.merged_into; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(teamId, user.id).run();
       if (t.owner_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL").bind(t.owner_id, user.id).run();
     } else if (t) { teamId = t.id; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, user.id).run(); await attachTeamOwner(env, user.id, t.id); }
-  } else if (c.tier === "equipe") teamId = await createTeam(env, user.id, c.teamName);
+  } else if (c.tier === "equipe") { teamId = await createTeam(env, user.id, c.teamName); newTeam = true; }
   // Code privé rattaché à un groupe : la personne arrive sous le bon responsable (ex. Team Aura)
   if (c.privateCode && teamId) { try { const pc = await env.DB.prepare("SELECT team_id, under_id FROM private_codes WHERE code = ?").bind(c.privateCode).first();
     if (pc && pc.team_id === teamId && pc.under_id && pc.under_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ?").bind(pc.under_id, user.id).run(); } catch (e) { console.error("code groupe", e && e.message); } }
   user = { ...user, plan: c.tier, stripe_customer: c.customer, founder: c.founder, team_id: teamId };
+  /* Nouvelle équipe créée au paiement : son lien est donné tout de suite (écran de bienvenue et email de bienvenue) */
+  let teamOut = null;
+  if (newTeam && teamId) { try { const tt = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(teamId).first();
+    if (tt) teamOut = { name: tt.name, code: tt.code, link: `${sameOrigin(env, new URL(request.url))}/app/?rejoindre=${tt.code}`, freeAt: LEAD_FREE_AT }; } catch (e) { console.error("équipe : lien", e && e.message); } }
   // Options cochées au paiement (ex. séance de démarrage) : gardées sur le compte, et Valentin est prévenu (ADMIN_EMAILS) pour la planifier
   if (c.addons && c.addons.length) {
     await env.DB.prepare("UPDATE users SET addons = ?, addons_at = ? WHERE id = ?").bind(c.addons.join(","), now(), user.id).run().catch(e => console.error("options", e && e.message));
@@ -1148,13 +1152,13 @@ async function billingConfirm(request, env) {
   }
   if (env.RESEND_API_KEY) {
     try {
-      const mail = welcomeEmail({ endMs: c.trialEnd, amount: c.amount, interval: c.interval, tierName: (TIERS[c.tier] || {}).name || "Pro", origin: sameOrigin(env, new URL(request.url)) });
+      const mail = welcomeEmail({ endMs: c.trialEnd, amount: c.amount, interval: c.interval, tierName: (TIERS[c.tier] || {}).name || "Pro", origin: sameOrigin(env, new URL(request.url)), team: teamOut });
       const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from: env.EMAIL_FROM, to: [user.email], reply_to: env.EMAIL_REPLY_TO || undefined, subject: mail.subject, html: mail.html, text: mail.text }) });
       if (!r.ok) console.error("bienvenue : Resend", r.status);
     } catch (e) { console.error("bienvenue", e && e.message); }
   }
-  return json({ ...(await openSession(env, user, isNew)), trialEnd: c.trialEnd, addons: c.addons || [] });
+  return json({ ...(await openSession(env, user, isNew)), trialEnd: c.trialEnd, addons: c.addons || [], team: teamOut || undefined });
 }
 async function billingPause(request, env) {
   const u = await auth(request, env), body = await readJson(request);

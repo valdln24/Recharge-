@@ -4969,10 +4969,15 @@ function openPaidWelcome(r) {
   const date = end ? end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
   const tier = TIER_NAME[r && r.user && r.user.plan] || "";
   const se = r && Array.isArray(r.addons) && r.addons.includes("seance") && PRICING && PRICING.addons && PRICING.addons.seance;
+  const tm = r && r.team && r.team.link ? r.team : null;   // équipe créée au paiement : son lien tout de suite
   openSheet(`<div class="shead"><span></span>${closeBtn}</div>
-    <h3 class="obq">${end ? "Vos mois offerts ont commencé" : `Bienvenue dans le ${esc(tier || "Pro")}`}</h3>
+    <h3 class="obq">${end ? "Vos mois offerts ont commencé" : tm ? "Bienvenue ! Votre équipe est créée" : r && r.user && r.user.plan === "equipe" ? "Bienvenue dans l'équipe" : `Bienvenue dans le ${esc(tier || "Pro")}`}</h3>
     <p class="lede">${end ? `Vous avez accès à tout pendant ${days} jours, sans rien payer. Le premier prélèvement aura lieu le ${date}.` : "Votre abonnement est actif : tout Recharge est débloqué, avec vos clients. La facture est dans « Gérer mon abonnement »."}</p>
     ${se ? `<p class="lede"><b>${esc(se.name)}</b> : ${esc(se.after)}</p>` : ""}
+    ${tm ? `<div class="card pad" style="margin-top:12px"><b>Votre équipe « ${esc(tm.name)} » est prête</b><p class="hint" style="margin:4px 0 10px">Envoyez votre lien à vos partenaires : chacun arrive directement sous vous. Dès ${tm.freeAt} personnes qui paient, votre abonnement est offert. Le lien vous est aussi envoyé par email, et il reste dans Équipe › Gérer.</p>
+      <a class="btn primary send" href="https://wa.me/?text=${encodeURIComponent(`Je t'invite dans mon équipe « ${tm.name} » sur Recharge. Rejoins-moi avec ce lien : ${tm.link}`)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Envoyer mon lien sur WhatsApp</span></a>
+      <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(tm.link)}">${I.copy} Copier mon lien</button>
+      <p class="hint" style="margin:8px 0 0">Code de l'équipe : <b class="num" style="letter-spacing:.08em">${esc(tm.code)}</b></p></div>` : ""}
     <p class="lede">Sans engagement : pour arrêter, Menu puis « Résilier mon abonnement », en 3 clics.</p>
     <button class="btn orange" style="margin-top:16px" data-act="paidGo">${S.profile ? "Continuer" : "Découvrir Recharge"}</button>`);
   sheetEl.querySelector(".sheet-bg").removeAttribute("data-act");
