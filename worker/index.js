@@ -83,14 +83,14 @@ async function route(request, env, url, ctx) {
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
     let plan = "free";
-    if (env.DB && (request.headers.get("Authorization") || "").startsWith("Bearer ")) { try { plan = (await auth(request, env)).plan || "free"; } catch { /* non connecté : version gratuite */ } }
+    if (env.DB && (request.headers.get("Authorization") || "").startsWith("Bearer ")) { try { plan = planOf(env, await auth(request, env)); } catch { /* non connecté : version gratuite */ } }
     return json(await coach(request, env, plan));
   }
   if (p === "/api/import" && m === "POST") {
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
     let plan = "free";
-    if (env.DB && (request.headers.get("Authorization") || "").startsWith("Bearer ")) { try { plan = (await auth(request, env)).plan || "free"; } catch { /* non connecté : essai */ } }
+    if (env.DB && (request.headers.get("Authorization") || "").startsWith("Bearer ")) { try { plan = planOf(env, await auth(request, env)); } catch { /* non connecté : essai */ } }
     return json(await importDocs(request, env, plan));
   }
   if (!env.DB) throw new HttpError(503, "La base de données n'est pas encore branchée.");
@@ -207,6 +207,8 @@ async function auth(request, env) {
   return { id: row.id, email: row.email, plan, createdAt: row.created_at, tokenHash: row.token_hash, stripe_customer: row.stripe_customer, stripe_sub: row.stripe_sub, tier: row.tier, founder: !!row.founder, team_id: row.team_id };
 }
 const isPaid = u => ["recharge", "fondatrice", "equipe", "starter", "pro", "offert"].includes(u.plan);
+/* Les comptes du back-office (secret ADMIN_EMAILS) ont toute l'appli, coach compris, sans payer */
+const planOf = (env, u) => (u && !isPaid(u) && isAdmin(env, u.email)) ? "offert" : ((u && u.plan) || "free");
 /* Session d'une personne du back-office (ADMIN_EMAILS), sinon null */
 async function adminSession(request, env) {
   if (!(request.headers.get("Authorization") || "").startsWith("Bearer ")) return null;
@@ -303,7 +305,7 @@ async function openSession(env, user, isNew) {
 async function leadAnalyse(env, email) {
   try { const l = await env.DB.prepare("SELECT analyse FROM leads WHERE email = ?").bind(email).first(); return l && l.analyse ? JSON.parse(l.analyse) : null; } catch { return null; }
 }
-const publicUser = (u, env) => ({ email: u.email, plan: u.plan, paid: isPaid(u), billing: !!u.stripe_customer, founder: !!u.founder, team: !!u.team_id, createdAt: u.created_at ?? u.createdAt, canSync: true, payIssue: u.stripe_sub && u.pay_status ? u.pay_status : undefined, freeMax: env.REQUIRE_PAID === "true" && !isPaid(u) ? FREE_MAX : 0 });
+const publicUser = (u, env) => ({ email: u.email, plan: planOf(env, u), paid: isPaid(u) || isAdmin(env, u.email), billing: !!u.stripe_customer, founder: !!u.founder, team: !!u.team_id, createdAt: u.created_at ?? u.createdAt, canSync: true, payIssue: u.stripe_sub && u.pay_status ? u.pay_status : undefined, freeMax: env.REQUIRE_PAID === "true" && !isPaid(u) && !isAdmin(env, u.email) ? FREE_MAX : 0 });
 /* Compte gratuit : sauvegarde jusqu'à 10 clients (au-delà, l'offre). Pas d'IA en gratuit (worker/coach.js, worker/importer.js). */
 const FREE_MAX = PRICING.free.maxClients;   // lu dans public/pricing.json
 
@@ -424,7 +426,7 @@ async function putData(request, env) {
   const body = await readJson(request, MAX_BACKUP + 2048);
   const data = body.data;
   if (!data || typeof data !== "object" || !Array.isArray(data.clients) || !Array.isArray(data.sales)) throw new HttpError(400, "Sauvegarde invalide.");
-  if (env.REQUIRE_PAID === "true" && !isPaid(u) && data.clients.filter(c => c && !c.example).length > FREE_MAX)
+  if (env.REQUIRE_PAID === "true" && !isPaid(u) && !isAdmin(env, u.email) && data.clients.filter(c => c && !c.example).length > FREE_MAX)
     throw new HttpError(402, `Le compte gratuit sauvegarde jusqu'à ${FREE_MAX} clients. Passez au Pro pour tout sauvegarder.`);
   const baseRev = Number.isInteger(body.baseRev) ? body.baseRev : -1;
   const cur = await env.DB.prepare("SELECT rev FROM backups WHERE user_id = ?").bind(u.id).first();
