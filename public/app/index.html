@@ -1306,7 +1306,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const VISITE = DEMO && new URLSearchParams(location.search).get("demo") === "visite";
 const KEY = DEMO ? "recharge.demo" : "recharge.v1";
 // Version des CGV/CGU affichées (à changer quand les textes changent) : envoyée avec le paiement comme preuve d'acceptation
-const LEGAL_VERSION = "2026-12-09";
+const LEGAL_VERSION = "2026-12-10";
 if (DEMO) { try { localStorage.removeItem(KEY); } catch (e) {} document.documentElement.classList.add(VISITE ? "visite" : "demo"); }
 const DEFAULT_PRODUCTS = [
   { id: "p1", name: "Thé détox", days: 30, price: 25 },
@@ -1527,6 +1527,8 @@ const pricingReady = fetch(new URL("../pricing.json", location.href)).then(r => 
   return d;
 }).catch(() => null);
 const TEAM_MIN = 5;
+/* Prix unique (10/12/2026) : le prix Équipe = le prix Pro. L'ancienne présentation à deux prix reste dans le code (cachée) si un jour les prix redeviennent différents. */
+const ONE_PRICE = () => !!(PRICING && PRICING.tiers.equipe && PRICING.tiers.equipe.month >= PRICING.tiers.pro.month);
 
 const eur = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
 const TIER_NAME = { starter: "Starter", pro: "Pro", equipe: "Équipe", recharge: "Recharge", fondatrice: "Recharge" };
@@ -1592,8 +1594,8 @@ async function openUpgrade(tier) {
   const team = upTier !== "equipe" ? "" : `<div class="ofteam">
       <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
       ${upTeam.mode === "new" ? `<label class="field"><span>Le nom de votre équipe</span><input class="input" id="upTeamName" value="${esc(upTeam.name)}" placeholder="ex. : Les Étoiles de Laura" maxlength="60"></label>
-        <p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.</p>`
-      : `<p class="hint" style="margin:12px 0 0">Tapez le code que votre chef de réseau ou votre marraine vous a donné : vous avez <b>1 mois offert</b>, puis le prix Équipe, moins cher.</p>
+        <p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? `Chacun paie le même prix qu'en solo, quelle que soit la taille de l'équipe. Pas de minimum de personnes.` : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
+      : `<p class="hint" style="margin:12px 0 0">Tapez le code que votre chef de réseau ou votre marraine vous a donné : vous avez <b>1 mois offert</b>, puis ${ONE_PRICE() ? "le même prix qu'en solo, sans engagement" : "le prix Équipe, moins cher"}.</p>
         <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>`}</div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
   const nC = S.clients.filter(c => !c.example).length, nP = (S.prospects || []).filter(x => !x.example).length;
@@ -1607,7 +1609,8 @@ async function openUpgrade(tier) {
     <p class="lede" style="margin-top:8px">${invited ? `<b>Invitation : 1 mois offert</b>, rien n'est prélevé pendant ce mois. Ensuite, sans engagement` : `<b>Sans engagement</b> : tout est débloqué dès aujourd'hui`}, et vous résiliez en ligne en 3 clics quand vous voulez.</p>
     ${founder ? `<div class="ofound"><span><b>${esc(F.label)}</b>${esc(F.terms)}</span></div>` : ""}
     <div class="seg oftog" hidden><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
-    <div class="ofrs">${Object.keys(OFFERS).map(card).join("")}</div>
+    <div class="ofrs">${Object.keys(OFFERS).filter(k => !ONE_PRICE() || k === upTier).map(card).join("")}</div>
+    ${ONE_PRICE() && !(privInfo && privInfo.team) ? (upTier === "equipe" ? `<button type="button" class="linkbtn" data-act="upTier" data-t="pro">Pour moi seulement, sans équipe</button>` : `<button type="button" class="linkbtn" data-act="upTeamOpen">Je crée ou je rejoins une équipe · même prix</button>`) : ""}
     ${team}
     <div class="ofopts">
       ${ys && ys.save > 0 ? `<label class="ofopt ${upPeriod === "year" ? "on" : ""}"><input type="checkbox" data-act="upYear" ${upPeriod === "year" ? "checked" : ""}><span><b>Payer à l'année : ${eur(ys.y)}</b> au lieu de 12 × ${eur(ys.m)}<small>${ys.months >= 1 ? `${plural(ys.months, "mois offert", "mois offerts")}, soit ${eur(ys.save)} d'économie` : `${eur(ys.save)} d'économie`}${OFFERS[upTier].pp ? " par personne" : ""}. Sans engagement : résiliable en ligne.</small></span><i class="ofbadge">${ys.months >= 1 ? `−${ys.months} mois` : "−" + eur(ys.save)}</i></label>` : pp ? `<div class="seg oftog" style="margin-top:12px"><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>` : ""}
@@ -2208,6 +2211,7 @@ function openChalNew() {
 const chKeep = () => { const p = document.getElementById("chPrize"); if (p) chalDraft.prize = p.value; };
 /* Règle des 5 : la tête de réseau voit le délai ; une part passée au prix Pro le dit */
 function minNote(t) {
+  if (ONE_PRICE() && !t.teamPro) return "";   // prix unique : plus de « tarif Équipe » à garder
   const r = t.minRule;
   if (t.teamPro) return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--orange)"><b>Votre part est au prix Pro</b><p class="hint" style="margin:4px 0 0">L'équipe compte moins de 5 personnes. Dès qu'elle en compte 5, le tarif Équipe revient tout seul à votre prochaine échéance.</p></div>`;
   if (!t.owner || !r || r.count >= 5) return "";
@@ -4235,7 +4239,7 @@ function viewSettings() {
   /* Le Menu : seulement des tuiles. Les réglages ont leur propre page (setPage), ouverte depuis « Réglages » ou une tuile qui y mène. */
   if (!setPage) return `<h1 class="title">Menu</h1>
     ${teamEntry()}
-    ${DEMO ? "" : `<button class="parcard" data-act="openParrain"><small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>Dès 3 personnes abonnées : le prix fondateur à vie ›</span></button>`}
+    ${DEMO ? "" : `<button class="parcard" data-act="openParrain"><small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>${AMB_ON() ? "Dès 3 personnes abonnées : le prix fondateur à vie" : "Jusqu'à 3 mois offerts par an"} ›</span></button>`}
     <div class="section"><h2>L'essentiel</h2></div>${modsHTML(MODS)}
     <div class="section"><h2>Fidéliser et développer</h2></div>${modsHTML(GROW)}
     <details class="mfold"><summary>Plus d'outils</summary>${modsHTML(MORE)}</details>
@@ -4798,16 +4802,17 @@ function obApply() {
 /* ---------- Parrainage ----------
    Quand une personne invitée s'abonne et paie son premier mois, vous gagnez chacune 1 mois offert (3 mois par an au plus pour la marraine).
    Dès 3 personnes abonnées : Ambassadrice, le Pro à 9,90 € par mois (pricing.json ambassadorMonth) tant que l'abonnement continue. Le lien et le suivi sont rattachés au compte. */
+const AMB_ON = () => { const p = PRICING && PRICING.tiers.pro; return !!(p && (p.ambassadorMonth || p.founderMonth) < p.month); };   // prix unique : plus de prix Ambassadeur
 const ambPrice = () => { const p = PRICING && PRICING.tiers.pro; return p ? `${eur(p.ambassadorMonth || p.founderMonth)}/mois en Pro (au lieu de ${eur(p.month)})` : "le prix Ambassadeur"; };
 async function openParrain() {
   rcTrack("parrainage_ouvert");
   if (!PRICING) await pricingReady;
   const hero = (n = 0, amb = false) => `<div class="parhero"><small>Parrainage</small><h3>${amb ? "Vous êtes<br>Ambassadrice ou Ambassadeur." : "1 mois offert.<br>Pour vous deux."}</h3>
     <p>${amb ? `Vous payez le prix Ambassadeur : ${ambPrice()}, tant que votre abonnement continue. Chaque personne que vous invitez a toujours son mois offert.`
-      : `Vos 3 premières personnes abonnées vous rapportent 1 mois chacune. <b>Dès 3, vous devenez Ambassadrice ou Ambassadeur</b> : ${ambPrice()}, tant que votre abonnement continue.`}</p>
+      : AMB_ON() ? `Vos 3 premières personnes abonnées vous rapportent 1 mois chacune. <b>Dès 3, vous devenez Ambassadrice ou Ambassadeur</b> : ${ambPrice()}, tant que votre abonnement continue.` : `Chaque personne invitée qui s'abonne vous rapporte 1 mois, jusqu'à 3 mois par an. Et elle a son premier mois offert.`}</p>
     <div class="pardots" aria-label="${Math.min(n, 3)} personnes abonnées sur 3">${Array.from({ length: 3 }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>
-    <span class="parwon">${amb ? "Ambassadrice ou Ambassadeur" : n ? `${n} sur 3 pour le prix Ambassadeur` : "Votre première collègue vous attend"}</span></div>`;
-  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1 mois offert pour vous</b> à chaque collègue invitée qui s'abonne</li><li>🤝 <b>1 mois offert pour elle</b> : rien à payer pendant son premier mois</li><li>🏆 <b>Ambassadrice ou Ambassadeur dès 3 personnes abonnées</b> : ${ambPrice()}, tant que votre abonnement continue. Au prix fondateur, vous gardez le plus bas des deux, à vie. Les mois offerts pour vous : 3 par an au plus.</li><li>👥 <b>En équipe aussi</b> : chaque nouveau membre a 1 mois offert, et la personne qui l'a fait venir gagne 1 mois. Chaque membre a son lien.</li></ul>
+    <span class="parwon">${amb ? "Ambassadrice ou Ambassadeur" : n ? (AMB_ON() ? `${n} sur 3 pour le prix Ambassadeur` : `${plural(n, "personne abonnée", "personnes abonnées")} grâce à vous`) : "Votre première collègue vous attend"}</span></div>`;
+  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li>🎁 <b>1 mois offert pour vous</b> à chaque collègue invitée qui s'abonne</li><li>🤝 <b>1 mois offert pour elle</b> : rien à payer pendant son premier mois</li>${AMB_ON() ? `<li>🏆 <b>Ambassadrice ou Ambassadeur dès 3 personnes abonnées</b> : ${ambPrice()}, tant que votre abonnement continue. Au prix fondateur, vous gardez le plus bas des deux, à vie. Les mois offerts pour vous : 3 par an au plus.</li>` : `<li>🎁 <b>3 mois offerts par an au plus</b> pour vous</li>`}<li>👥 <b>En équipe aussi</b> : chaque nouveau membre a 1 mois offert, et la personne qui l'a fait venir gagne 1 mois. Chaque membre a son lien.</li></ul>
     <p class="hint">Les mois sont gagnés quand la personne invitée paie son premier mois, après son essai.</p></details>`;
   if (!session) {
     openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero()}

@@ -46,7 +46,7 @@ function countUp(el) {
   requestAnimationFrame(step);
 }
 
-/* Offre Équipe : dès 5 personnes, chacun paie sa part (même prix pour tous, tête de réseau comprise).
+/* Offre Équipe : chacun paie sa part, au même prix qu'en solo (prix unique depuis le 10/12/2026), sans minimum.
    Prix lus dans la source unique /pricing.json : rien n'est écrit ici. */
 let TEAM_PER = 0, PRO_M = 0;
 const pricingLoaded = fetch("/pricing.json").then(r => r.json()).then(d => { TEAM_PER = d.tiers.equipe.month / 100; PRO_M = d.tiers.pro.month / 100; return d; }).catch(() => null);

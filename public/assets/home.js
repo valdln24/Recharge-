@@ -58,7 +58,7 @@
   function prices() {
     if (!D || !window.RechargePrix) return;
     var eur = window.RechargePrix.eur;
-    document.querySelectorAll(".p3 .pc").forEach(function (c) {
+    document.querySelectorAll("#tarifs .pc[data-t]").forEach(function (c) {
       var t = D.tiers[c.dataset.t]; if (!t) return;
       var per = t.perPerson ? " par personne" : "", n = year ? t.year : t.month, f = year ? t.founderYear : t.founderMonth, u = year ? "/ an" : "/ mois";
       c.querySelector(".pv").textContent = eur(founder ? f : n);

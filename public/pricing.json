@@ -1,6 +1,6 @@
 {
   "_lisezmoi": "SOURCE UNIQUE des offres et des prix de Recharge (montants TTC, en centimes). Le serveur (worker/billing.js), l'appli, les pages du site (assets/prix.js) et le coach lisent ce fichier. Ne jamais écrire un prix ailleurs.",
-  "version": "2026-12-04",
+  "version": "2026-12-10",
   "currency": "EUR",
   "trialDays": 0,
   "_trialNote": "Plus d'essai gratuit depuis le 09/12/2026 : on paie dès le 1er jour, sans engagement, résiliable en ligne. La version gratuite (10 clients) reste.",
@@ -36,20 +36,23 @@
     },
     "equipe": {
       "name": "Équipe",
-      "month": 1190,
-      "year": 11900,
-      "founderMonth": 790,
-      "founderYear": 7900,
+      "month": 1490,
+      "year": 14900,
+      "founderMonth": 890,
+      "founderYear": 8900,
       "perPerson": true,
       "minSeats": 5,
-      "pitch": "Dès 5 personnes, chacun paie sa part.",
+      "pitch": "Le même prix pour chacun, seul ou en équipe.",
       "cta": "Créer mon équipe",
       "perks": [
-        "Prix par personne, dès 5 personnes",
+        "Le même prix pour chacun",
         "Tout le Pro pour chacun",
-        "La tête de réseau partage un code, chacun paie sa part",
+        "La tête de réseau partage un lien, chacun paie sa part",
         "La tête de réseau voit qui a rejoint et les résultats de l'équipe"
-      ]
+      ],
+      "sold": false,
+      "ambassadorMonth": 990,
+      "ambassadorYear": 9900
     }
   },
   "legacyTiers": {
@@ -89,5 +92,6 @@
   "example": {
     "_note": "Un seul jeu de chiffres d'exemple pour tout le site (toujours présenté comme un exemple).",
     "monthGain": 16800
-  }
+  },
+  "_prixUnique": "Depuis le 10/12/2026 : un seul prix, seul ou en équipe. Pro 14,90 € par mois ou 149 € par an ; prix fondateur 8,90 € ou 89 € pour les 100 premiers (jusqu'au 31/01/2027). L'offre Équipe reste une façon de s'abonner (créer ou rejoindre une équipe) au même prix, sans minimum de personnes. Les abonnés déjà en cours gardent leur prix."
 }

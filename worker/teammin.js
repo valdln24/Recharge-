@@ -59,6 +59,8 @@ async function switchPart(env, u, from, to) {
 
 export async function teamMinCheck(env) {
   if (!env.DB || !env.STRIPE_SECRET_KEY) return { skipped: "base ou Stripe non branché" };
+  // Prix unique (10/12/2026) : le prix Équipe = le prix Pro, la règle des 5 n'a plus d'objet. Gardée (cachée) si un jour les prix redeviennent différents.
+  if (!(TIERS.equipe.month < TIERS.pro.month)) return { skipped: "prix unique" };
   const origin = env.APP_ORIGIN || "https://getrecharge.fr", now = Date.now(), out = { teams: 0, warned: 0, down: 0, up: 0 };
   let ops = 0;
   const teams = (await env.DB.prepare("SELECT id, name, owner_id, created_at, price_month, price_year, min_deadline, min_warned, below_min FROM teams WHERE merged_into IS NULL").all()).results || [];
