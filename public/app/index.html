@@ -1584,7 +1584,7 @@ async function openUpgrade(tier) {
   if (privInfo && privInfo.team && upTier === "equipe") upTeam = { ...upTeam, mode: "join", code: privInfo.team.code };   // code bêta rattaché à une équipe : on la rejoint
   const pp = privPrice();
   const founder = founderNow() && !pp, F = PRICING.founder, per = upPeriod === "year" ? "/an" : "/mois";
-  const card = k => { const fk = founderNow() && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k;
+  const card = k => { const fk = founderNow() && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k || (ONE_PRICE() && k === "pro");
     if (pp && k === upTier) { pr.total = pp; }
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
       <span class="ofh"><b>${o.n}</b>${k === "pro" ? `<i>Le plus choisi</i>` : ""}<span class="ofdot"></span></span>
@@ -1594,7 +1594,7 @@ async function openUpgrade(tier) {
   const team = upTier !== "equipe" ? "" : `<div class="ofteam">
       <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
       ${upTeam.mode === "new" ? `<label class="field"><span>Le nom de votre équipe</span><input class="input" id="upTeamName" value="${esc(upTeam.name)}" placeholder="ex. : Les Étoiles de Laura" maxlength="60"></label>
-        ${session && session.paid ? `<p class="hint" style="margin:10px 0 0"><b>Votre abonnement est déjà actif : il continue tel quel, rien à payer en plus.</b></p>` : ""}<p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? `Chacun paie le même prix qu'en solo, sans minimum de personnes. Et dès ${(PRICING.leader && PRICING.leader.freeAt) || 5} personnes qui paient dans votre équipe, votre abonnement est offert.` : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
+        ${session && session.paid ? `<p class="hint" style="margin:10px 0 0"><b>Votre abonnement est déjà actif : il continue tel quel, rien à payer en plus.</b></p>` : ""}<p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? "" : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
       : `<p class="hint" style="margin:12px 0 0">Tapez le code que votre chef de réseau ou votre marraine vous a donné : vous avez <b>1 mois offert</b>, puis ${ONE_PRICE() ? "le même prix qu'en solo, sans engagement" : "le prix Équipe, moins cher"}.</p>
         <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>`}</div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
@@ -1609,8 +1609,8 @@ async function openUpgrade(tier) {
     <p class="lede" style="margin-top:8px">${invited ? `<b>Invitation : 1 mois offert</b>, rien n'est prélevé pendant ce mois. Ensuite, sans engagement` : `<b>Sans engagement</b> : tout est débloqué dès aujourd'hui`}, et vous résiliez en ligne en 3 clics quand vous voulez.</p>
     ${founder ? `<div class="ofound"><span><b>${esc(F.label)}</b>${esc(F.terms)}</span></div>` : ""}
     <div class="seg oftog" hidden><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
-    <div class="ofrs">${Object.keys(OFFERS).filter(k => !ONE_PRICE() || k === upTier).map(card).join("")}</div>
-    ${ONE_PRICE() && !(privInfo && privInfo.team) ? (upTier === "equipe" ? `<button type="button" class="linkbtn" data-act="upTier" data-t="pro">Pour moi seulement, sans équipe</button>` : `<button type="button" class="linkbtn" data-act="upTeamOpen">Je crée ou je rejoins une équipe · même prix</button>`) : ""}
+    <div class="ofrs">${Object.keys(OFFERS).filter(k => !ONE_PRICE() || k === (privInfo && privInfo.team ? "equipe" : "pro")).map(card).join("")}</div>
+    ${ONE_PRICE() && !(privInfo && privInfo.team) ? `<label class="ofopt ${upTier === "equipe" ? "on" : ""}" style="margin-top:10px"><input type="checkbox" data-act="upTeamTog" ${upTier === "equipe" ? "checked" : ""}><span><b>J'ai une équipe, ou je veux en créer une</b><small>Même prix. Vous recevez votre lien d'équipe, chaque personne paie sa part, et dès ${(PRICING.leader && PRICING.leader.freeAt) || 5} personnes qui paient, votre abonnement est offert.</small></span></label>` : ""}
     ${team}
     <div class="ofopts">
       ${ys && ys.save > 0 ? `<label class="ofopt ${upPeriod === "year" ? "on" : ""}"><input type="checkbox" data-act="upYear" ${upPeriod === "year" ? "checked" : ""}><span><b>Payer à l'année : ${eur(ys.y)}</b> au lieu de 12 × ${eur(ys.m)}<small>${ys.months >= 1 ? `${plural(ys.months, "mois offert", "mois offerts")}, soit ${eur(ys.save)} d'économie` : `${eur(ys.save)} d'économie`}${OFFERS[upTier].pp ? " par personne" : ""}. Sans engagement : résiliable en ligne.</small></span><i class="ofbadge">${ys.months >= 1 ? `−${ys.months} mois` : "−" + eur(ys.save)}</i></label>` : pp ? `<div class="seg oftog" style="margin-top:12px"><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>` : ""}
@@ -6772,6 +6772,7 @@ const actions = {
   accUpgrade: () => openUpgrade(),
   accFree: () => openAccountForm("gratuit"),
   upPeriod: el => { readUpTeam(); upPeriod = el.dataset.p; openUpgrade(); },
+  upTeamTog: () => { readUpTeam(); upTier = upTier === "equipe" ? "pro" : "equipe"; openUpgrade(); },
   upYear: el => { readUpTeam(); upPeriod = el.checked ? "year" : "month"; try { localStorage.setItem("recharge.periode", upPeriod); } catch (e) {} openUpgrade(); },
   upAddon: el => { readUpTeam(); if (el.checked) upAddons.add(el.dataset.k); else upAddons.delete(el.dataset.k); openUpgrade(); },
   upTier: el => { readUpTeam(); upTier = el.dataset.t; openUpgrade(); },
