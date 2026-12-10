@@ -1594,7 +1594,7 @@ async function openUpgrade(tier) {
   const team = upTier !== "equipe" ? "" : `<div class="ofteam">
       <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
       ${upTeam.mode === "new" ? `<label class="field"><span>Le nom de votre équipe</span><input class="input" id="upTeamName" value="${esc(upTeam.name)}" placeholder="ex. : Les Étoiles de Laura" maxlength="60"></label>
-        <p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? `Chacun paie le même prix qu'en solo, sans minimum de personnes. Et dès ${(PRICING.leader && PRICING.leader.freeAt) || 5} personnes qui paient dans votre équipe, votre abonnement est offert.` : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
+        ${session && session.paid ? `<p class="hint" style="margin:10px 0 0"><b>Votre abonnement est déjà actif : il continue tel quel, rien à payer en plus.</b></p>` : ""}<p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? `Chacun paie le même prix qu'en solo, sans minimum de personnes. Et dès ${(PRICING.leader && PRICING.leader.freeAt) || 5} personnes qui paient dans votre équipe, votre abonnement est offert.` : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
       : `<p class="hint" style="margin:12px 0 0">Tapez le code que votre chef de réseau ou votre marraine vous a donné : vous avez <b>1 mois offert</b>, puis ${ONE_PRICE() ? "le même prix qu'en solo, sans engagement" : "le prix Équipe, moins cher"}.</p>
         <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>`}</div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
@@ -1636,6 +1636,7 @@ function upGoLabel() {
   const base = join ? "Rejoindre l'équipe" : upTier === "equipe" ? "Créer mon équipe" : (OFFERS.pro && OFFERS.pro.cta) || "Passer au Pro";
   const pp = privPrice(), o = OFFERS[upTier], fk = founderNow() && !pp;
   const total = (pp || (o ? (upPeriod === "year" ? (fk ? o.fy : o.y) : (fk ? o.fm : o.m)) : 0)) + [...upAddons].reduce((t, k) => t + (((PRICING.addons || {})[k] || {}).price || 0), 0);
+  if (session && session.paid && upTier === "equipe") return join ? "Rejoindre l'équipe" : "Créer mon équipe · sans rien payer en plus";
   return total && !(!session && readRef()) && !join ? `${base} · ${eur(total)}` : base;
 }
 /* Ancien choix du nombre de places (offre Équipe payée par une seule personne) : caché, plus utilisé */
@@ -2005,6 +2006,7 @@ function viewTeam() {
 /* Tête de réseau offerte : dès 5 personnes qui paient dans l'équipe (pricing.json leader.freeAt), son abonnement est offert */
 function leadNote(t) {
   const L = t.leadFree; if (!t.owner || !L) return "";
+  if (session && session.plan === "offert" && !L.on) return "";   // accès déjà offert (back-office) : rien à gagner
   const n = Math.min(L.n, L.at), miss = Math.max(0, L.at - L.n);
   const dots = `<div class="pardots ld" style="margin:10px 0 0" aria-label="${n} sur ${L.at}">${Array.from({ length: L.at }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>`;
   if (L.on || (session && session.plan === "offert" && !miss)) return `<div class="card pad" style="margin-top:12px;border:1.5px solid var(--green, #1f9d55)"><b>Votre abonnement est offert</b><p class="hint" style="margin:4px 0 0">${plural(L.n, "personne paie", "personnes paient")} Recharge dans votre équipe. Il reste offert tant qu'elles sont au moins ${L.at}.</p>${dots}</div>`;
@@ -6850,6 +6852,15 @@ const actions = {
     if (upTier === "equipe" && upTeam.mode !== "join" && upTeam.name.length < 2) { toast("Donnez un nom à votre équipe."); return document.getElementById("upTeamName").focus(); }
     const cgvBox = document.getElementById("upCgv");
     if (cgvBox && !cgvBox.checked) { toast("Cochez la case pour accepter les conditions de vente."); cgvBox.focus(); return; }
+    if (session && session.paid && upTier === "equipe") {   // déjà abonné : on crée ou on rejoint l'équipe sans repayer (même prix)
+      el.disabled = true;
+      try { if (joining) return await joinTeam(upTeam.code);
+        const r = await api("POST", "team/create", { name: upTeam.name });
+        if (r.pay) { el.disabled = false; return toast("Votre abonnement n'est pas actif : reprenez-le d'abord."); }
+        session = { ...session, team: true }; writeLS(SESSION_KEY, session); teamData = undefined; closeSheet(); tab = "team"; render(); toast(`Équipe « ${r.name} » créée ✅ Partagez votre lien depuis « Gérer ».`); }
+      catch (e) { toast(e.message); el.disabled = false; }
+      return;
+    }
     if (!BILLING_OK) return toast("Le paiement en ligne s'ouvre très bientôt. Votre choix est noté : revenez ici dans quelques jours.");
     el.disabled = true; el.textContent = "Ouverture du paiement sécurisé…"; if (pwFlow) rcTrack("paywall_paiement");
     try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: session ? undefined : readRef(), code: privPrice() ? privInfo.code : undefined, addons: [...upAddons] }); location.href = r.url; }

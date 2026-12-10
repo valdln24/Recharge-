@@ -126,6 +126,7 @@ async function route(request, env, url, ctx) {
     return json({ code: c.code, month: c.price_month, year: c.price_year, team }); }
   if (p === "/api/team" && m === "GET") return teamInfo(request, env, url);
   if (p === "/api/team/join" && m === "POST") return teamJoin(request, env);
+  if (p === "/api/team/create" && m === "POST") return teamCreateFree(request, env, url);
   if (p === "/api/team/share" && m === "POST") return teamShare(request, env);
   if (p === "/api/team/place" && m === "POST") return teamPlace(request, env);
   if (p === "/api/team/spot" && m === "POST") return teamSpot(request, env, url);
@@ -1058,6 +1059,17 @@ async function teamJoin(request, env) {
   // pas encore abonné : la personne qui l'a fait venir (son lien) ou, à défaut, la tête de réseau devient sa marraine → 1 mois offert pour chacun
   await place();
   return json({ ok: false, pay: true, name: t.name });
+}
+/* Créer son équipe quand on paie déjà (Pro, accès offert…) : même prix, rien à payer en plus (prix unique depuis le 10/12/2026) */
+async function teamCreateFree(request, env, url) {
+  const u = await auth(request, env), body = await readJson(request);
+  if (u.team_id) throw new HttpError(409, "Vous faites déjà partie d'une équipe. Les personnes que vous invitez avec votre lien arrivent déjà sous vous.");
+  if (!isPaid(u)) return json({ ok: false, pay: true });
+  const name = String(body.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
+  if (name.length < 2) throw new HttpError(400, "Donnez un nom à votre équipe.");
+  const id = await createTeam(env, u.id, name);
+  const t = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(id).first();
+  return json({ ok: true, name: t.name, code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}` });
 }
 /* Quitter ou être retiré : la part de ce membre s'arrête aussi, pour qu'il ne paie plus rien */
 async function teamLeave(request, env) {
