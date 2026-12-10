@@ -1659,12 +1659,32 @@ function capHitMsg() {
 /* Sauvegarde : comptes payants sans limite, compte gratuit jusqu'à 10 clients */
 const syncAllowed = () => !!(session && session.canSync && (isPaidS() || realClientCount() <= FREE_MAX));
 function proOnly(what) { toast(`${what} : avec l'offre Pro.`); setTimeout(() => openUpgrade("pro"), 500); }
+/* Invitation d'équipe (lien ouvert par une nouvelle personne) : un écran simple, le nom de l'équipe, le prix, un seul bouton.
+   Le paiement passe par upGo (offre Équipe, code déjà rempli). */
+async function openJoinSheet(code) {
+  let name = "";
+  try { name = (await api("GET", "team/peek?c=" + encodeURIComponent(code))).name; } catch (e) { toast(e.message); return; }
+  if (!offersInfo && API_OK) { try { offersInfo = await api("GET", "offers"); } catch (e) { offersInfo = {}; } }
+  if (!PRICING) await pricingReady;
+  const o = OFFERS.equipe || OFFERS.pro, fk = founderNow(), m = fk ? o.fm : o.m;
+  const gift = !(session && session.billing);   // déjà abonné un jour : pas de mois offert (le serveur fait pareil)
+  upPeriod = "month";
+  openSheet(`<div class="shead"><span class="k">Invitation</span>${closeBtn}</div>
+    <h3 class="obq">Rejoindre l'équipe « ${esc(name)} »</h3>
+    <p class="lede" style="margin-top:6px">On vous invite sur Recharge, l'appli qui vous dit qui relancer chaque jour, avec le message prêt.</p>
+    <ul class="perks" style="margin-top:12px">${gift ? `<li><b>1er mois offert</b> : rien n'est prélevé pendant 30 jours</li>` : ""}<li>${gift ? "Ensuite " : ""}${eur(m)} par mois${fk ? " (prix fondateur)" : ""}, sans engagement, résiliable en 3 clics</li><li>Vos clients restent à vous : personne d'autre ne les voit</li></ul>
+    <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.${fk ? " J'accepte d'être recontacté pour donner mon avis après " + PRICING.founder.feedbackAfterDays + " jours (contrepartie du prix fondateur)." : ""}</span></label>
+    <button class="btn orange" style="margin-top:14px" data-act="upGo">Rejoindre l'équipe${gift ? " · 1er mois offert" : ""}</button>
+    <p class="hint" style="text-align:center">Paiement sécurisé par Stripe : Recharge ne voit jamais votre carte.${gift ? " Rien n'est prélevé avant 30 jours, et un email vous prévient la veille." : ""}</p>
+    ${!session && API_OK ? `<button class="linkbtn" data-act="joinLogin" data-c="${esc(code)}">J'ai déjà un compte : me connecter</button>` : ""}
+    <button class="linkbtn" data-act="close">Plus tard</button>`);
+}
 async function joinTeam(code) {
   try { code = code || localStorage.getItem(TEAM_KEY) || ""; } catch (e) {}
   code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code) return;
   try { localStorage.removeItem(TEAM_KEY); } catch (e) {}
-  const pay = () => { upTier = "equipe"; upTeam = { ...upTeam, mode: "join", code }; openUpgrade(); };
+  const pay = () => { upTier = "equipe"; upTeam = { ...upTeam, mode: "join", code }; openJoinSheet(code); };
   if (!session) return pay();   // le paiement crée le compte avec l'email donné à Stripe
   try { const r = await api("POST", "team/join", { code, ref: readRef() });
     if (r.pay) return pay();
@@ -6906,6 +6926,7 @@ const actions = {
   },
   accPortal: async () => { try { const r = await api("POST", "billing/portal"); location.href = r.url; } catch (e) { toast(e.message); } },
   accLogin: () => openAccountForm("login"),
+  joinLogin: el => { try { localStorage.setItem(TEAM_KEY, el.dataset.c); localStorage.setItem("recharge.ensuite", "equipe"); } catch (e) {} openAccountForm("login"); },   // après la connexion, on reprend l'invitation
   homeDone: () => { closeSheet(); if (!S.profile && !session) setTimeout(startOnboarding, 250); },
   accResend: () => sendLink(),
   accSyncNow: async () => { if (!syncAllowed()) return toast(`Le compte gratuit sauvegarde jusqu'à ${FREE_MAX} clients. Activez l'essai pour tout sauvegarder.`); sync.dirty = true; await pushNow(); render(); toast(sync.dirty ? "Pas de connexion internet : on réessaiera tout seul." : "Sauvegardé ✅"); },

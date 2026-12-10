@@ -127,6 +127,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/team" && m === "GET") return teamInfo(request, env, url);
   if (p === "/api/team/join" && m === "POST") return teamJoin(request, env);
   if (p === "/api/team/create" && m === "POST") return teamCreateFree(request, env, url);
+  if (p === "/api/team/peek" && m === "GET") return teamPeek(env, url);
   if (p === "/api/team/share" && m === "POST") return teamShare(request, env);
   if (p === "/api/team/place" && m === "POST") return teamPlace(request, env);
   if (p === "/api/team/spot" && m === "POST") return teamSpot(request, env, url);
@@ -1059,6 +1060,14 @@ async function teamJoin(request, env) {
   // pas encore abonné : la personne qui l'a fait venir (son lien) ou, à défaut, la tête de réseau devient sa marraine → 1 mois offert pour chacun
   await place();
   return json({ ok: false, pay: true, name: t.name });
+}
+/* Lien d'équipe ouvert par une nouvelle personne : seulement le nom de l'équipe, pour l'écran d'invitation (rien d'autre) */
+async function teamPeek(env, url) {
+  const code = String(url.searchParams.get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  let t = code.length >= 4 ? await env.DB.prepare("SELECT name, merged_into FROM teams WHERE code = ?").bind(code).first() : null;
+  if (t && t.merged_into) t = (await env.DB.prepare("SELECT name, merged_into FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;
+  if (!t) throw new HttpError(404, "Ce lien d'équipe n'est pas valable. Demandez-le à nouveau à la personne qui vous l'a envoyé.");
+  return json({ name: t.name });
 }
 /* Créer son équipe quand on paie déjà (Pro, accès offert…) : même prix, rien à payer en plus (prix unique depuis le 10/12/2026) */
 async function teamCreateFree(request, env, url) {
