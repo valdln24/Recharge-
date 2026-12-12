@@ -4,6 +4,8 @@
 // Chaque action qui change quelque chose exige une confirmation explicite et est notée dans admin_log.
 // Aucun secret ici.
 
+import { ibanDecrypt, MIN_PAYOUT } from "./gains.js";
+
 const DAY = 864e5;
 
 export function isAdmin(env, email) {
@@ -283,6 +285,34 @@ export async function adminRoute(p, m, request, env, url, h) {
     needConfirm();
     await h.requestLink(request, env, url, { email });
     await log("renvoyer un code", email);
+    return json({ ok: true });
+  }
+
+  // Recommandation à 25 % : montants à verser (dès 20 €), IBAN en clair pour le virement, puis « Marquer comme versé »
+  if (p === "/api/admin/payouts" && m === "GET") {
+    const rows = ((await env.DB.prepare("SELECT u.id, u.email, u.iban_enc, u.iban_name, SUM(g.montant) AS total, COUNT(*) AS n FROM gains g JOIN users u ON u.id = g.beneficiaire_id WHERE g.statut = 'a_verser' GROUP BY u.id ORDER BY total DESC LIMIT 200").all()).results) || [];
+    const out = [];
+    for (const r of rows) out.push({ id: r.id, email: r.email, total: r.total, n: r.n, ready: r.total >= MIN_PAYOUT, iban: r.iban_enc ? await ibanDecrypt(env, r.iban_enc) : null, name: r.iban_name || "" });
+    const requests = ((await env.DB.prepare("SELECT email, team_request_at FROM users WHERE team_request_at IS NOT NULL AND team_id IS NULL ORDER BY team_request_at DESC LIMIT 50").all().catch(() => ({ results: [] }))).results) || [];
+    return json({ min: MIN_PAYOUT, payouts: out, teamRequests: requests });
+  }
+  if (p === "/api/admin/payout-done" && m === "POST") {
+    needConfirm();
+    const id = String(body.id || "");
+    const r = await env.DB.prepare("UPDATE gains SET statut = 'verse', updated_at = ? WHERE beneficiaire_id = ? AND statut = 'a_verser'").bind(now, id).run();
+    await log("versement recommandation", id, `${(r.meta && r.meta.changes) || 0} lignes`);
+    return json({ ok: true, rows: (r.meta && r.meta.changes) || 0 });
+  }
+  // Changer la personne qui touche sur quelqu'un (seul le back-office le peut)
+  if (p === "/api/admin/rec-by" && m === "POST") {
+    needConfirm();
+    const t = await target(); if (!t) throw new HttpError(404, "Compte introuvable.");
+    const by = String(body.by || "").trim().toLowerCase();
+    const b = by ? await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(by).first() : null;
+    if (by && !b) throw new HttpError(404, "La personne qui recommande est introuvable.");
+    if (b && b.id === t.id) throw new HttpError(400, "Une personne ne peut pas se recommander elle-même.");
+    await env.DB.prepare("UPDATE users SET rec_by = ? WHERE id = ?").bind(b ? b.id : null, t.id).run();
+    await log("recommandation : bénéficiaire", email, by || "aucun");
     return json({ ok: true });
   }
 

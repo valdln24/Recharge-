@@ -1408,9 +1408,14 @@ const isDirect = () => { if (FROM_ANALYSE) return false; try { return localStora
 if (FROM_ANALYSE) { try { localStorage.removeItem(DIRECT_KEY); } catch (e) {} }
 /* Parrainage : le code de l'invitation (lien « ?parrain=CODE »), gardé dans ce téléphone jusqu'à la création du compte */
 const REF_KEY = "recharge.parrain";
-(() => { const c = DEMO ? "" : (new URLSearchParams(location.search).get("parrain") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12); if (c.length >= 4) try { localStorage.setItem(REF_KEY, c); } catch (e) {} })();
-const REF_LANDED = !DEMO && (new URLSearchParams(location.search).get("parrain") || "").length >= 4;   // arrivée par un lien d'invitation
-const readRef = () => { try { return localStorage.getItem(REF_KEY) || undefined; } catch (e) { return undefined; } };
+/* Recommandation : lien « ?r=CODE » (ou l'ancien « ?parrain=CODE »), gardé 60 jours (dans ce téléphone, sans cookie) */
+const REF_DAYS = 60, refParam = () => { const q = new URLSearchParams(location.search); return q.get("r") || q.get("parrain") || ""; };
+const saveRef = c => { c = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12); if (c.length < 4) return; try { localStorage.setItem(REF_KEY, c); localStorage.setItem(REF_KEY + ".at", String(Date.now())); } catch (e) {} };
+if (!DEMO) saveRef(refParam());
+const REF_LANDED = !DEMO && refParam().length >= 4;   // arrivée par un lien de recommandation
+const readRef = () => {
+  try { const c = localStorage.getItem(REF_KEY), at = +localStorage.getItem(REF_KEY + ".at") || 0; if (c && (!at || Date.now() - at < REF_DAYS * 864e5)) return c; } catch (e) {}
+  return undefined; };
 const isPaidS = () => !!(session && session.paid);
 if (!DEMO && location.protocol.startsWith("http")) fetch(new URL("../api/health", location.href)).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; API_OK = !!j.accounts; COACH_OK = !!j.coach; BILLING_OK = !!j.billing; if ((API_OK || COACH_OK || BILLING_OK) && typeof render === "function" && S) render(); }).catch(() => {});
 let sync = readLS(SYNC_KEY) || { rev: 0, dirty: false, lastAt: 0 };
@@ -2394,12 +2399,13 @@ function openAccountForm(mode) {
   accMode = mode || "";
   try { if (mode === "parrain" || mode === "equipe" || mode === "place") localStorage.setItem("recharge.ensuite", mode); else localStorage.removeItem("recharge.ensuite"); } catch (e) {}
   const lockLogin = mode === "login" && !session;   // « Se connecter » : pas de croix vers la version gratuite
-  openSheet(`<div class="shead"><h3>${mode === "login" ? "Me connecter" : mode === "parrain" ? "Mon lien d'invitation" : mode === "equipe" ? "Rejoindre mon équipe" : mode === "place" ? "Prendre ma place" : mode === "gratuit" ? "Créer mon compte gratuit" : "Passer à la version complète"}</h3>${closeBtn}</div>
+  openSheet(`<div class="shead"><h3>${mode === "login" ? "Me connecter" : mode === "parrain" ? "Mon lien de recommandation" : mode === "equipe" ? "Rejoindre mon équipe" : mode === "place" ? "Prendre ma place" : mode === "gratuit" ? "Créer mon compte gratuit" : "Passer à la version complète"}</h3>${closeBtn}</div>
     ${mode === "gratuit" ? `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe, pas de carte bancaire.</p>
     <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos ${FREE_MAX} premiers clients</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>🌱 Plan du jour, relances, recommandations et réseau</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>` : mode === "place" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe ni carte bancaire. Vous recevez un lien de connexion, puis vous prenez votre place dans l'équipe.</p>` : mode === "equipe" ? `<p class="lede" style="margin-top:8px">Créez votre compte avec votre email, sans mot de passe : vous rejoignez ensuite votre équipe en payant votre part.</p>` : mode === "parrain" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe. Vous recevez un lien de connexion, puis votre lien d'invitation s'affiche ici.</p>` : mode === "login" ? `<p class="lede" style="margin-top:8px">Indiquez l'email de votre compte : vous recevez un lien et un code pour retrouver vos clients.</p>` : `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe. Vous recevez un lien et un code pour vous connecter.</p>
     <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos clients, prospects et relances</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>♾️ <b>Clients illimités</b> (la version gratuite va jusqu'à 10)</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>
     <p class="hint" style="margin-top:6px">${hasRealData(S) ? "Vos données de ce téléphone seront envoyées sur votre compte, sans rien perdre." : ""}</p>`}
     <form id="accForm" autocomplete="on"><label class="field"><span>Votre email</span><input class="input" id="accEmail" type="email" inputmode="email" autocomplete="email" required placeholder="vous@exemple.fr" value="${esc(loginEmail || "")}"></label>
+    ${mode === "login" ? "" : `<label class="field"><span>Code de recommandation (facultatif)</span><input class="input" id="accRef" autocomplete="off" autocapitalize="characters" maxlength="12" value="${esc(readRef() || "")}"></label>`}
     ${mode === "login" ? "" : `<label class="legalchk"><input type="checkbox" id="accCgu"><span>J'accepte les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>. Mes données sont traitées comme expliqué dans la <a href="/confidentialite/" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>`}
     <button class="btn primary" style="margin-top:14px" type="submit">${isInstalled() ? "Recevoir mon code de connexion" : "Recevoir mon lien de connexion"}</button></form>
     ${mode === "login" ? `<button class="linkbtn" data-act="accUpgrade">Pas encore de compte ? Voir les offres</button>` : `<button class="linkbtn" data-act="accLogin">J'ai déjà un compte</button>`}`, lockLogin);
@@ -3883,7 +3889,7 @@ function goFurther(extra) {
     : `<button class="gf" data-act="newProspect">${mk("venn")}<b>Trouver un nouveau prospect</b><small>Noter une personne de votre entourage</small></button>`;
   if (rc) h += `<button class="gf" data-act="genOpen" data-t="reco" data-id="${rc.id}">${mk("venn")}<b>Demander une recommandation à ${esc(firstName(rc.name))}</b><small>${ordersOf(rc) > 1 ? plural(ordersOf(rc), "commande", "commandes") + " : une relation de confiance" : "Quelqu'un qui vous connaît déjà"}</small></button>`;
   h += `<button class="gf" data-act="newPromo">${mk("wave")}<b>Préparer une promo</b><small>Le conseil du jour : ${esc(tt)}</small></button>`;
-  if (!DEMO) h += `<button class="gf" data-act="openParrain">${mk("venn")}<b>Inviter une collègue</b><small>1 mois offert pour vous deux</small></button>`;
+  if (!DEMO) h += `<button class="gf" data-act="openParrain">${mk("venn")}<b>${REC_ON() ? "Recommander Recharge" : "Inviter une collègue"}</b><small>${REC_ON() ? `${Math.round(PRICING.recommendation.rate * 100)} % chaque mois` : "1 mois offert pour vous deux"}</small></button>`;
   if (!realC.length) h += `<button class="gf" data-act="newSale">${mk("plus")}<b>Ajouter mes vrais clients</b><small>Pour un plan fait pour vous</small></button>`;
   return h + `</div>`;
 }
@@ -3909,7 +3915,7 @@ function viewToday() {
   let h = `<section class="coach hello"><div class="ctop"><span class="chi">${hi}${who ? " " + esc(who) : ""}</span><button class="cpill" data-act="planAsk">${fmtMin(S.day.min)} · changer</button></div>
     <div class="cbig"><div class="cring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="arc" stroke-dasharray="${(RC * Math.max(donePct, .001)).toFixed(1)} ${RC.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b class="num">${left || (plan.done.length ? "✓" : "0")}</b></div><span>${left > 1 ? "actions dans<br>votre plan du jour" : left ? "action dans<br>votre plan du jour" : plan.done.length ? "plan du jour<br>terminé" : "rien d'urgent<br>aujourd'hui"}</span></div>
     <p class="cline hl-line">${left ? (plan.done.length ? planCheer(pct, left) : "Commencez par la première : le message est prêt.") : line}</p>
-    ${(() => { const w = worth(today().slice(0, 8) + "01"); return w.total > 0 ? `<button class="cworth" data-act="goto" data-t="results" data-c="">Ce mois-ci, Recharge vous a rapporté <b>${euro(w.total)}</b> ›</button>` : ""; })()}
+    ${(() => { const w = worth(today().slice(0, 8) + "01"); return w.total > 0 ? `<button class="cworth" data-act="goto" data-t="results" data-c="">Ce mois-ci, Recharge vous a rapporté <b>${euro(w.total)}</b> ›</button><button class="cworth" style="margin-top:4px;opacity:.85" data-act="openRecommend">Faites-en profiter une collègue →</button>` : ""; })()}
     </section>`;
   /* Paiement échoué : ce n'est pas un départ, c'est une carte à mettre à jour (Stripe réessaie tout seul) */
   if (!DEMO && session && session.payIssue) h += `<div class="notice payissue" style="margin-top:12px"><span><b>Votre dernier paiement n'est pas passé.</b> Carte expirée ou plafond atteint ? Mettez-la à jour en 1 minute pour garder ${session.payIssue === "past_due" ? "tout Recharge" : "vos clients illimités et le coach"}.</span><button class="btn sm orange" data-act="accPortal">Mettre à jour ma carte</button></div>`;
@@ -4268,7 +4274,7 @@ let setPage = false;   // false = le Menu (tuiles) ; true = la page Réglages
 function viewSettings() {
   const MODS = [["🛍️", "Clients", "goto", "clients", "clients"], ["👋", "Prospects", "goto", "clients", "prospects"], ["📸", "Importer", "openImport", "", ""], ["📊", "Résultats", "goto", "results", ""]]
     .concat(DEMO ? [] : [["👥", "Mon équipe", "teamOpen", "", ""]]);
-  const GROW = [["💳", "Fidélité", "goto", "settings", "Carte fidélité"], ["📣", "Promo", "newPromo", "", ""], ["🌱", "Développer", "goto", "dev", ""], ["🎁", "Parrainage", "openParrain", "", ""]];
+  const GROW = [["💳", "Fidélité", "goto", "settings", "Carte fidélité"], ["📣", "Promo", "newPromo", "", ""], ["🌱", "Développer", "goto", "dev", ""], ["🎁", "Recommander", "openParrain", "", ""]];
   /* Plus de fonctionnalités : le coach les propose dans le plan au bon moment, on peut aussi les gérer ici */
   const MORE = [["🗓️", "Bilan du mois", "openBilan", "", ""], ["🗺️", "Carte", "goto", "map", ""], ["✨", "Revoir le guide", "spotStart", "", ""],
     ["💾", "Sauvegarder", "goto", "settings", "Sauvegarder mes clients"], ["📂", "Restaurer", "import", "", ""]];
@@ -4276,7 +4282,7 @@ function viewSettings() {
   /* Le Menu : seulement des tuiles. Les réglages ont leur propre page (setPage), ouverte depuis « Réglages » ou une tuile qui y mène. */
   if (!setPage) return `<h1 class="title">Menu</h1>
     ${teamEntry()}
-    ${DEMO ? "" : `<button class="parcard" data-act="openParrain">${REF_REWARDS() ? `<small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>${AMB_ON() ? "Dès 3 personnes abonnées : le prix fondateur à vie" : "Jusqu'à 3 mois offerts par an"} ›</span>` : `<small>Inviter</small><b>${FREE_AT()} personnes. Votre abonnement offert.</b><span>Leur 1er mois est offert ›</span>`}</button>`}
+    ${DEMO ? "" : `<button class="parcard" data-act="openParrain">${REC_ON() ? `<small>Recommander</small><b>Recommandez Recharge. Touchez ${Math.round(PRICING.recommendation.rate * 100)} %.</b><span>Chaque mois, tant que la personne reste ›</span>` : REF_REWARDS() ? `<small>Parrainage</small><b>Offrez 1 mois. Gagnez 1 mois.</b><span>${AMB_ON() ? "Dès 3 personnes abonnées : le prix fondateur à vie" : "Jusqu'à 3 mois offerts par an"} ›</span>` : `<small>Inviter</small><b>${FREE_AT()} personnes. Votre abonnement offert.</b><span>Leur 1er mois est offert ›</span>`}</button>`}
     <div class="section"><h2>L'essentiel</h2></div>${modsHTML(MODS)}
     <div class="section"><h2>Fidéliser et développer</h2></div>${modsHTML(GROW)}
     <details class="mfold"><summary>Plus d'outils</summary>${modsHTML(MORE)}</details>
@@ -4845,7 +4851,48 @@ const REF_REWARDS = () => !(PRICING && PRICING.referral && PRICING.referral.rewa
 const FREE_AT = () => (PRICING && PRICING.leader && PRICING.leader.freeAt) || 5;   // prix unique : plus de prix Ambassadeur
 const ambPrice = () => { const p = PRICING && PRICING.tiers.pro; return p ? `${eur(p.ambassadorMonth || p.founderMonth)}/mois en Pro (au lieu de ${eur(p.month)})` : "le prix Ambassadeur"; };
 /* Inviter (depuis le 10/12/2026) : la personne invitée a son 1er mois offert ; dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert */
+/* Recommander : 25 % de ce que paie chaque personne recommandée, chaque mois, tant qu'elle reste abonnée */
+const REC_ON = () => !!(PRICING && PRICING.recommendation);
+const cents = c => euros((c || 0) / 100);
+async function openRecommend() {
+  rcTrack("parrainage_ouvert");
+  if (!PRICING) await pricingReady;
+  const R = PRICING.recommendation || { rate: .25, minPayout: 2000 }, pct = Math.round(R.rate * 100);
+  const hero = (n, need) => `<div class="parhero"><small>Recommander</small><h3>Recommandez Recharge.<br>Touchez ${pct} %.</h3>
+    <p>Chaque personne que vous recommandez vous rapporte ${pct} % de son abonnement, chaque mois, tant qu'elle reste. D'abord sur votre abonnement, puis en argent.</p>
+    ${need ? `<div class="pardots" aria-label="${Math.min(n, need)} sur ${need}">${Array.from({ length: need }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>
+    <span class="parwon">${n >= need ? "Recharge est gratuit pour vous" : `${n}/${need} : encore ${plural(need - n, "personne", "personnes")} et Recharge est gratuit`}</span>` : ""}</div>`;
+  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li><b>1er mois offert</b> pour la personne que vous recommandez</li><li><b>${pct} %</b> de ce qu'elle paie vous revient, chaque mois, tant qu'elle reste abonnée</li><li>Vos gains réduisent d'abord votre propre abonnement ; le reste vous est versé par virement dès ${cents(R.minPayout)}</li><li>Un seul niveau : vous gagnez sur les personnes que vous avez recommandées, pas au-delà</li><li>Responsable d'équipe ? Même règle : ${pct} % sur chaque membre</li></ul><p class="hint"><a href="/cgv/#recommandation" target="_blank" rel="noopener">Règles complètes (CGV)</a></p></details>`;
+  if (!session) {
+    openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(0, 0)}
+      ${API_OK ? `<button class="btn orange" style="margin-top:16px" data-act="parrainAccount">Créer mon lien</button><p class="hint" style="text-align:center">Votre email suffit, sans mot de passe.</p>` : ""}${how}`);
+    return;
+  }
+  openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(0, 0)}<p class="lede" style="margin-top:8px;text-align:center">Chargement de votre lien…</p>`);
+  let r; try { r = await api("GET", "rec"); } catch (e) { return openSheet(`<div class="shead"><h3>Recommander</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
+  const per = Math.round((r.refPrice || 0) * r.rate), need = r.myPrice > 0 && per > 0 ? Math.ceil(r.myPrice / per) : 0;
+  const act = (r.people || []).filter(p => p.active).length;
+  const msgTxt = `Coucou 😊 J'utilise Recharge pour savoir quand relancer mes clients, le message est déjà prêt. Ton 1er mois est offert avec mon lien : ${r.link}`;
+  const ST = { en_attente: "en attente", applique_abonnement: "sur mon abonnement", a_verser: "à verser", verse: "versé", annule: "annulé" };
+  const hist = (r.history || []).length ? `<div class="card" style="margin-top:12px"><b>Historique</b>${r.history.slice(0, 12).map(h => `<div class="row" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span class="hint" style="margin:0">${new Date(h.available_at || h.created_at).toLocaleDateString("fr-FR")} · ${ST[h.statut] || esc(h.statut)}</span><b>${cents(h.montant)}</b></div>`).join("")}</div>` : "";
+  const ppl = (r.people || []).length ? `<p class="hint" style="margin-top:10px">${(r.people || []).map(p => `${esc(p.name)}${p.active ? "" : " (pas encore abonnée ou abonné)"}`).join(" · ")}</p>` : "";
+  const ibanBox = r.iban ? `<p class="hint" style="margin-top:10px">Virement sur l'IBAN se terminant par <b>${esc(r.iban.last4)}</b> (${esc(r.iban.name)}). <a href="#" data-act="recIbanEdit">Modifier</a></p><div id="recIbanF" hidden></div>`
+    : `<p class="hint" style="margin-top:10px">Pour recevoir vos gains en argent, ajoutez votre IBAN. <a href="#" data-act="recIbanEdit">Ajouter mon IBAN</a></p><div id="recIbanF" hidden></div>`;
+  openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(act, need)}
+    <a class="btn orange send" style="margin-top:16px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener" data-act="parrainShare">${I.wa} Recommander sur WhatsApp</a>
+    <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(r.link)}">${I.copy} Copier mon lien</button>
+    <p class="hint" style="text-align:center;margin-top:6px">${esc(r.link)}</p>
+    <div class="card" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center">
+      <div><small class="hint" style="margin:0">Ce mois-ci</small><div style="font-size:1.3em;font-weight:700">${cents(r.month)}</div></div>
+      <div><small class="hint" style="margin:0">En attente</small><div style="font-size:1.3em;font-weight:700">${cents(r.pending)}</div></div>
+      <div><small class="hint" style="margin:0">À vous verser</small><div style="font-weight:700">${cents(r.toPay)}</div></div>
+      <div><small class="hint" style="margin:0">Déjà versé</small><div style="font-weight:700">${cents(r.paidOut)}</div></div></div>
+    ${ppl}${ibanBox}${hist}
+    <button class="btn soft" style="margin-top:12px" data-act="teamAsk">Je suis responsable d'équipe</button>
+    ${how}`);
+}
 async function openInvite() {
+  if (REC_ON()) return openRecommend();
   const A = FREE_AT();
   const hero = (n = 0, on = false) => `<div class="parhero"><small>Inviter</small><h3>${on ? "Votre abonnement<br>est offert." : `${A} personnes.<br>Votre abonnement offert.`}</h3>
     <p>${on ? `Merci : ${plural(n, "personne venue grâce à vous paie", "personnes venues grâce à vous paient")} Recharge. Il reste offert tant qu'elles sont au moins ${A}.` : `Invitez les personnes de votre entourage et de votre équipe. Dès ${A} qui paient Recharge, vous ne payez plus rien, tant qu'elles continuent.`}</p>
@@ -4871,6 +4918,7 @@ async function openInvite() {
     ${how}`);
 }
 async function openParrain() {
+  if (REC_ON()) return openRecommend();
   rcTrack("parrainage_ouvert");
   if (!PRICING) await pricingReady;
   const hero = (n = 0, amb = false) => `<div class="parhero"><small>Parrainage</small><h3>${amb ? "Vous êtes<br>Ambassadrice ou Ambassadeur." : "1 mois offert.<br>Pour vous deux."}</h3>
@@ -6903,7 +6951,7 @@ const actions = {
   teamPasteGo: () => { const v = (document.getElementById("teamPaste") || {}).value || ""; let c = v.trim(), ref = "";
     try { const u = new URL(c, location.origin); if (u.searchParams.get("rejoindre")) { c = u.searchParams.get("rejoindre"); ref = u.searchParams.get("parrain") || ""; } } catch (e) {}
     c = c.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!c) return toast("Collez le lien ou le code reçu.");
-    ref = ref.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12); if (ref.length >= 4) try { localStorage.setItem(REF_KEY, ref); } catch (e) {}
+    saveRef(ref);
     joinTeam(c); },
   teamMergeOk: async el => { try { const r = await api("POST", "team/join", { code: el.dataset.c, ref: readRef(), merge: true }); closeSheet(); render(); toast(`Votre équipe a rejoint « ${r.name} »`); setTimeout(() => openTeam(), 400); } catch (e) { toast(e.message); } },
   upPro: () => openUpgrade("pro"),
@@ -7135,6 +7183,10 @@ const actions = {
   openParrain: () => { openParrain(); },
   parrainAccount: () => { loginEmail = ""; openAccountForm("parrain"); },
   parrainShare: el => { rcTrack("parrainage_partage"); const t = document.getElementById("msg-parrain"); if (t) el.href = "https://wa.me/?text=" + encodeURIComponent(t.value); return true; },
+  openRecommend: () => { openRecommend(); },
+  recIbanEdit: () => { const b = document.getElementById("recIbanF"); if (!b) return; b.hidden = false; b.innerHTML = `<label class="field"><span>IBAN</span><input class="input" id="recIban" autocomplete="off" placeholder="FR76 …"></label><label class="field"><span>Titulaire du compte</span><input class="input" id="recIbanN" autocomplete="name"></label><button class="btn primary" style="margin-top:8px" data-act="recIbanSave">Enregistrer</button><p class="hint">Gardé chiffré, utilisé seulement pour vous verser vos gains.</p>`; },
+  recIbanSave: async () => { try { await api("POST", "rec/iban", { iban: (document.getElementById("recIban") || {}).value, name: (document.getElementById("recIbanN") || {}).value }); toast("IBAN enregistré."); openRecommend(); } catch (e) { toast(e.message); } },
+  teamAsk: async () => { if (!session) return openAccountForm && openAccountForm("login"); try { await api("POST", "team/lead-request", {}); toast("Demande envoyée : on vous recontacte pour activer votre équipe."); } catch (e) { toast(e.message); } },
   parrainCopy: async el => { rcTrack("parrainage_partage"); const ok = await copyText(el.dataset.l); toast(ok ? "Lien copié : collez-le dans votre message." : "Impossible de copier : sélectionnez le lien à la main."); },
   tourGo: el => openTour(+el.dataset.i),
   spotNext: () => { spotI++; if (spotI >= SPOT.length) return endSpot(true); showSpot(); },
@@ -7388,7 +7440,7 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("submit", ev => {
   if (ev.target.id === "saleForm") { ev.preventDefault(); submitSale(); }
-  if (ev.target.id === "accForm") { ev.preventDefault(); const cgu = document.getElementById("accCgu"); if (cgu && !cgu.checked) { toast("Cochez la case pour accepter les conditions d'utilisation."); return cgu.focus(); } loginEmail = document.getElementById("accEmail").value.trim(); return sendLink(); }
+  if (ev.target.id === "accForm") { ev.preventDefault(); const cgu = document.getElementById("accCgu"); if (cgu && !cgu.checked) { toast("Cochez la case pour accepter les conditions d'utilisation."); return cgu.focus(); } loginEmail = document.getElementById("accEmail").value.trim(); const rf = document.getElementById("accRef"); if (rf && rf.value.trim()) saveRef(rf.value); return sendLink(); }
   if (ev.target.id === "codeForm") { ev.preventDefault(); const c = document.getElementById("accCode").value.replace(/\D/g, ""); if (c.length !== 6) return toast("Le code a 6 chiffres."); return verifyCode(c); }
   if (ev.target.id === "promoForm") {
     ev.preventDefault();
@@ -7594,7 +7646,7 @@ if (!DEMO && !FROM_ANALYSE && (HASH_GO === "#inscription" || HASH_GO === "#abonn
 if (!DEMO && HASH_GO === "#inscription") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session && session.paid) { toast("Votre abonnement est déjà actif ✅"); return; } if (BILLING_OK || API_OK) openUpgrade(); else setTimeout(openUpgrade, 1200); }, 400); }
 if (HASH_GO === "#connexion" || HASH_GO === "#installer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (HASH_GO === "#connexion") { if (session) toast("Vous êtes déjà connecté ✅"); else openAccountForm("login"); } else if (isInstalled()) { if (!S.profile && !session) openInstalledWelcome(); } else openHomeScreen(true); }, 400); }
 // Lien « Gérer ou annuler mon abonnement » de l'email de rappel : ouvre l'espace Stripe (après connexion si besoin)
-if (HASH_GO === "#parrain") { history.replaceState(null, "", location.pathname); setTimeout(() => openParrain(), 600); }
+if (HASH_GO === "#parrain" || HASH_GO === "#recommander") { history.replaceState(null, "", location.pathname); setTimeout(() => openParrain(), 600); }
 if (!DEMO && REF_LANDED && !session) setTimeout(() => toast("🎁 Invitation reçue : 1 mois offert sur le Pro"), 1400);
 if (HASH_GO === "#resilier") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) openCancel(); else { toast("Connectez-vous avec votre email pour résilier votre abonnement."); openAccountForm("login"); } }, 500); }
 if (HASH_GO === "#gerer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) actions.accPortal(); else { toast("Connectez-vous avec votre email pour gérer votre abonnement."); openAccountForm("login"); } }, 500); }
@@ -7603,7 +7655,7 @@ if (!DEMO) {
   rcTrack("app_ouverte");
   if (FROM_ANALYSE) { rcTrack("app_depuis_analyse"); history.replaceState(null, "", location.pathname); const an = readAnalyse(); if (an && !S.analyse) { S.analyse = an; if (an.me && !myName()) S.settings.myName = String(an.me).slice(0, 40); save(); } }
 }
-if (!DEMO && !MOVE_IN && !S.profile && !obSkipFlag && !navigator.webdriver && !teamNotice && !loginParam && !paidParam && !session && !isDirect() && HASH_GO !== "#abonnement" && HASH_GO !== "#inscription" && HASH_GO !== "#parrain" && HASH_GO !== "#connexion" && HASH_GO !== "#gerer" && HASH_GO !== "#installer") setTimeout(() => {
+if (!DEMO && !MOVE_IN && !S.profile && !obSkipFlag && !navigator.webdriver && !teamNotice && !loginParam && !paidParam && !session && !isDirect() && HASH_GO !== "#abonnement" && HASH_GO !== "#inscription" && HASH_GO !== "#parrain" && HASH_GO !== "#recommander" && HASH_GO !== "#connexion" && HASH_GO !== "#gerer" && HASH_GO !== "#installer") setTimeout(() => {
   // Arrivée depuis l'analyse : d'abord ce que Recharge rend, puis le paywall ; l'onboarding 2 suit (payé ou « plus tard »)
   let seen = null; try { seen = localStorage.getItem(PW_KEY); } catch (e) {}
   const an = S.analyse || readAnalyse();

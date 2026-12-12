@@ -10,6 +10,8 @@
 import { PRICING, stripe } from "./billing.js";
 
 export const LEAD_FREE_AT = (PRICING.leader && PRICING.leader.freeAt) || 5;
+/* Depuis le 12/12/2026, la règle est remplacée par la recommandation à 25 % (worker/gains.js) : enabled false = on rend la main à tout le monde, proprement */
+export const LEAD_FREE_ON = !(PRICING.leader && PRICING.leader.enabled === false);
 const MAX_STRIPE = 25;   // changements Stripe par passage (le reste au passage suivant)
 const NOTES = ["5 personnes : abonnement offert", "tête de réseau offerte"];   // la 2e : ancien nom, reconnu pour pouvoir l'arrêter
 const NOTE = NOTES[0];
@@ -21,7 +23,7 @@ export async function directPayers(env, userId) {
   return (r && r.n) || 0;
 }
 
-async function mail(env, to, subject, lines) {
+export async function mail(env, to, subject, lines) {
   if (!env.RESEND_API_KEY || !to) return;
   const origin = env.APP_ORIGIN || "https://getrecharge.fr", esc = s => String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f7f5f2"><div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:28px 20px;color:#101312">
@@ -45,7 +47,7 @@ export async function leadFreeCheck(env) {
     const h = await env.DB.prepare("SELECT id, email, plan, stripe_sub, lead_free, gift_note FROM users WHERE id = ?").bind(id).first();
     if (!h || h.plan === "attente" || String(h.plan || "").startsWith("attente")) continue;
     out.people++;
-    const n = await directPayers(env, h.id), want = n >= LEAD_FREE_AT, cur = +h.lead_free || 0;
+    const n = await directPayers(env, h.id), want = LEAD_FREE_ON && n >= LEAD_FREE_AT, cur = +h.lead_free || 0;
     if (want && !cur) {
       if (h.stripe_sub && h.plan !== "free" && h.plan !== "offert") {   // abonnement Stripe : prélèvements suspendus
         if (!env.STRIPE_SECRET_KEY || ops >= MAX_STRIPE) continue; ops++;
@@ -68,6 +70,7 @@ export async function leadFreeCheck(env) {
       }
       out.off++;
       const miss = LEAD_FREE_AT - n;
+      if (!LEAD_FREE_ON) { await mail(env, h.email, "Votre abonnement Recharge : du nouveau", ["La règle « 5 personnes = abonnement offert » est remplacée par la recommandation : vous touchez maintenant 25 % de ce que paie chaque personne que vous avez recommandée, chaque mois, tant qu'elle reste abonnée.", "Ces gains réduisent d'abord votre abonnement, et ce qui dépasse vous est versé.", cur === 1 ? "Votre abonnement reprend à votre prochaine échéance, au même prix qu'avant, moins vos gains. Vous pouvez résilier en ligne à tout moment." : "Votre accès revient à la version gratuite, avec tous vos clients."]); continue; }
       await mail(env, h.email, "Votre abonnement Recharge n'est plus offert", [`${n} personne${n > 1 ? "s" : ""} venue${n > 1 ? "s" : ""} grâce à vous paie${n > 1 ? "nt" : ""} Recharge. L'abonnement offert en demande ${LEAD_FREE_AT}.`,
         cur === 1 ? `Votre abonnement reprend à votre prochaine échéance, au même prix qu'avant. Vous pouvez résilier en ligne à tout moment (Menu › Mon compte).` : `Votre accès revient à la version gratuite, avec tous vos clients.`,
         `Il manque ${miss} personne${miss > 1 ? "s" : ""} : dès ${LEAD_FREE_AT}, votre abonnement est de nouveau offert, tout seul.`]);

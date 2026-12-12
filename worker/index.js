@@ -15,6 +15,7 @@ import { morningDigest, digestOff } from "./digest.js";
 import { teamMinCheck, toNormalPrice } from "./teammin.js";
 import { leadFreeCheck, directPayers, LEAD_FREE_AT } from "./leadfree.js";
 import { adminRoute, isAdmin } from "./admin.js";
+import { stripeWebhook, recSummary, gainsSweep, ibanOk, ibanEncrypt, RATE as REC_RATE, MIN_PAYOUT } from "./gains.js";
 import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError, stripe as stripeApi, netAmount as netAmountOf } from "./billing.js";
 export { Quota, Store };
 
@@ -56,6 +57,7 @@ export default {
     ctx.waitUntil(trialReminders(env).then(r => console.log("rappel J-1", JSON.stringify(r))).catch(e => console.error("rappel J-1", e && e.message)));
     ctx.waitUntil(founderNotices(env).then(r => console.log("fin prix fondateur", JSON.stringify(r))).catch(e => console.error("fin prix fondateur", e && e.message)));
     ctx.waitUntil(teamMinCheck(env).then(r => (r.warned || r.down || r.up) && console.log("règle des 5", JSON.stringify(r))).catch(e => console.error("règle des 5", e && e.message)));
+    ctx.waitUntil(gainsSweep(env).then(r => (r.cancelled || r.toPay) && console.log("recommandation", JSON.stringify(r))).catch(e => console.error("recommandation", e && e.message)));
     ctx.waitUntil(leadFreeCheck(env).then(r => (r.on || r.off) && console.log("tête offerte", JSON.stringify(r))).catch(e => console.error("tête offerte", e && e.message)));
     ctx.waitUntil(morningDigest(env, false, { memberStats }).then(r => r.sent && console.log("email du matin", JSON.stringify(r))).catch(e => console.error("email du matin", e && e.message)));
   }
@@ -66,6 +68,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 
 async function route(request, env, url, ctx) {
   const m = request.method, p = url.pathname;
+  if (p === "/api/stripe/webhook" && m === "POST") return stripeWebhook(env, request);   // recommandation à 25 % (worker/gains.js)
   if (p === "/api/health") return json({ ok: true, accounts: !!env.DB && (!!env.RESEND_API_KEY || env.DEV_SHOW_LINK === "true"), billing: !!env.DB && !!env.STRIPE_SECRET_KEY, coach: !!env.ANTHROPIC_API_KEY });
   /* Avis 👍/👎 sur une réponse du coach : compte connecté obligatoire, mais rien n'est rattaché au compte ni à la conversation */
   if (p === "/api/coach/feedback" && m === "POST") {
@@ -107,6 +110,9 @@ async function route(request, env, url, ctx) {
   if (p === "/api/lead" && m === "POST") return saveLead(request, env, url);
   if (p === "/api/stats" && m === "GET") return stats(request, env);
   if (p === "/api/referral" && m === "GET") return referral(request, env, url);
+  if (p === "/api/rec" && m === "GET") return recInfo(request, env, url);
+  if (p === "/api/rec/iban" && m === "POST") return recIban(request, env);
+  if (p === "/api/team/lead-request" && m === "POST") return teamLeadRequest(request, env);
   if (p === "/api/auth/request" && m === "POST") return requestLink(request, env, url);
   if (p === "/api/auth/verify" && m === "POST") return verifyLink(request, env);
   if (p === "/api/auth/logout" && m === "POST") return logout(request, env);
@@ -366,8 +372,43 @@ async function referral(request, env, url) {
   const yr = await env.DB.prepare("SELECT COUNT(*) AS y FROM users WHERE referred_by = ? AND ref_rewarded_at > ?").bind(u.id, Date.now() - 365 * 864e5).first().catch(() => null);
   const am = await env.DB.prepare("SELECT ambassador_at FROM users WHERE id = ?").bind(u.id).first().catch(() => null);
   let lead = null; try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); lead = { n: await directPayers(env, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { lead = null; }
-  return json({ lead, rewards: (PRICING.referral || {}).rewards !== false, code, link: `${origin}/?parrain=${code}`, invited: (inv && inv.n) || 0, paid: (inv && inv.paid) || 0, pending: (row && row.ref_pending) || 0,
+  return json({ lead, rewards: (PRICING.referral || {}).rewards !== false, code, link: `${origin}/?r=${code}`, invited: (inv && inv.n) || 0, paid: (inv && inv.paid) || 0, pending: (row && row.ref_pending) || 0,
     cap: 3, yearMonths: Math.min(3, (yr && yr.y) || 0), ambassador: !!(am && am.ambassador_at), ambassadorAfter: 3 });
+}
+
+/* Recommandation à 25 % : lien, compteur, gains, IBAN (masqué) */
+async function recInfo(request, env, url) {
+  const u = await auth(request, env);
+  const code = await ensureRefCode(env, u);
+  const me = await env.DB.prepare("SELECT tier, founder, founder_period, plan, iban_last4, iban_name FROM users WHERE id = ?").bind(u.id).first();
+  const t = TIERS[me && me.tier] || TIERS.pro, yearly = me && me.founder_period === "year";
+  const myPrice = me && me.plan === "offert" ? 0 : me && me.founder && t.founderMonth ? (yearly ? Math.round(t.founderYear / 12) : t.founderMonth) : t.month;
+  const sum = await recSummary(env, u);
+  const origin = env.APP_ORIGIN || url.origin;
+  return json({ code, link: `${origin}/?r=${code}`, rate: REC_RATE, minPayout: MIN_PAYOUT, myPrice, refPrice: TIERS.pro.month, ...sum,
+    iban: me && me.iban_last4 ? { last4: me.iban_last4, name: me.iban_name || "" } : null, ibanReady: !!env.IBAN_KEY });
+}
+async function recIban(request, env) {
+  const u = await auth(request, env), b = await readJson(request);
+  const iban = ibanOk(b.iban), name = String(b.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80);
+  if (!iban) throw new HttpError(400, "Cet IBAN n'est pas valable. Vérifiez-le (il commence par FR76 en France).");
+  if (name.length < 2) throw new HttpError(400, "Indiquez le nom du titulaire du compte.");
+  const enc = await ibanEncrypt(env, iban);
+  if (!enc) throw new HttpError(503, "L'enregistrement de l'IBAN n'est pas encore activé. Réessayez bientôt.");
+  await env.DB.prepare("UPDATE users SET iban_enc = ?, iban_last4 = ?, iban_name = ? WHERE id = ?").bind(enc, iban.slice(-4), name, u.id).run();
+  return json({ ok: true, last4: iban.slice(-4), name });
+}
+/* « Je suis responsable d'équipe » : une demande au back-office (l'équipe est activée par l'admin) */
+async function teamLeadRequest(request, env) {
+  const u = await auth(request, env), b = await readJson(request);
+  const r = await env.DB.prepare("UPDATE users SET team_request_at = ? WHERE id = ? AND (team_request_at IS NULL OR team_request_at < ?)").bind(Date.now(), u.id, Date.now() - 864e5).run();
+  if (r.meta && r.meta.changes) {
+    const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim()).filter(Boolean);
+    const msg = String(b.message || "").replace(/[<>]/g, "").slice(0, 400);
+    if (env.RESEND_API_KEY && admins.length) { try { await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: admins, subject: "Recharge : une demande de responsable d'équipe", text: `${u.email} demande à devenir responsable d'équipe.${msg ? "\n\nSon message : " + msg : ""}\n\nÀ activer dans le back-office › Équipes.` }) }); } catch (e) { /* email facultatif */ } }
+  }
+  return json({ ok: true });
 }
 
 /* ---------- Mesure anonyme du parcours ----------

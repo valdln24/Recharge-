@@ -67,6 +67,14 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   </div>
 
   <div class="card">
+    <h2>Recommandation · versements</h2>
+    <p class="muted" style="margin:-4px 0 12px">Gains « à verser » (25 % de ce que paient les personnes recommandées, après déduction de leur propre abonnement). Virement à faire à la main dès 20 €, puis « Marquer comme versé ». Les IBAN sont confidentiels : ne les copiez nulle part ailleurs.</p>
+    <div id="po" class="muted">Chargement…</div>
+    <h3 style="font-size:.95rem;margin:16px 0 6px">Demandes « Je suis responsable d'équipe »</h3>
+    <div id="treq" class="muted">–</div>
+  </div>
+
+  <div class="card">
     <h2>Qualité du coach · 30 jours</h2>
     <p class="muted" style="margin:-4px 0 12px">Les avis « utile / pas utile » laissés sous les réponses. Aucun contenu de conversation n'est enregistré : seulement la note, la raison, le thème, le modèle et la version de la consigne.</p>
     <div id="cq" class="muted">Chargement…</div>
@@ -74,7 +82,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
 
   <div class="card">
     <h2>Équipes</h2>
-    <p class="muted" style="margin:-4px 0 12px">Créez une équipe pour une tête de réseau : vous obtenez son code et son lien. Chaque membre paie sa part ; chaque personne qui en fait venir une autre gagne 1 mois (3 par an au plus ; dès 3 personnes abonnées, le prix fondateur à vie). Pour un prix réservé à une équipe, créez un code privé relié à cette équipe (carte Codes privés).</p>
+    <p class="muted" style="margin:-4px 0 12px">Créez une équipe pour une tête de réseau : vous obtenez son code et son lien. Chaque membre paie sa part au prix Équipe ; la ou le responsable touche 25 % de ce que paie chaque membre (recommandation), et chaque membre touche 25 % sur les personnes qu'il recommande. Pour un prix réservé à une équipe, créez un code privé relié à cette équipe (carte Codes privés).</p>
     <form id="fTeam">
       <div class="gift"><input id="tEmail" type="email" placeholder="Email de la tête de réseau" required aria-label="Email de la tête de réseau">
         <input id="tName" maxlength="60" placeholder="Nom de l'équipe" required aria-label="Nom de l'équipe"></div>
@@ -161,7 +169,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   $("logout").addEventListener("click", function () { setToken(""); location.reload(); });
 
   function start() {
-    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); coachQ(); teams(); codes(); logs(); })
+    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); coachQ(); payouts(); teams(); codes(); logs(); })
       .catch(function (x) { show("login"); if (token) $("lErr").textContent = x.status === 404 ? "Cet email n'a pas accès au back-office." : x.message; setToken(""); });
   }
 
@@ -199,6 +207,21 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
       }).join("") : "<tr><td colspan='6' class='muted'>Aucun compte.</td></tr>";
     }).catch(function (x) { $("uMsg").className = "err"; $("uMsg").textContent = x.message; });
   }
+  function payouts() {
+    var e2 = function (c) { return ((c || 0) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €"; };
+    api("GET", "admin/payouts").then(function (j) {
+      $("po").innerHTML = j.payouts.length ? "<table><tbody>" + j.payouts.map(function (r) {
+        return "<tr><td>" + esc(r.email) + "</td><td><b>" + e2(r.total) + "</b></td><td>" + (r.iban ? esc(r.name) + "<br><code>" + esc(r.iban) + "</code>" : "<span class='muted'>IBAN non renseigné</span>") + "</td><td>" +
+          (r.ready && r.iban ? "<button type='button' class='btn' data-po='" + esc(r.id) + "'>Marquer comme versé</button>" : "<span class='muted'>" + (r.ready ? "attente IBAN" : "sous 20 €") + "</span>") + "</td></tr>";
+      }).join("") + "</tbody></table>" : "Rien à verser pour l'instant.";
+      $("treq").innerHTML = j.teamRequests.length ? j.teamRequests.map(function (r) { return esc(r.email) + " · " + new Date(r.team_request_at).toLocaleDateString("fr-FR"); }).join("<br>") + "<p class='muted'>Activez l'équipe avec la carte Équipes ci-dessous (email de la personne + nom de l'équipe).</p>" : "Aucune demande.";
+    }).catch(function (x) { $("po").textContent = x.message; });
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-po]"); if (!b) return;
+    if (!confirm("Confirmer que le virement a été fait ?")) return;
+    api("POST", "admin/payout-done", { id: b.getAttribute("data-po"), confirm: true }).then(payouts).catch(function (x) { alert(x.message); });
+  });
   function coachQ() {
     var L = { objection: "Objections", aborder: "Aborder quelqu'un", relance: "Relances", prospection: "Prospection", fidelite: "Fidélité", recommandation: "Recommandations", equipe: "Équipe", organisation: "Organisation", motivation: "Motivation", local: "Près de chez soi", autre: "Autre",
       utile: "Utile", generique: "Trop général", faux: "Pas juste", ton: "Pas le bon ton", long: "Trop long" };

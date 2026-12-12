@@ -273,15 +273,16 @@ window.rcTrack = function (e) {
   }
 })();
 
-/* ---------- Parrainage : lien « ?parrain=CODE » ----------
-   Le code est gardé dans ce téléphone (pas de cookie) jusqu'à la création du compte dans l'appli. */
+/* ---------- Recommandation : lien « ?r=CODE » (ou l'ancien « ?parrain=CODE ») ----------
+   Le code est gardé 60 jours dans ce téléphone (stockage local, sans cookie) jusqu'à la création du compte. */
 (function () {
-  var c = (new URLSearchParams(location.search).get("parrain") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  var q = new URLSearchParams(location.search);
+  var c = (q.get("r") || q.get("parrain") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   if (c.length < 4) return;
-  try { localStorage.setItem("recharge.parrain", c); } catch (e) {}
+  try { localStorage.setItem("recharge.parrain", c); localStorage.setItem("recharge.parrain.at", String(Date.now())); } catch (e) {}
   window.rcTrack && window.rcTrack("parrain_visite");
   var b = document.createElement("div"); b.className = "pbanner"; b.setAttribute("role", "status");
-  b.innerHTML = '<span class="pb-i">🎁</span><span><b>Vous êtes invité(e) sur Recharge.</b> Votre premier mois sur le Pro est offert.</span><button type="button" aria-label="Fermer">×</button>';
+  b.innerHTML = '<span class="pb-i">🎁</span><span><b>Une personne vous recommande Recharge.</b> Votre 1er mois est offert.</span><button type="button" aria-label="Fermer">×</button>';
   b.querySelector("button").addEventListener("click", function () { b.remove(); });
   document.body.appendChild(b);
 })();

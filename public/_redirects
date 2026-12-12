@@ -2,3 +2,4 @@
 /collaborateurs /equipe/ 301
 /demo /app/?demo=visite 302
 /demo/ /app/?demo=visite 302
+/equipe/:code /app/?rejoindre=:code 302

@@ -91,7 +91,7 @@
     "monthsEach": 1,
     "monthsPerYear": 3,
     "ambassadorAfter": 3,
-    "label": "1er mois offert pour la personne invitée. Dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert",
+    "label": "1er mois offert pour la personne recommandée",
     "rewards": false,
     "_note": "Depuis le 10/12/2026 : plus de mois gagnés ni de prix Ambassadeur pour la personne qui invite (rewards false, gardé dans le code). La personne invitée garde son 1er mois offert. La récompense est « 5 personnes qui paient venues grâce à vous = abonnement offert » (bloc leader). Les mois déjà gagnés et les prix Ambassadeur déjà donnés restent."
   },
@@ -110,21 +110,21 @@
     "monthGain": 16800
   },
   "leader": {
-    "_note": "Depuis le 10/12/2026, pour tout le monde (seul ou en équipe) : dès freeAt personnes qui paient et qui sont venues grâce à vous (users.referred_by = vous : votre lien, ou placées directement sous vous dans l'équipe), votre abonnement est offert ; les prélèvements reprennent si elles repassent en dessous. Accès offerts et paiements en échec non comptés. Vérifié chaque heure (worker/leadfree.js).",
+    "_note": "Remplacée le 12/12/2026 par la recommandation à 25 % (bloc recommendation). enabled false : le passage horaire rend la main aux personnes qui avaient l'abonnement offert (email d'explication).",
     "freeAt": 5,
     "label": "Dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert",
-    "scope": "direct"
+    "scope": "direct",
+    "enabled": false
   },
-  "firstMonth": {
-    "price": 100,
-    "days": 30,
-    "tiers": [
-      "essentiel",
-      "pro"
-    ],
-    "period": "month",
-    "label": "1er mois à 1 €",
-    "_note": "Depuis le 12/12/2026 : au mois, Essentiel et Pro, le 1er mois coûte 1 € (carte bancaire demandée), puis le prix de l'offre. Via une recommandation ou un lien d'équipe : 1er mois offert à la place. Pas d'essai à 1 € à l'année."
-  },
-  "_grille": "Depuis le 12/12/2026 : Essentiel 9,90 €/mois ou 99 €/an ; Pro 19,90 €/mois ou 199 €/an (fondateur 8,90 € ou 89 € pour les 100 premiers) ; Équipe 14,90 €/mois ou 149 €/an par personne, uniquement par un lien d'équipe (fondateur 7,90 € ou 79 € pour les 20 premières équipes). Les abonnés déjà en cours gardent leur prix."
+  "_grille": "Depuis le 12/12/2026 : Essentiel 9,90 €/mois ou 99 €/an ; Pro 19,90 €/mois ou 199 €/an (fondateur 8,90 € ou 89 € pour les 100 premiers) ; Équipe 14,90 €/mois ou 149 €/an par personne, uniquement par un lien d'équipe (fondateur 7,90 € ou 79 € pour les 20 premières équipes). Les abonnés déjà en cours gardent leur prix.",
+  "_firstMonthRetire": "1er mois à 1 € retiré le 12/12/2026 avant mise en ligne (gardé dans le code : remettre un bloc firstMonth pour le réactiver).",
+  "recommendation": {
+    "rate": 0.25,
+    "minPayout": 2000,
+    "pendingDays": 30,
+    "cookieDays": 60,
+    "label": "Recommandez Recharge. Touchez 25 %.",
+    "sub": "Chaque personne que vous recommandez vous rapporte 25 % de son abonnement, chaque mois, tant qu'elle reste. D'abord sur votre abonnement, puis en argent.",
+    "gift": "La personne recommandée a son 1er mois offert."
+  }
 }
