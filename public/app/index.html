@@ -1648,7 +1648,7 @@ function upGoLabel() {
   const pp = privPrice(), o = OFFERS[upTier], fk = fkFor(upTier) && !pp;
   if (!join && firstEuro(upTier)) return `${base} · 1 € le 1er mois`;
   const total = (pp || (o ? (upPeriod === "year" ? (fk ? o.fy : o.y) : (fk ? o.fm : o.m)) : 0)) + [...upAddons].reduce((t, k) => t + (((PRICING.addons || {})[k] || {}).price || 0), 0);
-  if (session && session.paid && upTier === "equipe") return join ? "Rejoindre l'équipe" : "Créer mon équipe · sans rien payer en plus";
+  if (session && session.paid && upTier === "equipe") return join ? "Rejoindre l'équipe" : "Je suis responsable d'équipe";
   return total && !(!session && readRef()) && !join ? `${base} · ${eur(total)}` : base;
 }
 /* Ancien choix du nombre de places (offre Équipe payée par une seule personne) : caché, plus utilisé */
@@ -1759,7 +1759,7 @@ function openTmDetail(e) {
       ${k(st.dev7, "actions de prospection (7 j)")}${k(st.list, "contacts dans la liste de noms")}
       ${k(`${st.hot} · ${st.warm} · ${st.cold}`, "prospects chauds · tièdes · froids")}${k(st.cl, "clients au total")}
       ${k(`${st.v} · ${euros(st.ca)}`, "ventes et CA du mois")}${k(st.nc + st.np, "nouveaux contacts du mois")}
-      ${k(st.rec, "recommandations demandées")}${k(st.last ? fmtLong(st.last) : "–", "dernière action")}
+      ${k(st.rec, "recommandations demandées")}${k(st.last ? fmtLong(st.last) : "–", "dernière action")}${k(x.seen ? fmtLong(new Date(x.seen).toISOString().slice(0, 10)) : "–", "dernière connexion")}
       ${k(`${st.satOk} · ${st.satKo}`, "clients satisfaits · mitigés ou déçus (7 j)")}${k(st.care7, "clients recontactés après un avis mitigé (7 j)")}
       ${k(st.ai7, "questions au coach IA (7 j)")}${k(st.aiP7, "dont pour prospecter")}</div>
     ${(() => { const H = tmHelp(st); return H.length ? `<div class="card pad" style="margin-top:10px"><b>À aider</b>${H.map(h => `<p style="margin:6px 0 0">${esc(h)}</p>`).join("")}<button class="btn orange" style="margin-top:10px" data-act="tmAsk" data-e="${esc(x.email)}">Préparer mon accompagnement avec le coach</button></div>` : ""; })()}
@@ -1934,7 +1934,8 @@ function tcDash(T, e) {
       ${k(`${act} %`, "d'activité", `${cnt.ok} sur ${P.length} actifs en 7 jours`)}${k(`${reg} %`, "de régularité", `${sum("full7")} plans du jour terminés sur ${P.length * 7} possibles`)}
       ${k(sum("dev7"), "prospections (7 j)", `${(sum("dev7") / n).toFixed(1).replace(".", ",")} par personne · ${sum("hot7")} contacts chauds écrits`)}${k(sum("r7"), "relances clients (7 j)", `${(sum("r7") / n).toFixed(1).replace(".", ",")} par personne`)}
       ${k(euros(sum("ca") + msum("ca")), "chiffre d'affaires du mois", `${sum("v") + msum("v")} ventes${man.length ? ` · dont ${euros(msum("ca"))} noté à la main` : ""}`)}${k(sum("nc") + sum("np") + msum("nc"), "nouveaux contacts du mois", `${sum("rec") + msum("rec")} recommandations · ${sum("hot")} prospects chauds en cours`)}
-      ${O.length ? k(`${man.length}/${O.length}`, "partenaires sans Recharge à jour", "chiffres du mois notés à la main") : ""}</div>`;
+      ${O.length ? k(`${man.length}/${O.length}`, "partenaires sans Recharge à jour", "chiffres du mois notés à la main") : ""}
+      ${(() => { const g = teamData && teamData.gains; return g ? k(cents(g.month), "vos gains de recommandation ce mois", `${plural(g.people, "personne abonnée", "personnes abonnées")} grâce à vous · ${cents(g.pending)} en attente`, 1) : ""; })()}</div>`;
 }
 function tcPriority(T, e, me) {
   const out = [], mon = tcMon();
@@ -6960,6 +6961,7 @@ const actions = {
     readUpTeam();
     const joining = upTier === "equipe" && upTeam.mode === "join";
     if (joining && !upTeam.code) { toast("Tapez le code de votre équipe."); return document.getElementById("upTeamCode").focus(); }
+    if (upTier === "equipe" && !joining) return actions.teamAsk();   // une équipe est activée par Recharge : on envoie la demande
     if (upTier === "equipe" && upTeam.mode !== "join" && upTeam.name.length < 2) { toast("Donnez un nom à votre équipe."); return document.getElementById("upTeamName").focus(); }
     const cgvBox = document.getElementById("upCgv");
     if (cgvBox && !cgvBox.checked) { toast("Cochez la case pour accepter les conditions de vente."); cgvBox.focus(); return; }

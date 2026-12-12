@@ -673,7 +673,7 @@ async function teamInfo(request, env, url) {
   const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name, spot_token, spot_info FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
-    paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined,
+    paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), seen: x.last_seen_at || undefined, byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined,
     name: x.display_name || undefined, spot: x.plan === "attente" || undefined, manual: x.plan === "attente" && x.spot_info ? (() => { try { return JSON.parse(x.spot_info); } catch (e) { return undefined; } })() : undefined }));
   /* Sous-équipe : les membres venus par mon lien personnel, et ceux qu'ils ont fait venir à leur tour (dans la même équipe) */
   const rows0 = members.results || [], byId = new Map(rows0.map(x => [x.id, x]));
@@ -759,7 +759,8 @@ async function teamInfo(request, env, url) {
   /* Abonnement offert dès 5 personnes qui paient venues grâce à soi (worker/leadfree.js) : où on en est */
   let leadFree;
   try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); leadFree = { n: await directPayers(env, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { leadFree = undefined; }
-  return json({ team: { leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  let gains = null; try { const g = await recSummary(env, u); gains = { month: g.month, pending: g.pending, toPay: g.toPay, people: g.people.filter(p => p.active).length }; } catch (e) { gains = null; }
+  return json({ team: { gains, leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
@@ -1121,8 +1122,11 @@ async function teamPeek(env, url) {
   return json({ name: t.name, founder: !!t.founder && founderDateOk() });   // prix fondateur Équipe : 20 premières équipes
 }
 /* Créer son équipe quand on paie déjà (Pro, accès offert…) : même prix, rien à payer en plus (prix unique depuis le 10/12/2026) */
+/* Depuis le 12/12, une équipe est activée par Recharge (back-office › Équipes). Création par la personne coupée, gardée pour plus tard. */
+const TEAM_SELF_CREATE = false;
 async function teamCreateFree(request, env, url) {
   const u = await auth(request, env), body = await readJson(request);
+  if (!TEAM_SELF_CREATE) throw new HttpError(403, "Les équipes sont activées par Recharge. Appuyez sur « Je suis responsable d'équipe » : on vous recontacte vite.");
   if (u.team_id) throw new HttpError(409, "Vous faites déjà partie d'une équipe. Les personnes que vous invitez avec votre lien arrivent déjà sous vous.");
   if (!isPaid(u)) return json({ ok: false, pay: true });
   const name = String(body.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
@@ -1196,7 +1200,7 @@ async function billingConfirm(request, env) {
       teamId = t.merged_into; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(teamId, user.id).run();
       if (t.owner_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL").bind(t.owner_id, user.id).run();
     } else if (t) { teamId = t.id; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, user.id).run(); await attachTeamOwner(env, user.id, t.id); }
-  } else if (c.tier === "equipe") { teamId = await createTeam(env, user.id, c.teamName); newTeam = true; }
+  } else if (c.tier === "equipe" && TEAM_SELF_CREATE) { teamId = await createTeam(env, user.id, c.teamName); newTeam = true; }
   // Code privé rattaché à un groupe : la personne arrive sous le bon responsable (ex. Team Aura)
   if (c.privateCode && teamId) { try { const pc = await env.DB.prepare("SELECT team_id, under_id FROM private_codes WHERE code = ?").bind(c.privateCode).first();
     if (pc && pc.team_id === teamId && pc.under_id && pc.under_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ?").bind(pc.under_id, user.id).run(); } catch (e) { console.error("code groupe", e && e.message); } }

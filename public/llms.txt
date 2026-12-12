@@ -11,7 +11,8 @@ Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais l
 - Suivi des prospects, des recommandations (contacts donnés par les clients), carte de fidélité envoyée par lien.
 - Coach IA : idées de messages et d'organisation, y compris à partir d'une capture de conversation.
 - Import des clients depuis une photo (cahier, liste, capture de back-office).
-- Équipes : une tête de réseau invite ses filleuls ; elle ne voit jamais leurs clients.
+- Équipes : une responsable d'équipe invite ses membres avec son lien ; elle ne voit jamais leurs clients. Les équipes sont activées par Recharge.
+- Recommandation : 25 % de ce que paie chaque personne recommandée, chaque mois, tant qu'elle reste abonnée (un seul niveau), d'abord en réduction de son abonnement puis par virement dès 20 €. La personne recommandée a son 1er mois offert.
 
 ## Offres (prix au 12 décembre 2026)
 
