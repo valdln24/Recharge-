@@ -4412,7 +4412,7 @@ function openNewSale(clientId, fromProspect) {
   const c = clientId && client(clientId);
   const pr = fromProspect ? prospect(fromProspect) : null;
   const pp = pr && pr.interest ? S.products.find(x => x.name.toLowerCase() === pr.interest.trim().toLowerCase()) : null;
-  form = { pid: (pp || S.products[0] || {}).id, qty: 1, prospectId: pr ? pr.id : null };
+  form = { pid: (pp || S.products[0] || {}).id, qty: 1, prospectId: pr ? pr.id : null, multi: false, items: [] };
   const names = S.clients.map(x => `<option value="${esc(x.name)}">`).join("");
   const refNames = S.clients.concat(S.prospects.filter(y => y.status === "open")).map(x => `<option value="${esc(x.name)}">`).join("");
   openSheet(`<div class="shead"><h3>Nouvelle vente</h3>${closeBtn}</div>
@@ -4422,7 +4422,11 @@ function openNewSale(clientId, fromProspect) {
       <label class="field"><span>Client</span><input class="input" id="fName" list="clientNames" required placeholder="Prénom Nom" value="${c ? esc(c.name) : pr ? esc(pr.name) : ""}" enterkeyhint="next"></label>
       <datalist id="clientNames">${names}</datalist><datalist id="refNames">${refNames}</datalist>
       <label class="field ${c && c.phone ? "hidden" : ""}" id="fPhoneWrap"><span>Son téléphone <i>· pour lui écrire sur WhatsApp</i></span><input class="input" id="fPhone" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${c ? esc(c.phone) : pr ? esc(pr.phone) : ""}"></label>
-      <div class="field"><span>Produit</span><div class="pchips" id="chips"></div></div>
+      <div class="field"><span>Ce qu'il ou elle a pris</span>
+        <div class="seg sx-mode" style="margin:8px 0 10px"><button type="button" class="on" data-act="saleMode" data-m="0">Un produit</button><button type="button" data-act="saleMode" data-m="1">Plusieurs produits</button></div>
+        <p class="hint hidden" id="orderHint" style="margin:0 0 8px">Touchez chaque produit de la commande. Chacun garde sa propre date de fin.</p>
+        <div class="pchips" id="chips"></div></div>
+      <div id="orderBox" class="hidden"></div>
       <div id="newProd" class="subform hidden">
         <label class="field"><span>Nom du produit</span><input class="input" id="npName" placeholder="ex. : Crème de jour"></label>
         <p class="hint" id="npEst" style="margin:6px 0 0"></p>
@@ -4433,7 +4437,7 @@ function openNewSale(clientId, fromProspect) {
       <div class="field"><span>Quand ?</span><div class="pchips" id="whenChips" style="margin-top:8px"><button type="button" class="pchip on" data-act="saleWhen" data-d="0">Aujourd'hui</button><button type="button" class="pchip" data-act="saleWhen" data-d="-1">Hier</button><button type="button" class="pchip" data-act="saleWhen" data-d="x">Autre date</button></div></div>
       <label class="field hidden" id="fDateWrap"><span>Date d'achat</span><input class="input" id="fDate" type="date" value="${today()}" max="${addDays(today(), 1)}"></label>
       <details class="sfold"><summary>Quantité, recommandation…</summary>
-        <div class="field"><span>Quantité</span>${qtyScroller('id="fQtyIn" aria-label="Quantité"', 1)}</div>
+        <div class="field" id="fQtyWrap"><span>Quantité</span>${qtyScroller('id="fQtyIn" aria-label="Quantité"', 1)}</div>
         <label class="field ${c ? "hidden" : ""}" id="fRefWrap"><span>Recommandé par <i>· si quelqu'un vous l'a amené</i></span><input class="input" id="fRef" list="refNames" placeholder="Client ou prospect qui vous l'a présenté" value="${pr ? esc(refNameOf(pr)) : ""}"></label>
       </details>
       <div class="summary" id="endBox"></div>
@@ -4445,12 +4449,46 @@ function openNewSale(clientId, fromProspect) {
   fn.addEventListener("input", () => { const k = S.clients.find(x => x.name.toLowerCase() === fn.value.trim().toLowerCase()); document.getElementById("fPhoneWrap").classList.toggle("hidden", !!(k && k.phone)); });
   if (!c && !pr) setTimeout(() => fn.focus(), 60);
 }
+/* Commande de plusieurs produits : une vente par produit (même orderId), chacune avec sa date de fin. Les ventes déjà saisies ne changent pas. */
+function orderEnd(it, date) {
+  const p = S.products.find(x => x.id === it.pid); if (!p) return date;
+  if (it.touched && it.end >= date) return it.end;
+  const nm = ((document.getElementById("fName") || {}).value || "").trim().toLowerCase(), cl = nm && S.clients.find(x => x.name.toLowerCase() === nm);
+  const rh = cl && p.id !== "rythme" ? learnedRhythm(cl.id, p.name, p.days, date) : null;
+  return addDays(date, (rh ? rh.days : p.days) * it.qty);
+}
+function drawOrder() {
+  const box = document.getElementById("orderBox"); if (!box) return;
+  const date = (document.getElementById("fDate") || {}).value || today();
+  if (!form.items.length) { box.innerHTML = `<div class="summary"><span>Aucun produit encore : touchez ceux de la commande ci-dessus.</span></div>`; return; }
+  let tot = 0;
+  box.innerHTML = `<div class="card list" style="margin-top:4px">${form.items.map((it, i) => {
+    const p = S.products.find(x => x.id === it.pid) || { name: "?", price: 0 }; it.end = orderEnd(it, date); tot += (p.price || 0) * it.qty;
+    return `<div class="row" style="display:block;padding:10px 12px">
+      <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;min-width:0">${esc(p.name)}</b>
+        <button type="button" class="btn soft" style="width:auto;padding:4px 12px;margin:0" data-act="oQty" data-i="${i}" data-d="-1" aria-label="Moins">−</button><b class="num" style="min-width:22px;text-align:center">${it.qty}</b><button type="button" class="btn soft" style="width:auto;padding:4px 12px;margin:0" data-act="oQty" data-i="${i}" data-d="1" aria-label="Plus">+</button>
+        <button type="button" class="linkbtn" style="margin:0 0 0 4px" data-act="oDel" data-i="${i}" aria-label="Retirer">Retirer</button></div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.86rem;color:var(--ink-2)">Fin${it.touched ? "" : " estimée"}<input class="input" style="flex:1;padding:6px 10px" type="date" data-oend="${i}" min="${date}" value="${it.end}"></label>
+      ${p.price ? `<span class="hint" style="margin:4px 0 0">${euro(p.price * it.qty)}</span>` : ""}</div>`; }).join("")}</div>
+    <div class="summary"><div><span class="small">${plural(form.items.length, "produit", "produits")} · chacun relancé à sa date de fin</span></div>${tot ? `<span class="price num">${euro(tot)}</span>` : ""}</div>`;
+}
+function setSaleMode(m) {
+  form.multi = !!m;
+  document.querySelectorAll(".sx-mode button").forEach(b => b.classList.toggle("on", (b.dataset.m === "1") === form.multi));
+  if (form.multi && !form.items.length && form.pid) form.items.push({ pid: form.pid, qty: form.qty || 1 });
+  ["orderBox", "orderHint"].forEach(id => document.getElementById(id).classList.toggle("hidden", !form.multi));
+  ["endBox", "fQtyWrap"].forEach(id => document.getElementById(id).classList.toggle("hidden", form.multi));
+  if (form.multi) document.getElementById("fEndWrap").classList.add("hidden");
+  drawChips(); updateEnd();
+}
 function drawChips() {
+  const on = p => form.multi ? form.items.some(it => it.pid === p.id) : p.id === form.pid;
   document.getElementById("chips").innerHTML = realProducts().map(p =>
-    `<button type="button" class="pchip ${p.id === form.pid ? "on" : ""}" data-act="pick" data-id="${p.id}">${esc(p.name)}<small class="num">${p.days} j</small></button>`).join("")
+    `<button type="button" class="pchip ${on(p) ? "on" : ""}" data-act="pick" data-id="${p.id}">${esc(p.name)}<small class="num">${p.days} j</small></button>`).join("")
     + `<button type="button" class="pchip add" data-act="toggleNewProd">+ Autre produit</button>`;
 }
 function updateEnd() {
+  if (form.multi) return drawOrder();
   const p = S.products.find(x => x.id === form.pid);
   const date = document.getElementById("fDate").value || today();
   const qi = document.getElementById("fQtyIn"); if (qi && +qi.value !== form.qty) dsSet(qi, form.qty);
@@ -4473,6 +4511,7 @@ function submitSale() {
   const date = document.getElementById("fDate").value || today();
   const p = S.products.find(x => x.id === form.pid);
   if (!name) { document.getElementById("fName").focus(); return toast("Indiquez le nom du client."); }
+  if (form.multi) return submitOrder(name, phone, date);
   if (!p) return toast("Choisissez un produit.");
   const snap = snapshot();
   let c = S.clients.find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -4504,6 +4543,36 @@ function submitSale() {
   save(); closeSheet(); render();
   toast(counted ? `Vente enregistrée et comptée comme recommande`
     : isNew && (c.referredBy || c.referredByName) ? `Nouveau client grâce au bouche-à-oreille !` : `Vente enregistrée pour ${firstName(c.name)}`, snap);
+}
+
+function submitOrder(name, phone, date) {
+  const items = form.items.filter(it => S.products.some(x => x.id === it.pid));
+  if (!items.length) return toast("Touchez au moins un produit de la commande.");
+  const snap = snapshot();
+  let c = S.clients.find(x => x.name.toLowerCase() === name.toLowerCase()), isNew = false;
+  const refName = (document.getElementById("fRef") || {}).value?.trim() || "";
+  if (!c && !starterRoom()) return capHitMsg();
+  if (!c) { c = { id: uid(), name, phone, example: false, createdAt: today(), status: "direct", statusLog: [{ s: "direct", date: today() }] }; S.clients.push(c); isNew = true; }
+  else if (phone) c.phone = phone;
+  if (isNew && refName) { let r = findPerson(refName); if (r === c) r = null; if (r) c.referredBy = r.id; else c.referredByName = refName; }
+  const orderId = uid(); let counted = false, amount = 0;
+  items.forEach(it => {
+    const p = S.products.find(x => x.id === it.pid);
+    counted = recordSale(c, p, it.qty, date) || counted; amount += (p.price || 0) * it.qty;
+    const ns = S.sales.filter(x => x.clientId === c.id && x.product === p.name && x.date === date).pop();
+    if (!ns) return;
+    ns.orderId = orderId;
+    if (it.touched && it.end >= date) { ns.end = it.end; ns.endSet = true; ns.days = Math.max(1, Math.round(diff(it.end, date) / Math.max(1, ns.qty))); }
+  });
+  const label = items.map(it => S.products.find(x => x.id === it.pid).name).join(", ");
+  const pr = form.prospectId ? prospect(form.prospectId) : null;
+  if (pr) {
+    pr.status = "client"; pr.clientId = c.id; pr.convertedAt = today(); if (pr.example) c.example = true;
+    S.events.push({ id: uid(), type: "pclient", prospectId: pr.id, clientId: c.id, product: label, amount, date: today(), example: !!pr.example });
+  } else if (isNew && (c.referredBy || c.referredByName))
+    S.events.push({ id: uid(), type: "bnew", clientId: c.id, product: label, amount, date: today(), example: !!c.example });
+  save(); closeSheet(); render();
+  toast(`Commande enregistrée pour ${firstName(c.name)} : ${plural(items.length, "produit", "produits")}, chacun relancé à sa date`, snap);
 }
 
 /* Une nouvelle vente du même produit remplace la précédente en cours */
@@ -6665,7 +6734,13 @@ const actions = {
       toast("Version gratuite : vous pouvez passer au Pro à tout moment dans Menu"); return; }
     pwFlow = false; if (!S.profile) setTimeout(startOnboarding, 250); },
   fiche: el => openFiche(el.dataset.id),
-  pick: el => { form.pid = el.dataset.id; drawChips(); updateEnd(); },
+  pick: el => {
+    if (form.multi) { const i = form.items.findIndex(it => it.pid === el.dataset.id); if (i >= 0) form.items.splice(i, 1); else form.items.push({ pid: el.dataset.id, qty: 1 }); }
+    else form.pid = el.dataset.id;
+    drawChips(); updateEnd(); },
+  saleMode: el => setSaleMode(el.dataset.m === "1"),
+  oQty: el => { const it = form.items[+el.dataset.i]; if (!it) return; it.qty = Math.max(1, Math.min(99, it.qty + +el.dataset.d)); if (!it.touched) it.end = ""; drawOrder(); },
+  oDel: el => { form.items.splice(+el.dataset.i, 1); drawChips(); drawOrder(); },
   qty: el => { form.qty = Math.max(1, Math.min(99, form.qty + Number(el.dataset.d))); updateEnd(); },
   toggleNewProd: () => { const np = document.getElementById("newProd"); np.classList.toggle("hidden"); initScrollers(np); document.getElementById("npName").focus(); },
   dsPick: el => { const t = el.parentNode, inp = t.closest(".dscr").querySelector("input"); dsSet(inp, +el.dataset.dv); inp.dataset.touched = "1"; inp.dispatchEvent(new Event("input", { bubbles: true })); },
@@ -6675,7 +6750,7 @@ const actions = {
     const name = document.getElementById("npName").value.trim();
     if (!name) return toast("Indiquez le nom du produit.");
     const p = { id: uid(), name, days: Math.max(1, Math.round(num(document.getElementById("npDays").value)) || 30), price: num(document.getElementById("npPrice").value), est: false };
-    S.products.push(p); save(); form.pid = p.id;
+    S.products.push(p); save(); form.pid = p.id; if (form.multi) form.items.push({ pid: p.id, qty: 1 });
     document.getElementById("newProd").classList.add("hidden"); drawChips(); updateEnd();
   },
   nextMsg: el => { const s = sale(el.dataset.id); s.msg = (s.msg || 0) + 1; save(); const ta = document.getElementById("msg-" + s.id); ta.value = message(s); fitAreas(ta.parentNode); },
@@ -7467,6 +7542,7 @@ document.addEventListener("input", ev => {
   if (t.classList.contains("msg")) fitAreas(t.parentNode);
   if (t.id === "fDate" || t.id === "fName") updateEnd();
   if (t.id === "fQtyIn") { form.qty = Math.max(1, +t.value || 1); updateEnd(); }
+  if (t.dataset.oend !== undefined && t.value) { const it = form.items[+t.dataset.oend]; if (it) { it.end = t.value; it.touched = true; } }
   if (t.id === "npName") { const e = estimateDays(t.value), d = document.getElementById("npDays"), h = document.getElementById("npEst");
     if (!d.dataset.touched) dsSet(d, e.days); if (h) h.textContent = t.value.trim() ? (e.why ? `Estimation Recharge (${e.why}) : ${e.days} jours. Ajustez si vous savez mieux.` : "Pas d'estimation précise : 30 jours par défaut, ajustez si besoin.") : ""; }
   if (t.id === "npDays") t.dataset.touched = "1";
