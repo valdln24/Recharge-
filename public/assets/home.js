@@ -76,11 +76,13 @@
     tog.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
     year = b.dataset.p === "year"; prices();
   });
+  /* Pro : « Tarif spécial fondateur » visible seulement tant que le prix fondateur est ouvert */
+  function spBadge() { var c = document.querySelector(".pc.sp"); if (c) c.classList.toggle("nosp", !founder); }
   if (window.RechargePrix) window.RechargePrix.ready.then(function (d) {
-    D = d; founder = Date.now() <= new Date(d.founder.until + "T23:59:59").getTime(); prices();
+    D = d; founder = Date.now() <= new Date(d.founder.until + "T23:59:59").getTime(); prices(); spBadge();
     fetch("/api/offers").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && typeof j.founderOpen === "boolean") { founder = j.founderOpen; teamFounder = j.founderOpen && j.teamFounderLeft > 0; prices();
       var pl = document.querySelector("[data-places]"); if (pl && j.founderOpen) pl.textContent = "Encore " + j.founderLeft + " places sur " + j.founderTotal + ". ";
-      var fb = document.querySelector("[data-fondateur]"); if (fb && !j.founderOpen) fb.style.display = "none"; } }).catch(function () {});
+      var fb = document.querySelector("[data-fondateur]"); if (fb && !j.founderOpen) fb.style.display = "none"; spBadge(); } }).catch(function () {});
   });
   prices();
 })();

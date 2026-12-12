@@ -914,6 +914,7 @@ nav.tabs .tab.on svg{background:var(--navy);color:#fff;box-shadow:0 8px 18px -8p
 .ofrs{display:grid;gap:10px;margin-top:12px}
 .ofr{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:22px;padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .ofr.on{border-color:var(--ink);box-shadow:0 12px 26px -18px rgba(28,26,34,.55)}
+.ofh i.ofsp{color:#fff;background:linear-gradient(135deg,#F59A4A,#DB6578,#7C7CF2)}.ofr.t-pro{border-image:none}
 .ofh{display:flex;align-items:center;gap:8px}.ofh b{font-size:1.05rem}.ofh i{font-style:normal;font-size:.7rem;font-weight:800;letter-spacing:.04em;padding:4px 9px;border-radius:99px;background:var(--o-soft);color:var(--o-text)}
 .ofdot{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--line-2)}.ofr.on .ofdot{border:6px solid var(--orange)}
 .ofp{display:flex;align-items:baseline;gap:6px;margin-top:8px}.ofp b{font-size:1.7rem;font-weight:800;letter-spacing:-.04em}.ofp span{font-weight:650;color:var(--ink-2)}.ofp s{margin-left:4px;color:var(--ink-3);font-weight:650}
@@ -1600,7 +1601,7 @@ async function openUpgrade(tier) {
   const card = k => { const fk = fkFor(k) && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k, badge = PRICING.tiers[k] && PRICING.tiers[k].badge;
     if (pp && k === upTier) { pr.total = pp; }
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
-      <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : ""}<span class="ofdot"></span></span>
+      <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : k === "pro" && fk ? `<i class="ofsp">Tarif spécial fondateur</i>` : ""}<span class="ofdot"></span></span>
       <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
       <small>${pp && k === upTier ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
