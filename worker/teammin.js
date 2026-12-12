@@ -10,7 +10,7 @@ import { TIERS, stripe, founderCoupon, ambassadorCoupon } from "./billing.js";
 
 const DAY = 864e5, GRACE = 30 * DAY, WARN = 7 * DAY, MIN = TIERS.equipe.minSeats || 5;
 const RULE_START = Date.parse("2026-12-09T00:00:00+01:00");   // les équipes déjà là ont aussi 30 jours, à partir de la mise en ligne de la règle
-const PAID = ["recharge", "fondatrice", "equipe", "starter", "pro", "offert"];
+const PAID = ["recharge", "fondatrice", "equipe", "starter", "pro", "essentiel", "offert"];
 const MAX_STRIPE = 25;   // changements d'abonnement par passage (le reste au passage suivant, chaque heure)
 const eur = c => (c / 100).toFixed(2).replace(".", ",").replace(",00", "") + " €";
 const fr = ms => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });

@@ -1,9 +1,8 @@
 {
   "_lisezmoi": "SOURCE UNIQUE des offres et des prix de Recharge (montants TTC, en centimes). Le serveur (worker/billing.js), l'appli, les pages du site (assets/prix.js) et le coach lisent ce fichier. Ne jamais écrire un prix ailleurs.",
-  "version": "2026-12-10",
+  "version": "2026-12-12",
   "currency": "EUR",
   "trialDays": 0,
-  "_trialNote": "Plus d'essai gratuit depuis le 09/12/2026 : on paie dès le 1er jour, sans engagement, résiliable en ligne. La version gratuite (10 clients) reste.",
   "free": {
     "name": "Gratuit",
     "maxClients": 10,
@@ -13,46 +12,59 @@
       "Relances au bon moment",
       "Messages prêts à envoyer",
       "Sans coach IA"
-    ]
+    ],
+    "sold": false,
+    "_note": "Plus proposée aux nouvelles personnes depuis le 12/12/2026. Les comptes gratuits déjà créés gardent leurs 10 clients, rien n'est coupé."
   },
   "tiers": {
+    "essentiel": {
+      "name": "Essentiel",
+      "month": 990,
+      "year": 9900,
+      "pitch": "L'essentiel pour ne plus oublier personne.",
+      "cta": "Choisir l'Essentiel",
+      "perks": [
+        "Clients illimités",
+        "Relances au bon moment",
+        "Messages prêts à envoyer",
+        "Suivi après achat",
+        "Carte fidélité",
+        "Sans coach IA"
+      ]
+    },
     "pro": {
       "name": "Pro",
-      "month": 1490,
-      "year": 14900,
+      "month": 1990,
+      "year": 19900,
       "founderMonth": 890,
       "founderYear": 8900,
-      "ambassadorMonth": 990,
-      "ambassadorYear": 9900,
       "pitch": "Pour développer son activité.",
       "cta": "Passer au Pro",
       "perks": [
-        "Clients illimités",
-        "Imports photo illimités : carnet, Excel, back-office",
+        "Tout l'Essentiel",
         "Coach IA",
-        "Prospects, promos et recommandations",
-        "Carte fidélité"
+        "Imports photo illimités : carnet, Excel, back-office",
+        "Prospects et promos",
+        "Recommandations clients"
       ]
     },
     "equipe": {
       "name": "Équipe",
       "month": 1490,
       "year": 14900,
-      "founderMonth": 890,
-      "founderYear": 8900,
+      "founderMonth": 790,
+      "founderYear": 7900,
       "perPerson": true,
-      "minSeats": 5,
-      "pitch": "Le même prix pour chacun, seul ou en équipe.",
-      "cta": "Créer mon équipe",
+      "viaLink": true,
+      "badge": "Le plus choisi",
+      "pitch": "Tout le Pro, moins cher, avec le lien de votre responsable.",
+      "cta": "Rejoindre mon équipe",
       "perks": [
-        "Le même prix pour chacun",
         "Tout le Pro pour chacun",
-        "La tête de réseau partage un lien, chacun paie sa part",
-        "La tête de réseau voit qui a rejoint et les résultats de l'équipe"
-      ],
-      "sold": false,
-      "ambassadorMonth": 990,
-      "ambassadorYear": 9900
+        "Le prix le plus bas",
+        "Uniquement avec le lien d'équipe de votre responsable",
+        "1er mois offert"
+      ]
     }
   },
   "legacyTiers": {
@@ -71,7 +83,9 @@
     "noticeDays": 30,
     "feedbackAfterDays": 30,
     "label": "Prix fondateur pour les 100 premiers, jusqu'au 31 janvier",
-    "terms": "Prix garanti 12 mois à partir de la souscription, puis passage au prix en vigueur, avec un email d'information au moins 30 jours avant. En échange, vous acceptez d'être recontacté pour donner votre avis après 30 jours."
+    "terms": "Prix garanti 12 mois à partir de la souscription, puis passage au prix en vigueur, avec un email d'information au moins 30 jours avant. En échange, vous acceptez d'être recontacté pour donner votre avis après 30 jours.",
+    "teamSlots": 20,
+    "teamLabel": "Prix fondateur Équipe pour les 20 premières équipes, jusqu'au 31 janvier"
   },
   "referral": {
     "monthsEach": 1,
@@ -95,11 +109,22 @@
     "_note": "Un seul jeu de chiffres d'exemple pour tout le site (toujours présenté comme un exemple).",
     "monthGain": 16800
   },
-  "_prixUnique": "Depuis le 10/12/2026 : un seul prix, seul ou en équipe. Pro 14,90 € par mois ou 149 € par an ; prix fondateur 8,90 € ou 89 € pour les 100 premiers (jusqu'au 31/01/2027). L'offre Équipe reste une façon de s'abonner (créer ou rejoindre une équipe) au même prix, sans minimum de personnes. Les abonnés déjà en cours gardent leur prix.",
   "leader": {
     "_note": "Depuis le 10/12/2026, pour tout le monde (seul ou en équipe) : dès freeAt personnes qui paient et qui sont venues grâce à vous (users.referred_by = vous : votre lien, ou placées directement sous vous dans l'équipe), votre abonnement est offert ; les prélèvements reprennent si elles repassent en dessous. Accès offerts et paiements en échec non comptés. Vérifié chaque heure (worker/leadfree.js).",
     "freeAt": 5,
     "label": "Dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert",
     "scope": "direct"
-  }
+  },
+  "firstMonth": {
+    "price": 100,
+    "days": 30,
+    "tiers": [
+      "essentiel",
+      "pro"
+    ],
+    "period": "month",
+    "label": "1er mois à 1 €",
+    "_note": "Depuis le 12/12/2026 : au mois, Essentiel et Pro, le 1er mois coûte 1 € (carte bancaire demandée), puis le prix de l'offre. Via une recommandation ou un lien d'équipe : 1er mois offert à la place. Pas d'essai à 1 € à l'année."
+  },
+  "_grille": "Depuis le 12/12/2026 : Essentiel 9,90 €/mois ou 99 €/an ; Pro 19,90 €/mois ou 199 €/an (fondateur 8,90 € ou 89 € pour les 100 premiers) ; Équipe 14,90 €/mois ou 149 €/an par personne, uniquement par un lien d'équipe (fondateur 7,90 € ou 79 € pour les 20 premières équipes). Les abonnés déjà en cours gardent leur prix."
 }

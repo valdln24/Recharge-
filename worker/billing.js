@@ -13,7 +13,7 @@
 import PRICING from "../public/pricing.json";
 export { PRICING };
 export const TIERS = Object.fromEntries(Object.entries(PRICING.tiers).map(([k, t]) => [k, {
-  name: t.name, month: t.month, year: t.year, founderMonth: t.founderMonth, founderYear: t.founderYear,
+  name: t.name, month: t.month, year: t.year, founderMonth: t.founderMonth, founderYear: t.founderYear, viaLink: !!t.viaLink,
   ambassadorMonth: t.ambassadorMonth, ambassadorYear: t.ambassadorYear,
   perPerson: !!t.perPerson, minSeats: t.minSeats || undefined
 }]));
@@ -26,7 +26,10 @@ export const FOUNDER_UNTIL_MS = Date.parse(PRICING.founder.until + "T23:59:59+01
 export const founderDateOk = (now = Date.now()) => now <= FOUNDER_UNTIL_MS;
 export const MAX_SEATS = 60;
 export const TIER_KEYS = Object.keys(TIERS);
-const TRIAL_DAYS = PRICING.trialDays || 0;   // 0 depuis le 09/12/2026 : on paie dès le 1er jour (les mois offerts du parrainage restent)
+const TRIAL_DAYS = PRICING.trialDays || 0;
+/* 1er mois à 1 € (pricing.json firstMonth) : au mois, Essentiel et Pro, sans recommandation ni lien d'équipe */
+export const FIRST = PRICING.firstMonth || null;
+export const firstMonthOk = offer => !!(FIRST && offer.period === "month" && FIRST.tiers.includes(offer.tier) && !offer.special && !offer.teamCode);   // 0 depuis le 09/12/2026 : on paie dès le 1er jour (les mois offerts du parrainage restent)
 /* Options à cocher au paiement (pricing.json addons) : une option sans prix reste cachée et refusée ici */
 export const ADDONS = Object.fromEntries(Object.entries(PRICING.addons || {}).filter(([k, a]) => !k.startsWith("_") && a && a.price > 0));
 const RECHECK = 12 * 3600 * 1000;
@@ -64,7 +67,9 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   if (!t) throw new BillingError(400, "Offre inconnue.");
   const sp = offer.special && offer.special[period];   // prix spécial d'équipe (back-office)
   const amount = sp || t[period];   // sinon toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
-  const coupon = sp ? null : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period, offer.founderToo) : offer.founder ? await founderCoupon(env, offer.tier, period) : null;
+  const bonusDays = (ref.invited ? 30 : 0) + 30 * (ref.refMonths || 0);
+  const oneEuro = !bonusDays && !(user && user.stripe_sub) && firstMonthOk({ ...offer, period });   // 1er mois à 1 € (sinon : mois offert d'une recommandation)
+  const coupon = sp ? null : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period, offer.founderToo) : offer.founder ? await founderCoupon(env, offer.tier, period, oneEuro || bonusDays > 0 ? 1 : 0) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
   const label = `Recharge ${t.name}${team}${sp ? (offer.privateCode ? " · prix privé" : " · prix spécial équipe") : offer.ambassador ? " · prix Ambassadeur" : offer.founder ? " · prix fondateur" : ""}`;
   const items = { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: amount, recurring: { interval: period }, product_data: { name: label } } } };
@@ -72,10 +77,11 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   const addons = (Array.isArray(offer.addons) ? offer.addons : []).filter((k, i, a) => ADDONS[k] && a.indexOf(k) === i);
   addons.forEach((k, i) => { items[i + 1] = { quantity: 1, price_data: { currency: "eur", unit_amount: ADDONS[k].price, product_data: { name: `Recharge · ${ADDONS[k].name}` } } }; });
   // team_code : l'équipe à rejoindre (filleul) ; team_name seul : l'équipe à créer (tête de réseau)
-  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "", addons: addons.join(",") };
+  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "", addons: addons.join(","), first_euro: 0 };
   // Pas d'essai gratuit : on paie dès le 1er jour. Seuls les mois offerts du parrainage décalent le 1er prélèvement :
   // +30 jours pour une invitée, +30 jours par mois gagné en tant que marraine
-  const bonus = (ref.invited ? 30 : 0) + 30 * (ref.refMonths || 0), days = TRIAL_DAYS + bonus;
+  if (oneEuro) meta.first_euro = 1;
+  const days = TRIAL_DAYS + bonusDays + (oneEuro ? FIRST.days : 0);
   const s = await stripe(env, "POST", "checkout/sessions", {
     mode: "subscription",
     locale: "fr",
@@ -104,14 +110,15 @@ export function netAmount(sub, price) {
 
 /* La réduction « prix fondateur » d'une offre : créée une seule fois chez Stripe (identifiant fixe), puis réutilisée.
    Au mois : réduction répétée 12 mois. À l'année : réduction sur la première année seulement. */
-export async function founderCoupon(env, tier, period) {
+export async function founderCoupon(env, tier, period, extraMonths = 0) {
   const t = TIERS[tier], off = t[period] - t[period === "year" ? "founderYear" : "founderMonth"];
   if (!(off > 0)) return null;
-  const id = `recharge_fondateur_${tier}_${period}_${off}`;
+  // Avec un 1er mois à 1 € ou offert, la réduction court 1 mois de plus : 12 mois de prix fondateur réellement payés
+  const id = `recharge_fondateur_${tier}_${period}_${off}${period === "month" && extraMonths ? "_m" + (PRICING.founder.guaranteeMonths + extraMonths) : ""}`;
   try { await stripe(env, "GET", `coupons/${id}`); return id; } catch (e) { /* pas encore créée */ }
   await stripe(env, "POST", "coupons", {
     id, currency: "eur", amount_off: off, name: `Prix fondateur ${t.name}`,
-    ...(period === "year" ? { duration: "once" } : { duration: "repeating", duration_in_months: PRICING.founder.guaranteeMonths })
+    ...(period === "year" ? { duration: "once" } : { duration: "repeating", duration_in_months: PRICING.founder.guaranteeMonths + (extraMonths || 0) })
   });
   return id;
 }
@@ -130,7 +137,7 @@ export async function confirm(env, id) {
   const it = sub.items && sub.items.data && sub.items.data[0], pr = it && it.price;
   const interval = pr && pr.recurring && pr.recurring.interval || "month";
   const amount = netAmount(sub, pr);   // après la réduction « prix fondateur », s'il y en a une
-  return { amount, interval, email, customer: typeof s.customer === "string" ? s.customer : s.customer && s.customer.id, sub: sub.id, userId: s.client_reference_id || null, refMonths: Math.max(0, +(md.ref_months || 0)),
+  return { amount, interval, email, customer: typeof s.customer === "string" ? s.customer : s.customer && s.customer.id, sub: sub.id, firstEuro: md.first_euro === "1" || md.first_euro === 1, userId: s.client_reference_id || null, refMonths: Math.max(0, +(md.ref_months || 0)),
     trialEnd: sub.trial_end ? sub.trial_end * 1000 : null, tier, privateCode: String(md.private_code || "").slice(0, 24), founder: md.founder === "1" || md.founder === 1, teamName: String(md.team_name || "").slice(0, 60), teamCode: String(md.team_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), refCode: String(md.ref_code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12),
     addons: String(md.addons || "").split(",").filter(k => k && PRICING.addons && PRICING.addons[k]) };
 }
@@ -174,7 +181,7 @@ export async function applyAmbassador(env, subId) {
   if (!ACTIVE.includes(sub.status) || (sub.metadata && sub.metadata.private_code)) return false;
   const it = sub.items && sub.items.data && sub.items.data[0], pr = it && it.price, iv = pr && pr.recurring && pr.recurring.interval === "year" ? "year" : "month";
   if (!pr) return false;
-  const tier = ["pro", "equipe"].find(k => TIERS[k][iv] === pr.unit_amount);
+  const tier = ["pro", "equipe"].find(k => TIERS[k][iv] === pr.unit_amount);   // (anciens prix : non reconnus, on n'y touche pas)
   if (!tier) return false;   // prix spécial ou privé : on n'y touche pas
   const disc = sub.discount || (Array.isArray(sub.discounts) && typeof sub.discounts[0] === "object" ? sub.discounts[0] : null);
   const cid = disc && disc.coupon && String(disc.coupon.id || "");
@@ -242,4 +249,15 @@ export async function pauseSub(env, u, pausedBefore) {
 export async function cancelSub(env, u) {
   if (!u.stripe_sub || !env.STRIPE_SECRET_KEY) return;
   try { await stripe(env, "DELETE", `subscriptions/${u.stripe_sub}`); } catch (e) { console.error("Stripe: résiliation impossible", u.stripe_sub); }
+}
+
+/* 1er mois à 1 € : l'abonnement démarre avec 30 jours sans prélèvement, et on facture tout de suite 1 € à part
+   (facture séparée : la réduction fondateur de l'abonnement ne s'y applique pas). Une seule fois par personne. */
+export async function chargeFirstEuro(env, customer, subId) {
+  if (!FIRST || !customer) return false;
+  await stripe(env, "POST", "invoiceitems", { customer, amount: FIRST.price, currency: "eur", description: "Recharge · 1er mois à 1 €", metadata: { first_euro_sub: subId } });
+  const inv = await stripe(env, "POST", "invoices", { customer, collection_method: "charge_automatically", pending_invoice_items_behavior: "include", auto_advance: "true", metadata: { first_euro_sub: subId } });
+  await stripe(env, "POST", `invoices/${inv.id}/finalize`, {});
+  try { await stripe(env, "POST", `invoices/${inv.id}/pay`, {}); } catch (e) { /* carte refusée : Stripe relancera, l'essai continue */ }
+  return true;
 }

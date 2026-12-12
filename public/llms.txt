@@ -13,13 +13,12 @@ Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais l
 - Import des clients depuis une photo (cahier, liste, capture de back-office).
 - Équipes : une tête de réseau invite ses filleuls ; elle ne voit jamais leurs clients.
 
-## Offres (prix au 10 décembre 2026)
+## Offres (prix au 12 décembre 2026)
 
-- Gratuit : jusqu'à 10 clients, sans coach IA ni import photo, avec un compte gratuit qui sauvegarde ces 10 clients.
-- Pro : 14,90 € par mois ou 149 € par an. Clients illimités, imports illimités, coach IA, prospection, promos, recommandations.
-- Prix fondateur : 8,90 € par mois ou 89 € par an pour les 100 premiers abonnés, jusqu'au 31 janvier 2027, garanti 12 mois.
-- En équipe : le même prix pour chacun, sans minimum de personnes. L'abonnement de la tête de réseau est offert dès 5 personnes qui paient dans son équipe. La tête de réseau voit les résultats de son équipe.
-- Sans essai gratuit, sans engagement, résiliable en ligne. Parrainage : 1 mois offert pour vous deux. Paiement par Stripe.
+- Essentiel : 9,90 € par mois ou 99 € par an. Clients illimités, relances au bon moment, messages prêts, suivi après achat, carte fidélité. Sans coach IA.
+- Pro : 19,90 € par mois ou 199 € par an. Tout l'Essentiel, plus coach IA, imports photo illimités, prospects, promos, recommandations clients. Prix fondateur : 8,90 € par mois ou 89 € par an pour les 100 premiers abonnés, jusqu'au 31 janvier 2027, garanti 12 mois.
+- Équipe : 14,90 € par mois ou 149 € par an par personne, tout le Pro, uniquement avec le lien d'équipe d'une responsable. Prix fondateur : 7,90 € par mois ou 79 € par an pour les 20 premières équipes, jusqu'au 31 janvier 2027.
+- 1er mois à 1 € (au mois, Essentiel et Pro). 1er mois offert avec un lien d'équipe ou une recommandation. Sans engagement, résiliable en ligne. Paiement par Stripe.
 
 ## Pages
 

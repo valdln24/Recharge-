@@ -12,8 +12,8 @@ import { KNOWLEDGE_TEXT } from "./knowledge.js";
 import PRICING from "../public/pricing.json";
 /* Les prix de Recharge, lus dans la source unique public/pricing.json (jamais écrits en dur dans la consigne) */
 const eurTxt = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
-const PRICES_TEXT = (() => { const P = PRICING, pro = P.tiers.pro;   // prix unique depuis le 10/12/2026 : l'équipe paie le même prix
-  return `Si la vendeuse demande les prix de Recharge : ${P.free.name} jusqu'à ${P.free.maxClients} clients, sans coach IA ; ${pro.name} ${eurTxt(pro.month)} par mois ou ${eurTxt(pro.year)} par an, sans essai gratuit mais sans engagement (résiliable en ligne) ; en équipe, le même prix pour chacun, sans minimum de personnes, et l'abonnement de la tête de réseau est offert dès ${(P.leader && P.leader.freeAt) || 5} personnes qui paient dans son équipe. ${P.founder.label} : ${eurTxt(pro.founderMonth)} par mois ou ${eurTxt(pro.founderYear)} par an, seul ou en équipe. ${P.founder.terms} Parrainage : ${P.referral.label}. Ne donne jamais d'autre prix.`; })();
+const PRICES_TEXT = (() => { const P = PRICING, T = P.tiers, e = T.essentiel, pro = T.pro, eq = T.equipe;   // grille du 12/12/2026
+  return `Si la vendeuse demande les prix de Recharge : ${e.name} ${eurTxt(e.month)} par mois ou ${eurTxt(e.year)} par an (sans coach IA) ; ${pro.name} ${eurTxt(pro.month)} par mois ou ${eurTxt(pro.year)} par an ; ${eq.name} ${eurTxt(eq.month)} par mois ou ${eurTxt(eq.year)} par an par personne, uniquement avec le lien d'équipe d'une responsable. 1er mois à 1 € au mois sur Essentiel et Pro, 1er mois offert avec un lien d'équipe. ${P.founder.label} : Pro ${eurTxt(pro.founderMonth)} par mois ou ${eurTxt(pro.founderYear)} par an. ${P.founder.teamLabel} : ${eurTxt(eq.founderMonth)} par mois ou ${eurTxt(eq.founderYear)} par an par personne. ${P.founder.terms} Sans engagement, résiliable en ligne. Ne donne jamais d'autre prix.`; })();
 
 const FREE_PER_MONTH = 3;              // échanges gratuits par mois et par téléphone
 const FREE_PER_IP = 12;                // garde-fou : par connexion internet et par mois, pour la version gratuite
@@ -27,7 +27,7 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-10b";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-12";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;
@@ -171,7 +171,7 @@ export async function coach(request, env, plan = "free") {
   const ip = request.headers.get("CF-Connecting-IP") || "?";
   limit(ip);
   // Version gratuite : pas d'IA (le coach est inclus dès l'essai). Starter : 3 échanges par mois. Pro et Équipe : illimité.
-  if (!plan || plan === "free") throw new CoachError(402, "Le coach IA est inclus dans le Pro (sans engagement).");
+  if (!plan || plan === "free" || plan === "essentiel") throw new CoachError(402, "Le coach IA est inclus dans le Pro (sans engagement).");
   const paid = plan && !["free", "starter"].includes(plan), month = new Date().toISOString().slice(0, 7);
   const device = (request.headers.get("X-Recharge-Device") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
   let used = 0;

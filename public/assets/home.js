@@ -54,18 +54,20 @@
   }
   /* 6. Tarifs : tous les montants viennent de /pricing.json (assets/prix.js). Prix fondateur tant que l'offre est ouverte
      (100 premiers abonnés et jusqu'à la date de fin) : « Prix fondateur : X. Prix normal ensuite : Y. » Jamais de prix barré. */
-  var year = false, founder = true, D = null;
+  var year = false, founder = true, teamFounder = true, D = null;
   function prices() {
     if (!D || !window.RechargePrix) return;
     var eur = window.RechargePrix.eur;
     document.querySelectorAll("#tarifs .pc[data-t]").forEach(function (c) {
       var t = D.tiers[c.dataset.t]; if (!t) return;
       var per = t.perPerson ? " par personne" : "", n = year ? t.year : t.month, f = year ? t.founderYear : t.founderMonth, u = year ? "/ an" : "/ mois";
-      c.querySelector(".pv").textContent = eur(founder ? f : n);
+      var fk = !!f && (c.dataset.t === "equipe" ? teamFounder : founder);   // Essentiel : jamais de prix fondateur
+      var one = !year && D.firstMonth && D.firstMonth.tiers.indexOf(c.dataset.t) >= 0;   // 1er mois à 1 €
+      c.querySelector(".pv").textContent = eur(fk ? f : n);
       c.querySelector(".pu").textContent = u + (t.perPerson ? " / pers." : "");
-      c.querySelector(".pb").textContent = founder
+      c.querySelector(".pb").textContent = (one ? "1er mois à 1 €. " : c.dataset.t === "equipe" ? "1er mois offert. " : "") + (fk
         ? "Prix fondateur : " + eur(f) + (year ? "/an" : "/mois") + per + ". Prix normal ensuite : " + eur(n) + (year ? "/an" : "/mois") + per + "."
-        : (year ? "Facturé une fois par an" : "Sans engagement") + per + ".";
+        : (year ? "Facturé une fois par an" : "Sans engagement") + per + ".");
     });
   }
   var tog = document.querySelector(".tog");
@@ -76,7 +78,9 @@
   });
   if (window.RechargePrix) window.RechargePrix.ready.then(function (d) {
     D = d; founder = Date.now() <= new Date(d.founder.until + "T23:59:59").getTime(); prices();
-    fetch("/api/offers").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && typeof j.founderOpen === "boolean") { founder = j.founderOpen; prices(); } }).catch(function () {});
+    fetch("/api/offers").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && typeof j.founderOpen === "boolean") { founder = j.founderOpen; teamFounder = j.founderOpen && j.teamFounderLeft > 0; prices();
+      var pl = document.querySelector("[data-places]"); if (pl && j.founderOpen) pl.textContent = "Encore " + j.founderLeft + " places sur " + j.founderTotal + ". ";
+      var fb = document.querySelector("[data-fondateur]"); if (fb && !j.founderOpen) fb.style.display = "none"; } }).catch(function () {});
   });
   prices();
 })();

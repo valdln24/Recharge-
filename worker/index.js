@@ -5,7 +5,7 @@
 // Aucun secret dans ce fichier : RESEND_API_KEY et ANTHROPIC_API_KEY sont des secrets Cloudflare (Variables et secrets).
 
 import { coach, CoachError, Quota, THEMES, PROMPT_VERSION } from "./coach.js";
-import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk } from "./billing.js";
+import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk, chargeFirstEuro } from "./billing.js";
 import { importDocs, ImportError } from "./importer.js";
 import { playbookSignup, playbookDownload, playbookUnsubscribe, adminProspects, PlaybookError } from "./playbook.js";
 import { Store, storeDb } from "./store.js";
@@ -206,7 +206,7 @@ async function auth(request, env) {
   const plan = await refreshPlan(env, env.DB, row);
   return { id: row.id, email: row.email, plan, createdAt: row.created_at, tokenHash: row.token_hash, stripe_customer: row.stripe_customer, stripe_sub: row.stripe_sub, tier: row.tier, founder: !!row.founder, team_id: row.team_id };
 }
-const isPaid = u => ["recharge", "fondatrice", "equipe", "starter", "pro", "offert"].includes(u.plan);
+const isPaid = u => ["recharge", "fondatrice", "equipe", "starter", "pro", "essentiel", "offert"].includes(u.plan);
 /* Les comptes du back-office (secret ADMIN_EMAILS) ont toute l'appli, coach compris, sans payer */
 const planOf = (env, u) => (u && !isPaid(u) && isAdmin(env, u.email)) ? "offert" : ((u && u.plan) || "free");
 /* Session d'une personne du back-office (ADMIN_EMAILS), sinon null */
@@ -535,7 +535,7 @@ async function billingCheckout(request, env, url) {
     if (u && u.team_id && u.team_id !== t.id) throw new HttpError(409, "Vous faites déjà partie d'une autre équipe.");
     if (u && t.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe : partagez ce code avec vos filleuls.");
     teamName = t.name;
-  } else if (tier === "equipe" && teamName.length < 2) throw new HttpError(400, "Donnez un nom à votre équipe.");
+  } else if (tier === "equipe") throw new HttpError(400, "L'offre Équipe se prend uniquement avec le lien d'équipe de votre responsable.");   // grille du 12/12/2026
   // Code privé (back-office) : prix réservé, offre Pro seule ; le prix d'équipe passe avant
   let privCode = "";
   if (body.code) {
@@ -551,7 +551,12 @@ async function billingCheckout(request, env, url) {
     special = { month: pc.price_month || null, year: pc.price_year || null }; privCode = pc.code;
   }
   if (u && u.team_id && tier !== "equipe") throw new HttpError(400, "Vous faites partie d'une équipe : choisissez l'offre Équipe pour payer votre part.");
-  const founder = !special && (await founderLeft(env)) > 0 && founderDateOk();   // 100 premiers abonnés payants ET jusqu'au 31 janvier inclus
+  // Prix fondateur : Pro = 100 premiers abonnés ; Équipe = membres des 20 premières équipes (teams.founder) ; Essentiel : jamais. Jusqu'au 31 janvier inclus.
+  let founder = false;
+  if (!special && founderDateOk()) {
+    if (tier === "pro") founder = (await founderLeft(env)) > 0;
+    else if (tier === "equipe" && teamCode) { const tf = await env.DB.prepare("SELECT t2.founder AS f FROM teams t LEFT JOIN teams t2 ON t2.id = COALESCE(t.merged_into, t.id) WHERE t.code = ?").bind(teamCode).first().catch(() => null); founder = !!(tf && tf.f); }
+  }
   // Version des CGV/CGU acceptée (case cochée dans l'appli juste avant le paiement), gardée comme preuve dans Stripe
   const cgv = String(body.cgv || "").replace(/[^0-9a-z.-]/gi, "").slice(0, 20);
   /* Invitée qui s'abonne sans compte (parcours « Créer un compte ») : son code d'invitation voyage avec le paiement,
@@ -583,12 +588,13 @@ async function privateCode(env, raw) {
   try { return await env.DB.prepare("SELECT code, price_month, price_year, team_id, under_id FROM private_codes WHERE code = ? AND active = 1 AND (max_uses IS NULL OR uses < max_uses)").bind(code).first(); } catch { return null; }
 }
 async function founderLeft(env) {
-  try { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE founder = 1 AND plan != 'free'").first(); return Math.max(0, FOUNDER_SLOTS - ((r && r.n) || 0)); }
+  try { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE founder = 1 AND plan != 'free' AND COALESCE(tier, '') != 'equipe'").first(); return Math.max(0, FOUNDER_SLOTS - ((r && r.n) || 0)); }
   catch { return 0; }
 }
 async function offers(env) {
   const left = await founderLeft(env);
-  return json({ founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY });
+  const tl = await env.DB.prepare("SELECT COUNT(*) AS n FROM teams WHERE founder = 1").first().catch(() => null), teamSlots = PRICING.founder.teamSlots || 0;
+  return json({ teamFounderLeft: Math.max(0, teamSlots - ((tl && tl.n) || 0)), teamFounderTotal: teamSlots, founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY });
 }
 /* ---------- Équipe ----------
    La tête de réseau crée l'équipe (son nom) en payant sa part, et reçoit un code à partager.
@@ -610,7 +616,8 @@ async function createTeam(env, ownerId, name) {
   if (ex) { await env.DB.prepare("UPDATE teams SET seats = ?, name = COALESCE(NULLIF(?, ''), name) WHERE id = ?").bind(MAX_SEATS, name, ex.id).run(); return ex.id; }
   const id = crypto.randomUUID();
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO teams (id, name, owner_id, seats, code, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name || "Mon équipe", ownerId, MAX_SEATS, teamCode(), now()),
+    // Prix fondateur Équipe : les 20 premières équipes créées jusqu'au 31 janvier (pricing.json founder.teamSlots)
+    env.DB.prepare("INSERT INTO teams (id, name, owner_id, seats, code, created_at, founder) VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 AND (SELECT COUNT(*) FROM teams WHERE founder = 1) < ? THEN 1 ELSE 0 END)").bind(id, name || "Mon équipe", ownerId, MAX_SEATS, teamCode(), now(), founderDateOk() ? 1 : 0, PRICING.founder.teamSlots || 0),
     env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(id, ownerId)
   ]);
   return id;
@@ -1067,10 +1074,10 @@ async function teamJoin(request, env) {
 /* Lien d'équipe ouvert par une nouvelle personne : seulement le nom de l'équipe, pour l'écran d'invitation (rien d'autre) */
 async function teamPeek(env, url) {
   const code = String(url.searchParams.get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-  let t = code.length >= 4 ? await env.DB.prepare("SELECT name, merged_into FROM teams WHERE code = ?").bind(code).first() : null;
-  if (t && t.merged_into) t = (await env.DB.prepare("SELECT name, merged_into FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;
+  let t = code.length >= 4 ? await env.DB.prepare("SELECT name, merged_into, founder FROM teams WHERE code = ?").bind(code).first() : null;
+  if (t && t.merged_into) t = (await env.DB.prepare("SELECT name, merged_into, founder FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;
   if (!t) throw new HttpError(404, "Ce lien d'équipe n'est pas valable. Demandez-le à nouveau à la personne qui vous l'a envoyé.");
-  return json({ name: t.name });
+  return json({ name: t.name, founder: !!t.founder && founderDateOk() });   // prix fondateur Équipe : 20 premières équipes
 }
 /* Créer son équipe quand on paie déjà (Pro, accès offert…) : même prix, rien à payer en plus (prix unique depuis le 10/12/2026) */
 async function teamCreateFree(request, env, url) {
@@ -1136,6 +1143,11 @@ async function billingConfirm(request, env) {
     env.DB.prepare("UPDATE users SET founder_since = CASE WHEN ? = 1 THEN COALESCE(founder_since, ?) ELSE founder_since END, founder_period = CASE WHEN ? = 1 THEN ? ELSE founder_period END, cancel_requested_at = NULL, cancel_effective_at = NULL WHERE id = ?")
       .bind(c.founder ? 1 : 0, now(), c.founder ? 1 : 0, c.interval || "month", user.id)
   ]);
+  // 1er mois à 1 € : facturé une seule fois, juste après le paiement (l'abonnement, lui, démarre dans 30 jours)
+  if (c.firstEuro) {
+    try { const up = await env.DB.prepare("UPDATE users SET trial_fee_at = ? WHERE id = ? AND trial_fee_at IS NULL").bind(now(), user.id).run();
+      if (up.meta && up.meta.changes) await chargeFirstEuro(env, c.customer, c.sub); } catch (e) { console.error("1er mois à 1 €", e && e.message); }
+  }
   let teamId = null, newTeam = false;
   if (c.tier === "equipe" && c.teamCode) {
     const t = await env.DB.prepare("SELECT id, owner_id, merged_into FROM teams WHERE code = ?").bind(c.teamCode).first();

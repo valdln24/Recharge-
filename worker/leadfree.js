@@ -14,7 +14,7 @@ const MAX_STRIPE = 25;   // changements Stripe par passage (le reste au passage 
 const NOTES = ["5 personnes : abonnement offert", "tête de réseau offerte"];   // la 2e : ancien nom, reconnu pour pouvoir l'arrêter
 const NOTE = NOTES[0];
 /* Une personne qui paie vraiment : un abonnement Stripe à son nom, sans paiement en échec. Les accès offerts ne comptent pas. */
-export const PAYER_SQL = "plan IN ('recharge','fondatrice','equipe','starter','pro') AND stripe_sub IS NOT NULL AND (pay_status IS NULL OR pay_status = '')";
+export const PAYER_SQL = "plan IN ('recharge','fondatrice','equipe','starter','pro','essentiel') AND stripe_sub IS NOT NULL AND (pay_status IS NULL OR pay_status = '')";
 
 export async function directPayers(env, userId) {
   const r = await env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE referred_by = ? AND id != ? AND ${PAYER_SQL}`).bind(userId, userId).first();

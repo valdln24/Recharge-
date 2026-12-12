@@ -7,7 +7,7 @@
 // Aucun secret ici : RESEND_API_KEY est un secret Cloudflare.
 const DAY = 864e5;
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-const PAID = ["recharge", "fondatrice", "equipe", "starter", "pro", "offert"];
+const PAID = ["recharge", "fondatrice", "equipe", "starter", "pro", "essentiel", "offert"];
 const PLANS = [...PAID, "free"];   // le compte gratuit reçoit aussi son plan du jour : c'est ce qui fait revenir
 
 function parisNow() {

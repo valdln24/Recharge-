@@ -79,7 +79,7 @@ export async function importDocs(request, env, plan = "free") {
   const ip = request.headers.get("CF-Connecting-IP") || "?";
   limit(ip);
   // Version gratuite : pas d'IA (import photo inclus dès l'essai) · Starter : 3 par mois · Pro et Équipe : illimité
-  if (!plan || plan === "free") throw new ImportError(402, "L'import photo est inclus dans le Pro (sans engagement).");
+  if (!plan || plan === "free" || plan === "essentiel") throw new ImportError(402, "L'import photo est inclus dans le Pro (sans engagement).");
   const paid = plan && !["free", "starter"].includes(plan), cap = plan === "starter" ? 3 : FREE_PER_MONTH, month = new Date().toISOString().slice(0, 7);
   const device = (request.headers.get("X-Recharge-Device") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
   let used = 0;

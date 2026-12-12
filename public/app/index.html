@@ -1306,7 +1306,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const VISITE = DEMO && new URLSearchParams(location.search).get("demo") === "visite";
 const KEY = DEMO ? "recharge.demo" : "recharge.v1";
 // Version des CGV/CGU affichées (à changer quand les textes changent) : envoyée avec le paiement comme preuve d'acceptation
-const LEGAL_VERSION = "2026-12-10";
+const LEGAL_VERSION = "2026-12-12";
 if (DEMO) { try { localStorage.removeItem(KEY); } catch (e) {} document.documentElement.classList.add(VISITE ? "visite" : "demo"); }
 const DEFAULT_PRODUCTS = [
   { id: "p1", name: "Thé détox", days: 30, price: 25 },
@@ -1515,7 +1515,7 @@ async function afterLogin(r) {
   if (!S.profile && !hasRealData(S) && !isDirect()) setTimeout(startOnboarding, 900);
 }
 let pwFlow = false;   // parcours analyse → valeur → paywall → onboarding 2
-let loginEmail = "", upPeriod = (() => { try { const q = new URLSearchParams(location.search); if (q.get("mois") === "1") localStorage.setItem("recharge.periode", "month"); else if (q.get("from") === "analyse") localStorage.removeItem("recharge.periode"); return localStorage.getItem("recharge.periode") === "month" ? "month" : "year"; } catch (e) { return "year"; } })(), /* choix « au mois » venu de l'analyse */ upTier = (() => { const q = new URLSearchParams(location.search); if (q.get("equipe") === "1") return "equipe"; try { const an = JSON.parse(localStorage.getItem("recharge.analyse") || "null"); if (q.get("from") === "analyse" && an && an.team === 2) return "equipe"; } catch (e) {} return "pro"; })() /* 5 filleuls ou plus : offre Équipe en premier */, upTeam = { mode: "new", name: "", seats: 6, code: "" }, offersInfo = null;
+let loginEmail = "", upPeriod = (() => { try { const q = new URLSearchParams(location.search); if (q.get("mois") === "1") localStorage.setItem("recharge.periode", "month"); else if (q.get("from") === "analyse") localStorage.removeItem("recharge.periode"); return localStorage.getItem("recharge.periode") === "year" ? "year" : "month"; } catch (e) { return "month"; } })(), /* choix « au mois » venu de l'analyse */ upTier = (() => { const q = new URLSearchParams(location.search); if (q.get("equipe") === "1") return "equipe"; try { const an = JSON.parse(localStorage.getItem("recharge.analyse") || "null"); if (q.get("from") === "analyse" && an && an.team === 2) return "equipe"; } catch (e) {} return "pro"; })() /* 5 filleuls ou plus : offre Équipe en premier */, upTeam = { mode: "new", name: "", seats: 6, code: "" }, offersInfo = null;
 /* Les offres : lues dans la SOURCE UNIQUE /pricing.json (montants TTC en centimes). Aucun prix écrit ici.
    Le serveur relit le même fichier et fixe le vrai prix au paiement. */
 let PRICING = null, OFFERS = {};
@@ -1531,7 +1531,7 @@ const TEAM_MIN = 5;
 const ONE_PRICE = () => !!(PRICING && PRICING.tiers.equipe && PRICING.tiers.equipe.month >= PRICING.tiers.pro.month);
 
 const eur = c => (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
-const TIER_NAME = { starter: "Starter", pro: "Pro", equipe: "Équipe", recharge: "Recharge", fondatrice: "Recharge" };
+const TIER_NAME = { starter: "Starter", essentiel: "Essentiel", pro: "Pro", equipe: "Équipe", recharge: "Recharge", fondatrice: "Recharge" };
 function offerPrice(k, founder) {
   const o = OFFERS[k], y = upPeriod === "year";
   const total = founder ? (y ? o.fy : o.fm) : (y ? o.y : o.m), totalNormal = y ? o.y : o.m;
@@ -1562,6 +1562,13 @@ function openValue() {
   sheetEl.querySelector(".sheet-bg").removeAttribute("data-act");
 }
 /* Offre fondateur ouverte : 100 premiers abonnés payants ET jusqu'à la date de fin (le serveur tranche) */
+/* Prix fondateur selon l'offre (grille du 12/12/2026) : Pro (100 premiers), Équipe (20 premières équipes, lu sur le lien), jamais l'Essentiel */
+const fkFor = k => founderNow() && !!(OFFERS[k] && OFFERS[k].fm) && (k !== "equipe" || !!upTeam.founder);
+/* 1er mois à 1 € : au mois, Essentiel et Pro, sans invitation ni code */
+const firstEuro = k => !!(PRICING && PRICING.firstMonth && upPeriod === "month" && PRICING.firstMonth.tiers.includes(k) && !(session && session.billing) && !readRef() && !privPrice());
+/* Essentiel : pas d'IA (coach, import photo) ni prospection, promos */
+const isEss = () => !!(session && session.plan === "essentiel");
+const hasAI = () => isPaidS() && !isEss();
 const founderNow = () => offersInfo && typeof offersInfo.founderOpen === "boolean" ? offersInfo.founderOpen : !!(PRICING && Date.now() <= new Date(PRICING.founder.until + "T23:59:59").getTime());
 function pwAfter() { if (!pwFlow) return; pwFlow = false; if (!S.profile) setTimeout(startOnboarding, 250); }
 /* Code privé (donné en privé par Valentin, créé dans le back-office) : prix réservé sur l'offre Pro, jamais affiché ailleurs */
@@ -1580,23 +1587,21 @@ async function openUpgrade(tier) {
   if (!PRICING) await pricingReady;
   if (!PRICING) return toast("Les offres ne se chargent pas. Vérifiez votre connexion.");
   if (!OFFERS[upTier]) upTier = "pro";   // l'ancienne offre Starter n'est plus proposée
+  if (upTier === "equipe" && upTeam.mode !== "join" && !(privInfo && privInfo.team)) upTier = "pro";   // Équipe : seulement avec un lien d'équipe
   if (!privInfo && API_OK && !DEMO && readLS(CODE_KEY)) { if (await loadPriv(readLS(CODE_KEY), true) && privInfo.team) upTier = "equipe"; }
   if (privInfo && privInfo.team && upTier === "equipe") upTeam = { ...upTeam, mode: "join", code: privInfo.team.code };   // code bêta rattaché à une équipe : on la rejoint
   const pp = privPrice();
-  const founder = founderNow() && !pp, F = PRICING.founder, per = upPeriod === "year" ? "/an" : "/mois";
-  const card = k => { const fk = founderNow() && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k || (ONE_PRICE() && k === "pro");
+  const founder = fkFor(upTier) && !pp, F = PRICING.founder, per = upPeriod === "year" ? "/an" : "/mois";
+  const card = k => { const fk = fkFor(k) && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k, badge = PRICING.tiers[k] && PRICING.tiers[k].badge;
     if (pp && k === upTier) { pr.total = pp; }
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
-      <span class="ofh"><b>${o.n}</b>${k === "pro" ? `<i>Le plus choisi</i>` : ""}<span class="ofdot"></span></span>
+      <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : ""}<span class="ofdot"></span></span>
       <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
-      <small>${pp && k === upTier ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}</small>
+      <small>${pp && k === upTier ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
-  const team = upTier !== "equipe" ? "" : `<div class="ofteam">
-      <div class="seg" style="margin:0"><button type="button" class="${upTeam.mode === "new" ? "on" : ""}" data-act="upTeamMode" data-m="new">Je crée mon réseau</button><button type="button" class="${upTeam.mode === "join" ? "on" : ""}" data-act="upTeamMode" data-m="join">J'ai un code d'équipe</button></div>
-      ${upTeam.mode === "new" ? `<label class="field"><span>Le nom de votre équipe</span><input class="input" id="upTeamName" value="${esc(upTeam.name)}" placeholder="ex. : Les Étoiles de Laura" maxlength="60"></label>
-        ${session && session.paid ? `<p class="hint" style="margin:10px 0 0"><b>Votre abonnement est déjà actif : il continue tel quel, rien à payer en plus.</b></p>` : ""}<p class="hint" style="margin:10px 0 0">Vous payez votre part, puis vous partagez votre lien : chaque personne rejoint votre équipe et paie la sienne. ${ONE_PRICE() ? "" : `Le prix Équipe vaut dès ${TEAM_MIN} personnes, vous comprise : vous avez 30 jours pour les réunir, sinon c'est le prix Pro jusqu'à ${TEAM_MIN}.`}</p>`
-      : `<p class="hint" style="margin:12px 0 0">Tapez le code que votre chef de réseau ou votre marraine vous a donné : vous avez <b>1 mois offert</b>, puis ${ONE_PRICE() ? "le même prix qu'en solo, sans engagement" : "le prix Équipe, moins cher"}.</p>
-        <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>`}</div>`;
+  const team = upTier !== "equipe" || privInfo && privInfo.team ? "" : `<div class="ofteam">
+      <p class="hint" style="margin:0">Avec le lien de votre responsable : <b>1 mois offert</b>, puis le prix Équipe, le plus bas, sans engagement.</p>
+      <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label></div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
   const nC = S.clients.filter(c => !c.example).length, nP = (S.prospects || []).filter(x => !x.example).length;
   const ready = pwFlow && nC + nP ? `<p class="lede" style="margin-top:8px">Votre espace est prêt : <b>${plural(nC, "client", "clients")}</b>${nP ? ` et <b>${plural(nP, "prospect", "prospects")}</b>` : ""}. Passez au Pro pour que Recharge vous prévienne au bon moment, avec le message prêt.</p>` : "";
@@ -1606,10 +1611,11 @@ async function openUpgrade(tier) {
   const ys = OFFERS[upTier] && !pp ? yearSave(upTier) : null;
   const html = `<div class="shead"><h3>${pwFlow ? "Passez au Pro" : "Choisir mon offre"}</h3>${closeBtn}</div>${ready}
     ${(() => { const an = S.analyse || readAnalyse(); return an && an.totalAn && !join ? `<p class="devnet" style="margin-top:8px">${myName() ? esc(myName()) + ", votre" : "Votre"} estimation : jusqu'à <b>~${an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher.${an.team && upTier === "equipe" ? ` Avec vos filleuls : ${eur(founder ? OFFERS.equipe.fm : OFFERS.equipe.m)} par mois chacun${founder ? " (prix fondateur)" : ""}.` : ""}</p>` : ""; })()}
-    <p class="lede" style="margin-top:8px">${invited ? `<b>Invitation : 1 mois offert</b>, rien n'est prélevé pendant ce mois. Ensuite, sans engagement` : `<b>Sans engagement</b> : tout est débloqué dès aujourd'hui`}, et vous résiliez en ligne en 3 clics quand vous voulez.</p>
+    <p class="lede" style="margin-top:8px">${invited ? `<b>Invitation : 1 mois offert</b>, rien n'est prélevé pendant ce mois. Ensuite, sans engagement` : `${firstEuro(upTier) ? "<b>1er mois à 1 €</b>, puis sans engagement" : "<b>Sans engagement</b>"} : tout est débloqué dès aujourd'hui`}, et vous résiliez en ligne en 3 clics quand vous voulez.</p>
     ${founder ? `<div class="ofound"><span><b>${esc(F.label)}</b>${esc(F.terms)}</span></div>` : ""}
     <div class="seg oftog" hidden><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
-    <div class="ofrs">${Object.keys(OFFERS).filter(k => !ONE_PRICE() || k === (privInfo && privInfo.team ? "equipe" : "pro")).map(card).join("")}</div>
+    <div class="ofrs">${(upTier === "equipe" ? ["equipe"] : Object.keys(OFFERS).filter(k => k !== "equipe")).map(card).join("")}</div>
+    ${upTier !== "equipe" ? `<p class="hint" style="margin:8px 2px 0">Vous êtes dans une équipe ? L'offre Équipe (${eur(OFFERS.equipe ? (fkFor("equipe") ? OFFERS.equipe.fm : OFFERS.equipe.m) : 0)}/mois) se prend avec le lien de votre responsable.</p>` : ""}
     ${ONE_PRICE() && !(privInfo && privInfo.team) ? `<label class="ofopt ${upTier === "equipe" ? "on" : ""}" style="margin-top:10px"><input type="checkbox" data-act="upTeamTog" ${upTier === "equipe" ? "checked" : ""}><span><b>J'ai une équipe, ou je veux en créer une</b><small>Même prix. Vous recevez votre lien d'équipe, chaque personne paie sa part, et dès ${(PRICING.leader && PRICING.leader.freeAt) || 5} personnes qui paient, votre abonnement est offert.</small></span></label>` : ""}
     ${team}
     <div class="ofopts">
@@ -1623,7 +1629,7 @@ async function openUpgrade(tier) {
     <div class="pwpay" aria-label="Moyens de paiement"><span>Apple Pay</span><span>Google Pay</span><span>Carte bancaire</span></div>
     <p class="hint" style="text-align:center">Paiement sécurisé par Stripe : Recharge ne voit jamais votre carte. Sans engagement.${BILLING_OK ? "" : " Le paiement en ligne s'ouvre très bientôt."}</p>
     <ul class="pwtl"><li><b>Aujourd'hui</b>Tout Recharge est débloqué, avec vos clients.${invited ? " Votre mois offert commence." : ""}</li><li><b>${upPeriod === "year" ? "Chaque année" : "Chaque mois"}</b>${invited ? "Après le mois offert, le" : "Le"} paiement se fait tout seul, avec sa facture. Si la carte ne passe pas, l'appli vous le dit.</li><li><b>Quand vous voulez</b>Vous résiliez en ligne en 3 clics : aucun autre prélèvement.</li></ul>
-    ${pwFlow ? `<button class="linkbtn" data-act="pwLater">Continuer en version gratuite</button>` : !session && API_OK ? `<button class="linkbtn" data-act="accFree">${esc(PRICING.free.cta)} · sans carte</button>` : ""}
+    ${pwFlow ? `<button class="linkbtn" data-act="pwLater">Plus tard</button>` : ""}
     ${!session && API_OK ? `<button class="linkbtn" data-act="accLogin">J'ai déjà un compte : me connecter</button>` : ""}`;
   const cur = sheetEl.querySelector(".sheet.offsheet");
   if (cur) { const y = cur.scrollTop; cur.innerHTML = `<div class="grab"></div>` + html; cur.scrollTop = y; requestAnimationFrame(() => initScrollers(cur)); }
@@ -1633,8 +1639,9 @@ async function openUpgrade(tier) {
 const upAddons = new Set();
 function upGoLabel() {
   const join = upTier === "equipe" && upTeam.mode === "join";
-  const base = join ? "Rejoindre l'équipe" : upTier === "equipe" ? "Créer mon équipe" : (OFFERS.pro && OFFERS.pro.cta) || "Passer au Pro";
-  const pp = privPrice(), o = OFFERS[upTier], fk = founderNow() && !pp;
+  const base = join ? "Rejoindre l'équipe" : (OFFERS[upTier] && OFFERS[upTier].cta) || "Passer au Pro";
+  const pp = privPrice(), o = OFFERS[upTier], fk = fkFor(upTier) && !pp;
+  if (!join && firstEuro(upTier)) return `${base} · 1 € le 1er mois`;
   const total = (pp || (o ? (upPeriod === "year" ? (fk ? o.fy : o.y) : (fk ? o.fm : o.m)) : 0)) + [...upAddons].reduce((t, k) => t + (((PRICING.addons || {})[k] || {}).price || 0), 0);
   if (session && session.paid && upTier === "equipe") return join ? "Rejoindre l'équipe" : "Créer mon équipe · sans rien payer en plus";
   return total && !(!session && readRef()) && !join ? `${base} · ${eur(total)}` : base;
@@ -1663,10 +1670,10 @@ function proOnly(what) { toast(`${what} : avec l'offre Pro.`); setTimeout(() => 
    Le paiement passe par upGo (offre Équipe, code déjà rempli). */
 async function openJoinSheet(code) {
   let name = "";
-  try { name = (await api("GET", "team/peek?c=" + encodeURIComponent(code))).name; } catch (e) { toast(e.message); return; }
+  try { const pk = await api("GET", "team/peek?c=" + encodeURIComponent(code)); name = pk.name; upTeam = { ...upTeam, mode: "join", code, founder: !!pk.founder }; } catch (e) { toast(e.message); return; }
   if (!offersInfo && API_OK) { try { offersInfo = await api("GET", "offers"); } catch (e) { offersInfo = {}; } }
   if (!PRICING) await pricingReady;
-  const o = OFFERS.equipe || OFFERS.pro, fk = founderNow(), m = fk ? o.fm : o.m;
+  const o = OFFERS.equipe || OFFERS.pro, fk = fkFor("equipe"), m = fk ? o.fm : o.m;
   const gift = !(session && session.billing);   // déjà abonné un jour : pas de mois offert (le serveur fait pareil)
   upPeriod = "month";
   openSheet(`<div class="shead"><span class="k">Invitation</span>${closeBtn}</div>
@@ -3538,7 +3545,7 @@ function render() {
   document.getElementById("coachFab").classList.add("hidden");   // le coach est dans la barre du bas
   if (tab === "results" || (tab === "clients" && inTeam())) document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
   if (tab === "dev") mountDev();
-  if (tab === "coach" && isPaidS()) maybeCoachQuiz();
+  if (tab === "coach" && hasAI()) maybeCoachQuiz();
   if (tab === "map") mountMap();
   if (tab === "today" && planLeft != null) document.getElementById("tabDot").innerHTML = planLeft ? `<span class="dot num">${planLeft}</span>` : "";
   fitAreas(); initScrollers(app);
@@ -4294,7 +4301,7 @@ function viewSettings() {
     <div class="durs">${[["relance", "Relance"], ["suivi", "Suivi"], ["prospect", "Prospect"], ["reco", "Recommandation"], ["fid", "Fidélité"]].map(([k, l]) => `<label><span>${l}</span><input class="input num" inputmode="numeric" data-dur="${k}" value="${dur[k]}"></label>`).join("")}</div>
     <p class="hint" style="margin:10px 0 0">Ordre du plan : relances, prospects, recommandations, puis fidélité s'il reste du temps.</p></div>`;
   h += section("Coach IA") + `<div class="card pad">
-    <p style="margin:0;font-weight:650">${isPaidS() ? "✨ Illimité avec votre abonnement" : `🔒 Inclus dans le Pro · sans engagement`}</p>
+    <p style="margin:0;font-weight:650">${hasAI() ? "✨ Illimité avec votre abonnement" : `🔒 Inclus dans le Pro · sans engagement`}</p>
     <p class="hint" style="margin:6px 0 12px">Le coach répond à vos questions et analyse les captures de conversations. Rien n'est conservé.</p>
     <button class="btn soft" data-tab="coach">🧭 Ouvrir mon coach</button></div>`;
   const muted = Object.entries(S.mute || {}).filter(([, d]) => d > today()).map(([k, d]) => {
@@ -5404,7 +5411,7 @@ function viewCoach() {
       <p class="ai-hi">${hr >= 18 ? "Bonsoir" : "Bonjour"}${fn ? " " + esc(fn) : ""}</p>
       <h1>Qu'est-ce qu'on fait avancer aujourd'hui ?</h1>
       <p class="cx-rot" aria-live="off">${CX_ROT.map((t, k) => `<span style="animation-delay:${k * 3}s">${esc(t)}</span>`).join("")}</p></div>`;
-    const opps = isPaidS() ? coachOpps() : [];
+    const opps = hasAI() ? coachOpps() : [];
     if (opps.length) h += `<div class="ai-sug">${opps.map(([ic, l, q]) => `<button data-act="chatIdea" data-q="${esc(q)}"><span class="ai-sug-ic">${ic}</span><span class="ai-sug-t"><b>Suggestion du coach</b><em>${l}</em></span><span class="ai-go" aria-hidden="true">›</span></button>`).join("")}</div>`;
     h += `<div class="ai-dock">${box}${chips(CHAT_IDEAS)}</div>`;
     h += `<details class="ai-can"><summary>Ce que votre coach sait faire</summary><ul class="cx-feats">
@@ -5425,7 +5432,7 @@ function viewCoach() {
   }
   const lastBot = msgs.filter(m => m.role === "assistant").slice(-1)[0];
   if (lastBot && lastBot.res && !lastBot.pending && !chatBusy) h += coachBonus();
-  h += `${COACH_OK && !isPaidS() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans le Pro · <a href="#" data-act="accUpgrade">Passer au Pro</a></p>` : ""}
+  h += `${COACH_OK && !hasAI() && !DEMO ? `<p class="chatleft">🔒 Le coach IA est inclus dans le Pro · <a href="#" data-act="accUpgrade">Passer au Pro</a></p>` : ""}
     <p class="chatpriv">Les captures sont oubliées après la réponse. Évitez les informations sensibles (santé, adresse…).</p>
     ${COACH_OK || DEMO ? "" : `<div class="miss">⏳ Le coach IA sera bientôt activé.</div>`}</section>`;
   h += teamEntry();
@@ -5568,7 +5575,7 @@ async function sendChat() {
     chatImgs = []; render(); scrollChat(); return;
   }
   if (!COACH_OK) return toast("Le coach IA sera bientôt activé.");
-  if (!isPaidS() && !DEMO) { toast("Le coach IA est inclus dans le Pro, sans engagement."); return setTimeout(() => openUpgrade(), 500); }
+  if (!hasAI() && !DEMO) { toast("Le coach IA est inclus dans le Pro, sans engagement."); return setTimeout(() => openUpgrade(), 500); }
   const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, m.res.message, m.res.conseil].filter(Boolean).join("\n") }));
   const local = isLocalAsk(q, imgs);
   chat.push({ role: "user", text: q, imgs }); const bot = { role: "assistant", pending: true, local }; chat.push(bot);
@@ -6677,13 +6684,13 @@ const actions = {
     pform.where = pform.where === el.dataset.w ? "" : el.dataset.w; drawWhere();
     if (!pform.touched) document.getElementById("pNext").value = pform.where === "bao" ? today() : addDays(today(), 1);
   },
-  newPromo: () => isStarter() ? proOnly("Les promos") : openPromoForm(),
+  newPromo: () => isStarter() || isEss() ? proOnly("Les promos") : openPromoForm(),
   coachF: el => { coachF = coachF === el.dataset.d ? null : el.dataset.d; render(); },
   setDefMin: el => { actions.planTime(el); toast(`Temps par défaut : ${fmtMin(+el.dataset.m)}`); },
   unmute: el => { const snap = snapshot(); delete S.mute[el.dataset.k]; save(); render(); toast("Action rétablie dans votre plan", snap); },
   homeHelp: () => openHomeScreen(true),   // depuis le bandeau ou le Menu : titre « Recharge sur votre écran d'accueil »
   installHide: () => { S.installHide = today(); save(); render(); },
-  findOpen: el => isStarter() ? proOnly("Les outils de prospection") : openFind(el.dataset.w),
+  findOpen: el => isStarter() || isEss() ? proOnly("Les outils de prospection") : openFind(el.dataset.w),
   tagsCopy: async () => { const ok = await copyText(cityTags(myCity()).join(" ")); toast(ok ? "Hashtags copiés" : "Impossible de copier."); },
   namesAdd: () => {
     const names = document.getElementById("nameList").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 100);
