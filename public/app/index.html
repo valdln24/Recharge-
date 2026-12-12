@@ -1601,7 +1601,7 @@ async function openUpgrade(tier) {
   const card = k => { const fk = fkFor(k) && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k, badge = PRICING.tiers[k] && PRICING.tiers[k].badge;
     if (pp && k === upTier) { pr.total = pp; }
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
-      <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : k === "pro" && fk ? `<i class="ofsp">Tarif spécial fondateur</i>` : ""}<span class="ofdot"></span></span>
+      <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : ""}${fk ? `<i class="ofsp">Tarif fondateur</i>` : ""}<span class="ofdot"></span></span>
       <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
       <small>${pp && k === upTier ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };

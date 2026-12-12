@@ -77,7 +77,8 @@
     year = b.dataset.p === "year"; prices();
   });
   /* Pro : « Tarif spécial fondateur » visible seulement tant que le prix fondateur est ouvert */
-  function spBadge() { var c = document.querySelector(".pc.sp"); if (c) c.classList.toggle("nosp", !founder); }
+  function spBadge() { var c = document.querySelector(".pc.sp"); if (c) c.classList.toggle("nosp", !founder);
+    var t = document.querySelector('.pc.hot[data-t="equipe"]'); if (t) t.classList.toggle("nosp", !teamFounder); }
   if (window.RechargePrix) window.RechargePrix.ready.then(function (d) {
     D = d; founder = Date.now() <= new Date(d.founder.until + "T23:59:59").getTime(); prices(); spBadge();
     fetch("/api/offers").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && typeof j.founderOpen === "boolean") { founder = j.founderOpen; teamFounder = j.founderOpen && j.teamFounderLeft > 0; prices();

@@ -100,8 +100,10 @@ body.home .sfab{display:none!important}
 .pc.hot .badge3{position:absolute;top:22px;right:22px;font-size:.74rem;font-weight:800;padding:6px 12px;border-radius:99px;background:var(--orange);color:var(--ink)}
 .pc.hot .btn{background:var(--orange);color:var(--ink)}
 .pc.sp{position:relative;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#F59A4A,#DB6578,#7C7CF2) border-box}
-.pc .spb{position:absolute;top:22px;right:22px;font-size:.74rem;font-weight:800;padding:6px 12px;border-radius:99px;color:#fff;background:linear-gradient(135deg,#F59A4A,#DB6578,#7C7CF2)}
-.pc.sp.nosp{border:1px solid var(--line,#e8e4ea);background:#fff}.pc.sp.nosp .spb{display:none}
+.pc .bdg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.pc .bdg .badge3{position:static}
+.pc .spb{font-size:.74rem;font-weight:800;padding:6px 12px;border-radius:99px;color:#fff;background:linear-gradient(135deg,#F59A4A,#DB6578,#7C7CF2)}
+.pc.sp.nosp{border:1px solid var(--line,#e8e4ea);background:#fff}.pc.sp.nosp .spb,.pc.hot.nosp .spb{display:none}
 .pfoot{text-align:center;margin-top:22px;color:var(--ink-2);font-weight:600;display:grid;gap:8px}.pfoot a{color:var(--ink);font-weight:750;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- Questions ---------- */
