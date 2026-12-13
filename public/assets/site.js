@@ -59,7 +59,7 @@ if (teamSize) {
     const priceEl = $("teamPer");
     $("teamSizeOut").textContent = n;
     const per = $("teamPer");
-    if (per) per.innerHTML = `Équipe de ${n} : <b>${eur(total)}</b>/mois au total, soit ${eur(TEAM_PER)} par personne`;
+    if (per) per.innerHTML = `Équipe de ${n} : chacun paie ${eur(TEAM_PER)} par mois. Vous touchez <b>${eur(Math.round((n - 1) * TEAM_PER * 25) / 100)}</b> par mois (25 % des ${n - 1} autres abonnements, au prix normal)`;
     teamSize.style.setProperty("--p", ((n - teamSize.min) / (teamSize.max - teamSize.min) * 100) + "%");
     if (animate && priceEl) { priceEl.classList.remove("bump"); void priceEl.offsetWidth; priceEl.classList.add("bump"); }
   };
@@ -420,4 +420,94 @@ window.rcTrack = function (e) {
     if (go) { removeEventListener("scroll", onScroll); open("scroll"); }
   };
   addEventListener("scroll", onScroll, { passive: true });
+})();
+
+/* Icônes Recharge (13/12/2026) : les emojis des pages sont remplacés par les mêmes icônes dessinées que dans l'appli.
+   Les messages d'exemple (bulles WhatsApp, réponses du coach) gardent leurs emojis. */
+(function () {
+const ICO = {
+  users: '<circle cx="9" cy="8" r="3.3"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M21 19.5c-.4-2.4-1.7-3.9-3.5-4.7"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>',
+  repeat: '<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19l-3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5l3 3"/>',
+  steps: '<path d="M4 18h5v-4h5v-4h6"/><path d="M17 7l3 3-3 3"/>',
+  euro: '<path d="M17.5 6.5A6.5 6.5 0 1 0 17.5 17.5"/><path d="M5 10.5h8M5 13.5h8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/>',
+  bag: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S9.5 9 12 9zm0 0c2-4 6-4 6-1.5S14.5 9 12 9z"/>',
+  hand: '<path d="M7 12.5l3.3-3.3a2 2 0 0 1 2.8 0l4.4 4.4M3 11l4-4 3 1M21 11l-4-4-3.5 1.2"/><path d="M7 12.5l4.5 4.5a1.6 1.6 0 0 0 2.3-2.3M10 15.5l2.6 2.6a1.6 1.6 0 0 0 2.3-2.3l-1-1M13.6 16l1.3 1.3a1.6 1.6 0 0 0 2.2-2.3l-3.6-3.6"/>',
+  card: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/>',
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  check: '<path d="M4.5 12.5l4.5 4.5L19.5 6.5"/>',
+  alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.3v.1"/>',
+  phone: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M11 18h2"/>',
+  camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.3"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9a4.8 4.8 0 0 1-.5 9.5z"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  home: '<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-6"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.6 3-5.6 3.6-9.4 2.4 1.5 3.6 3.6 3.6 5.6 1-.5 1.8-1.6 2-2.9 2 1.6 3.8 4 3.8 6.7 0 3.5-2.6 6.1-6.5 6.1z"/>',
+  leaf: '<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/>',
+  heart: '<path d="M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  mega: '<path d="M4 10v4h3l8 4.5V5.5L7 10z"/><path d="M18 9.5a3.5 3.5 0 0 1 0 5"/>',
+  wave: '<path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11M10 10V5a1.5 1.5 0 0 1 3 0v5M13 10V6a1.5 1.5 0 0 1 3 0v6"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-12.4 4.4L4.3 15a1.6 1.6 0 0 1 2.4-2.1L7 13"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5v1.5A3 3 0 0 0 8 10.4M16 6h3.5v1.5a3 3 0 0 1-3.5 2.9M12 13v4M8.5 20h7M9.5 17h5"/>',
+  bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  note: '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M14.5 3.5V8H19M9 12.5h6M9 16h4"/>',
+  folder: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  infinity: '<path d="M8 15.5c-2 0-3.5-1.6-3.5-3.5S6 8.5 8 8.5c3.5 0 4.5 7 8 7 2 0 3.5-1.6 3.5-3.5S18 8.5 16 8.5c-3.5 0-4.5 7-8 7z"/>',
+  team: '<circle cx="12" cy="6.5" r="2.6"/><circle cx="5.5" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/><path d="M8 20c.5-3 2-4.6 4-4.6s3.5 1.6 4 4.6M2.5 20c.3-1.8 1.3-3 3-3.3M21.5 20c-.3-1.8-1.3-3-3-3.3"/>',
+  smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.8v.1M15 9.8v.1"/>',
+  ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  tag: '<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.3"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  flower: '<circle cx="12" cy="10" r="2.3"/><path d="M12 7.7c0-3 3.5-3 3.5-.5S13.6 9.8 12 10m0-2.3c0-3-3.5-3-3.5-.5S10.4 9.8 12 10m2.3 0c3 0 3 3.5.5 3.5S12 11.6 12 10m-2.3 0c-3 0-3 3.5-.5 3.5S12 11.6 12 10M12 12.3V21M12 18c-2 0-3.5-1-4-3"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+  meh: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 15h7M9 9.8v.1M15 9.8v.1"/>',
+  sad: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 16a4.5 4.5 0 0 1 7 0M9 9.8v.1M15 9.8v.1"/>',
+  party: '<path d="M4 20l4.5-12 7.5 7.5z"/><path d="M14 4.5c.5 1.5 0 3-1.5 3.5M19.5 10c-1.5-.5-3 0-3.5 1.5M17 3.5v.1M20.5 6.5v.1M20 14.5v.1"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const EMO_IC = { "😊": "smile", "🙂": "smile", "😄": "smile", "😉": "smile", "🤗": "smile", "😅": "smile", "😐": "meh", "😟": "sad", "✨": "spark", "✅": "check", "✓": "check", "✔️": "check", "🌿": "leaf", "🌱": "leaf", "🌳": "leaf", "🍂": "leaf", "🍁": "leaf", "🌾": "leaf",
+  "🎁": "gift", "🌸": "flower", "💐": "flower", "🌻": "flower", "💳": "card", "📇": "card", "🤝": "hand", "💛": "heart", "🤍": "heart", "❤️": "heart", "💝": "heart", "💞": "heart", "🙏": "heart", "👋": "wave", "📱": "phone", "📲": "phone", "📞": "phone",
+  "🎉": "party", "🥂": "party", "🎆": "party", "🙌": "party", "👏": "party", "💡": "bulb", "📣": "mega", "💬": "chat", "☁️": "cloud", "⚠️": "alert", "📸": "camera", "📷": "camera", "🎥": "camera", "🛍️": "bag", "🎒": "bag", "💼": "bag", "🧳": "bag", "🧺": "bag",
+  "👥": "users", "👪": "users", "🕸️": "team", "🔥": "flame", "🔄": "repeat", "🔁": "repeat", "📍": "pin", "📌": "pin", "🏠": "home", "🏡": "home", "📊": "chart", "📈": "chart", "✍️": "note", "📝": "note", "📋": "note", "✎": "note", "🔒": "lock", "🔑": "lock", "🗝️": "lock",
+  "🌤️": "sun", "☀️": "sun", "🌞": "sun", "❄️": "snow", "🗺️": "map", "🧭": "map", "😴": "moon", "⏳": "clock", "⏰": "clock", "⏱": "clock", "⏱️": "clock", "☕": "clock", "💾": "save", "🔎": "search", "🎯": "target", "🏁": "target", "🌟": "star", "⭐": "star", "💍": "star", "💎": "star", "🎄": "star",
+  "🎙️": "mic", "💪": "bolt", "⚡": "bolt", "🔋": "bolt", "📘": "book", "📒": "book", "👤": "user", "💇": "user", "👵": "user", "🗓️": "calendar", "📅": "calendar", "📆": "calendar", "📂": "folder", "🗂️": "folder", "🚫": "ban", "✖️": "x", "✉️": "mail", "📩": "mail", "💌": "mail",
+  "🏆": "trophy", "🥇": "trophy", "🤖": "spark", "🔗": "link", "➡️": "arrow", "👉": "arrow", "🚀": "arrow", "♾️": "infinity", "💸": "euro", "💶": "euro", "🏷️": "tag", "🧭": "map", "🛒": "bag", "🗣️": "chat", "❓": "chat", "📚": "book", "🧴": "bag" };
+  const RE = /(?:\p{Extended_Pictographic}|[✓])(?:️|‍\p{Extended_Pictographic}️?|\p{Emoji_Modifier})*/gu;
+  const SKIP = "textarea,input,script,style,.wa,.chat,.tm-chat,.bub,.msg,[data-raw]";
+  const svg = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[n] + "</svg>";
+  function run(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; let n;
+    while ((n = w.nextNode())) { RE.lastIndex = 0; if (RE.test(n.nodeValue) && n.parentElement && !n.parentElement.closest(SKIP)) list.push(n); }
+    for (const t of list) {
+      const v = t.nodeValue, f = document.createDocumentFragment(); let last = 0, m; RE.lastIndex = 0;
+      while ((m = RE.exec(v))) {
+        if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index)));
+        const k = EMO_IC[m[0]] || EMO_IC[m[0].replace(/️/g, "")] || EMO_IC[m[0] + "️"];
+        last = m.index + m[0].length;
+        if (k && ICO[k]) { const s = document.createElement("span"); s.className = "icn icn-" + k; s.innerHTML = svg(k); f.appendChild(s); }
+        else if (v[last] === " ") last++;
+      }
+      if (last < v.length) f.appendChild(document.createTextNode(v.slice(last)));
+      t.replaceWith(f);
+    }
+  }
+  const go = () => { run(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => { if (x.nodeType === 1 && !x.closest(SKIP)) run(x); }))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();

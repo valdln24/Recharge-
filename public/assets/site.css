@@ -882,3 +882,47 @@ header.nav.solid{background:rgba(255,255,255,.86)}
 
 /* Moins d'effets « générés » : les blocs sont visibles tout de suite, sans glisser au défilement, sauf 3 moments forts (.keep) */
 .reveal:not(.keep),.rv:not(.keep){opacity:1!important;transform:none!important;transition:none!important;animation:none!important}
+
+/* =====================================================================
+   Verre liquide (13/12/2026) · palette : orange #F47732, pêche #FFF0E6, blanc cassé #FFFCF8, noir #202124, gris #F2F3F5.
+   Couche ajoutée en dernier : elle habille toutes les pages du site sans rien supprimer.
+   ===================================================================== */
+:root{
+  --o1:#F47732; --o-soft:#FFF0E6; --o-text:#D45F1E; --orange:#F47732; --orange-d:#E8621C; --ink:#202124; --navy:#202124;
+  --grad:linear-gradient(140deg,#FFA56B 0%,#F47732 55%,#E8621C 100%);
+  --glass:rgba(255,255,255,.6); --glass-line:rgba(255,255,255,.8);
+  --glass-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 0 0 .5px rgba(32,33,36,.07),0 24px 50px -28px rgba(32,33,36,.35);
+  --blur:saturate(1.9) blur(24px);
+}
+html{background:#FFFCF8}
+body{background:
+  radial-gradient(60% 40% at 0% 0%,rgba(244,119,50,.16),transparent 70%) no-repeat,
+  radial-gradient(50% 35% at 100% 10%,rgba(91,120,242,.10),transparent 70%) no-repeat,#FFFCF8}
+header.nav.solid,.home header.nav.solid{background:rgba(255,252,248,.55)!important;-webkit-backdrop-filter:var(--blur)!important;backdrop-filter:var(--blur)!important;box-shadow:0 .5px 0 rgba(32,33,36,.08)!important}
+.btn{border-radius:999px}
+.btn.orange{background:var(--grad);box-shadow:0 14px 30px -14px rgba(244,119,50,.9),0 1px 0 rgba(255,255,255,.45) inset}
+.btn.ghost{background:rgba(255,255,255,.6);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(32,33,36,.1)}
+/* cartes en verre */
+.bx:not(.ink):not(.or),.pc,.acard,.fcard,.kpi2,.pfeats>div,.mcta,.next,.ab-figs>div,.fnd,.tog{
+  background:var(--glass)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-line)!important;box-shadow:var(--glass-shadow)!important}
+.bx,.pc{border-radius:32px}
+.pc.sp,.pc.hot{box-shadow:var(--glass-shadow),0 0 0 2px rgba(244,119,50,.55)!important}
+/* titres façon page produit : très grands, serrés */
+h1{letter-spacing:-.045em!important}
+h2{letter-spacing:-.035em}
+/* icônes à la place des emojis */
+.icn{display:inline-grid;place-items:center;width:1.1em;height:1.1em;vertical-align:-.18em;color:var(--o1)}
+.icn svg{width:100%;height:100%}
+.fcard .i .icn,.btn .icn,.dot .icn,.bx.ink .icn,.bx.or .icn,.dk .icn{color:inherit}
+.fcard .i .icn{width:18px;height:18px}
+.icn-check{color:#22A564}.icn-heart{color:#E8516E}.icn-flame{color:#F0562A}
+.res-band{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+.res-band>div{padding:26px 22px;border-radius:28px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);text-align:left}
+.res-band b{display:block;font-size:clamp(1.5rem,3.2vw,2.1rem);letter-spacing:-.04em;line-height:1.05;margin:12px 0 6px}
+.res-band b span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.res-band p{margin:0;color:var(--ink-2);font-size:.95rem}
+.res-band .ri{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--grad);box-shadow:0 12px 22px -12px rgba(244,119,50,.9)}
+.res-band .ri svg{width:22px;height:22px}
+.res-band .ri.b{background:linear-gradient(140deg,#8FA6FF,#4A63E0)}.res-band .ri.k{background:linear-gradient(140deg,#3a3b40,#202124)}
+@media (max-width:760px){.res-band{grid-template-columns:1fr}}
+@media (prefers-reduced-transparency:reduce){.bx,.pc,.acard,.fcard,.kpi2,.res-band>div{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff!important}}
