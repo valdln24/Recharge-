@@ -5994,7 +5994,16 @@ function openBilan(m) {
 }
 /* ---------- Commande vocale : « Nouvelle vente pour Marie Dupont, gel aloe vera, hier » ----------
    La reconnaissance se fait par le navigateur (Chrome, Safari). Sinon, le micro du clavier fait l'affaire. */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+/* Dictée du navigateur : coupée sur l'iPhone en appli d'écran d'accueil (elle n'y marche pas) et après un échec sur ce téléphone.
+   Plan B : le micro du clavier, qui marche partout. */
+const SR_OFF_KEY = "recharge.nodictee";
+const SR = (() => { try { if (localStorage.getItem(SR_OFF_KEY) === "1") return null; } catch (e) {} if (navigator.standalone === true) return null; return window.SpeechRecognition || window.webkitSpeechRecognition; })();
+function micFallback() {
+  try { localStorage.setItem(SR_OFF_KEY, "1"); } catch (e) {}
+  stopMic(true); const b = document.getElementById("voiceGo"); if (b) b.remove();
+  const t = document.getElementById("voiceText"); if (t) t.focus();
+  toast("La dictée ne marche pas ici : touchez le micro 🎙️ de votre clavier pour parler.");
+}
 let rec = null;
 /* ---------- Tips Recharge par produit ----------
    À partir des commandes de la partenaire (jamais celles des autres) : combien de temps ses clients gardent
@@ -6272,10 +6281,14 @@ function startListening() {
   const r = rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
   const btn = document.getElementById("voiceGo"), inp = document.getElementById("voiceText"), before = inp.value ? inp.value.trim() + " ; " : "";
   btn.classList.add("listening");
-  rec.onresult = e => { if (rec !== r) return; const txt = [...e.results].map(r => r[0].transcript).join(" "); inp.value = before + txt; saisiePreview(inp.value); };
-  rec.onerror = e => { if (e.error === "aborted") return; toast(e.error === "not-allowed" ? "Autorisez le micro pour Recharge dans les réglages du téléphone." : "Je n'ai pas bien entendu. Réessayez, ou écrivez."); };
+  rec.onresult = e => { heard = true; if (rec !== r) return; const txt = [...e.results].map(r => r[0].transcript).join(" "); inp.value = before + txt; saisiePreview(inp.value); };
+  let heard = false; const guard = setTimeout(() => { if (rec === r && !heard) micFallback(); }, 7000);
+  rec.onaudiostart = () => { heard = true; };
+  rec.onerror = e => { clearTimeout(guard); if (e.error === "aborted") return; if (e.error === "no-speech") return toast("Je n'ai rien entendu. Réessayez, ou écrivez.");
+    if (e.error === "not-allowed" && navigator.permissions) return toast("Autorisez le micro pour Recharge dans les réglages du téléphone, ou touchez le micro 🎙️ du clavier.");
+    micFallback(); };
   rec.onend = () => { if (rec === r) rec = null; if (btn) { btn.innerHTML = VOXSVG; btn.classList.remove("listening"); } };
-  try { rec.start(); } catch (e) { rec = null; btn.classList.remove("listening"); }
+  try { rec.start(); } catch (e) { clearTimeout(guard); rec = null; btn.classList.remove("listening"); micFallback(); }
 }
 function saveSaisie() {
   const ta = document.getElementById("voiceText"), text = ta ? ta.value : "", r = parseSaisie(text);
