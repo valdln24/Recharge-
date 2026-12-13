@@ -1311,6 +1311,28 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .icn-check,.icn-alert,.icn-heart,.icn-flame,.icn-snow,.icn-sun{color:var(--o1)}
 .btn .icn,.toast .icn{color:inherit!important}
 @media (prefers-reduced-transparency:reduce){.card,.tip,.mod,.ltip,.rcard,.sheet,nav.tabs .in,.topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff!important}}
+
+/* Copilote : vue d'ensemble, briefing, indicateurs (13/12) */
+.ov{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.ov-t{border:1px solid var(--glass-line);background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--glass-shadow);border-radius:18px;padding:12px 6px 10px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.ov-t b{font-size:1.35rem;letter-spacing:-.03em;line-height:1}.ov-t span{font-size:.68rem;line-height:1.15;color:var(--ink-3);font-weight:600}
+.brf{display:grid;gap:10px}
+.brf-c{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:20px;background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--glass-shadow);border:1px solid var(--glass-line)}
+.brf-t b{display:block;font-size:.96rem;line-height:1.3}.brf-t small{display:block;color:var(--ink-3);font-size:.8rem;margin-top:3px}
+.brf-a{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}.brf-a .linkbtn{margin:0}
+.kp-seg{margin-top:4px}
+.kp-chart{margin-top:12px;padding:16px}.kp-big{display:block;font-size:1.9rem;letter-spacing:-.04em;margin:2px 0 8px}
+.kp-bars{width:100%;height:auto;display:block}.kp-bars rect{fill:var(--o1)}.kp-bars g:hover rect{fill:var(--o-text)}.kp-bars text{font-size:9px;fill:var(--ink-3)}
+.kp-empty{color:var(--ink-3);font-size:.88rem;margin:6px 0}
+.kp-h{font-size:1.05rem;margin:22px 4px 8px;letter-spacing:-.02em}
+.kpg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kp{text-align:left;border:1px solid var(--glass-line);background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--glass-shadow);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kp-l{font-size:.74rem;font-weight:650;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.kp-l i{font-style:normal;font-size:.62rem;width:14px;height:14px;border-radius:50%;display:inline-grid;place-items:center;border:1px solid currentColor;opacity:.7}
+.kp b{font-size:1.4rem;letter-spacing:-.03em}.kp b.kp-na{font-size:.86rem;color:var(--ink-3);font-weight:600;letter-spacing:0;margin:4px 0}
+.kp-d{font-size:.74rem;font-weight:700;color:var(--ink-3)}.kp-d.up{color:#1E9A5B}.kp-d.dn{color:#D14343}
+.kp-def{font-size:.76rem;color:var(--ink-2);margin-top:6px;line-height:1.35}
+@media (min-width:700px){.kpg{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -1340,6 +1362,7 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json,.json" class="hidden">
 
+<script src="kpi.js?v=1"></script>
 <script>
 "use strict";
 /* ---------- Outils dates & texte ---------- */
@@ -3685,6 +3708,61 @@ let tab = ["clients", "results", "settings", "coach"].includes(DEMO_TAB) ? DEMO_
 let coachF = null; // domaine choisi dans les tuiles du coach
 let openCard = null; // carte de relance dépliée sur « Aujourd'hui »
 let period = "month";
+/* ---------- Copilote (13/12/2026) : vue d'ensemble, briefing et indicateurs, calculés par kpi.js (jamais de chiffre inventé) ---------- */
+let kpiP = "30", kpiInfo = null;
+const kpiOk = () => typeof KPI !== "undefined";
+const pctTxt = v => v == null ? null : Math.round(v * 100) + " %";
+function overviewHTML(left) {
+  if (!kpiOk()) return "";
+  const t = today(), c = KPI.clients(S, KPI.add(t, -364), KPI.add(t, 1)), p = KPI.prospects(S, t, KPI.add(t, 1));
+  const late = { n: S.sales.filter(sl => sl.end && sl.end < t && KPI.days(t, sl.end) <= 60 && (sl.status === "open" || !sl.status) && !sl.relancedAt).length };   // produits terminés, pas encore relancés (comme « retard » dans le plan)
+  const tile = (n, l, go, c2) => `<button class="ov-t" data-act="goto" data-t="${go}" data-c="${c2 || ""}"><b class="num">${n}</b><span>${l}</span></button>`;
+  return `<div class="ov">${tile(c.active, c.active > 1 ? "clients actifs" : "client actif", "clients", "clients")}${tile(p.open, p.open > 1 ? "prospects en cours" : "prospect en cours", "clients", "prospects")}${tile(left, left > 1 ? "actions aujourd'hui" : "action aujourd'hui", "today")}${tile(late.n, late.n > 1 ? "relances en retard" : "relance en retard", "today", "Mon plan du jour")}</div>`;
+}
+function briefingHTML() {
+  if (!kpiOk()) return "";
+  const b = KPI.briefing(S, today(), { relanceDays: S.settings.relanceDays || 5 }).slice(0, 3);
+  if (!b.length) return "";
+  const go = x => x.go === "prospects" ? `data-act="goto" data-t="clients" data-c="prospects"` : x.go === "results" ? `data-act="goto" data-t="results" data-c="Mes indicateurs"` : `data-act="goto" data-t="today" data-c="Mon plan du jour"`;
+  return section("Le briefing") + `<div class="brf">${b.map(x => `<div class="brf-c">${ic(x.ico, "p")}<div class="brf-t"><b>${esc(x.t)}</b><small>${esc(x.why)}</small>
+    <div class="brf-a"><button class="btn sm primary" ${go(x)}>${esc(x.act)}</button>${hasAI() ? `<button class="linkbtn" data-act="brfCoach" data-q="${esc(x.t)}">Demander au coach</button>` : ""}</div></div></div>`).join("")}</div>`;
+}
+function barsSVG(ser) {
+  const max = Math.max(...ser.map(x => x.v), 0);
+  if (!max) return `<p class="kp-empty">Pas encore de ventes avec un prix sur cette période.</p>`;
+  const w = 300, h = 110, gap = 6, bw = (w - gap * (ser.length - 1)) / ser.length;
+  return `<svg class="kp-bars" viewBox="0 0 ${w} ${h + 18}" role="img" aria-label="Chiffre d'affaires par tranche">${ser.map((x, i) => { const bh = Math.max(2, x.v / max * h), X = i * (bw + gap);
+    return `<g><title>${fmt(x.from)} au ${fmt(KPI.add(x.to, -1))} : ${euro(x.v)}</title><rect x="${X.toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5"/></g>`; }).join("")}
+    <text x="0" y="${h + 14}">${fmt(ser[0].from)}</text><text x="${w}" y="${h + 14}" text-anchor="end">${fmt(KPI.add(ser[ser.length - 1].to, -1))}</text></svg>`;
+}
+const KPI_DEF = {
+  active: "Clients avec au moins une vente dans les 365 jours avant la fin de la période.",
+  fresh: "Clients dont la toute première vente tombe dans la période.",
+  retention: "Clients actifs au début ET à la fin de la période, divisés par les clients actifs au début.",
+  rebuy: "Clients dont un produit se terminait dans la période et qui ont racheté ensuite, divisés par les clients dont un produit se terminait.",
+  relance: "Produits arrivés à leur fin dans la période et relancés au plus tard 3 jours après, divisés par les produits arrivés à leur fin.",
+  inactive: "Clients sans vente depuis plus de 180 jours.",
+  ca: "Prix × quantité des ventes de la période. Les ventes sans prix ne sont pas comptées.",
+  basket: "Chiffre d'affaires divisé par le nombre de commandes avec un prix.",
+  padded: "Prospects créés dans la période.",
+  pwon: "Prospects devenus clients dans la période.",
+  conv: "Prospects devenus clients, divisés par les prospects ouverts au début de la période plus ceux ajoutés pendant."
+};
+function kpiTile(k, label, val, prev, money, isRate) {
+  const none = val == null, d = none ? null : KPI.delta(val, prev);
+  const show = none ? `<b class="kp-na">Données insuffisantes</b>` : `<b class="num">${isRate ? pctTxt(val) : money ? euro(val) : val}</b>`;
+  const dl = d == null ? "" : `<span class="kp-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${isRate ? (Math.round((val - prev) * 100) >= 0 ? "+" : "") + Math.round((val - prev) * 100) + " pts" : (d >= 0 ? "+" : "") + Math.round(d * 100) + " %"}</span>`;
+  return `<button class="kp" data-act="kpiInfo" data-k="${k}"><span class="kp-l">${label}<i aria-hidden="true">i</i></span>${show}${dl}${kpiInfo === k ? `<small class="kp-def">${KPI_DEF[k]}</small>` : ""}</button>`;
+}
+function indicatorsHTML() {
+  if (!kpiOk()) return "";
+  const P = KPI.period(kpiP, today()), c = KPI.clients(S, P.from, P.to), cp = KPI.clients(S, P.prevFrom, P.prevTo), p = KPI.prospects(S, P.from, P.to), pp = KPI.prospects(S, P.prevFrom, P.prevTo);
+  const seg = `<div class="seg kp-seg">${[["7", "7 j"], ["30", "30 j"], ["90", "90 j"], ["365", "12 mois"]].map(([k, l]) => `<button class="${kpiP === k ? "on" : ""}" data-act="kpiP" data-p="${k}">${l}</button>`).join("")}</div>`;
+  return section("Mes indicateurs") + seg + `<p class="hint" style="margin:6px 4px 0">Comparé aux ${P.n === 365 ? "12 mois" : P.n + " jours"} d'avant. Touchez un chiffre pour voir comment il est calculé.</p>
+    <div class="card pad kp-chart"><span class="kp-l">Chiffre d'affaires</span><b class="num kp-big">${c.ca == null ? "Données insuffisantes" : euro(c.ca)}</b>${barsSVG(KPI.series(S, P.from, P.to, KPI.M.ca))}${c.noPrice ? `<small class="hint">${plural(c.noPrice, "vente sans prix non comptée", "ventes sans prix non comptées")}</small>` : ""}</div>
+    <h3 class="kp-h">Clients</h3><div class="kpg">${kpiTile("active", "Clients actifs", c.active, cp.active)}${kpiTile("fresh", "Nouveaux clients", c.fresh, cp.fresh)}${kpiTile("retention", "Fidélisation", c.retention, cp.retention, 0, 1)}${kpiTile("rebuy", "Réachat", c.rebuy, cp.rebuy, 0, 1)}${kpiTile("relance", "Relances faites à temps", c.relance, cp.relance, 0, 1)}${kpiTile("inactive", "Clients inactifs", c.inactive, cp.inactive)}${kpiTile("basket", "Panier moyen", c.basket, cp.basket, 1)}</div>
+    <h3 class="kp-h">Prospection</h3><div class="kpg">${kpiTile("padded", "Prospects ajoutés", p.added, pp.added)}${kpiTile("pwon", "Devenus clients", p.won, pp.won)}${kpiTile("conv", "Taux de conversion", p.conversion, pp.conversion, 0, 1)}</div>`;
+}
 let query = "";
 const app = document.getElementById("app");
 if (VISITE) document.getElementById("vbar").hidden = false;
@@ -4088,6 +4166,7 @@ function viewToday() {
     <p class="cline hl-line">${left ? (plan.done.length ? planCheer(pct, left) : "Commencez par la première : le message est prêt.") : line}</p>
     ${(() => { const w = worth(today().slice(0, 8) + "01"); return w.total > 0 ? `<button class="cworth" data-act="goto" data-t="results" data-c="">Ce mois-ci, Recharge vous a rapporté <b>${euro(w.total)}</b> ›</button><button class="cworth" style="margin-top:4px;opacity:.85" data-act="openRecommend">Faites-en profiter une collègue →</button>` : ""; })()}
     </section>`;
+  h += overviewHTML(left);
   /* Paiement échoué : ce n'est pas un départ, c'est une carte à mettre à jour (Stripe réessaie tout seul) */
   if (!DEMO && session && session.payIssue) h += `<div class="notice payissue" style="margin-top:12px"><span><b>Votre dernier paiement n'est pas passé.</b> Carte expirée ou plafond atteint ? Mettez-la à jour en 1 minute pour garder ${session.payIssue === "past_due" ? "tout Recharge" : "vos clients illimités et le coach"}.</span><button class="btn sm orange" data-act="accPortal">Mettre à jour ma carte</button></div>`;
   /* Mise en avant de l'installation : c'est l'icône sur l'écran d'accueil qui fait revenir. Masqué, le bandeau revient 3 jours plus tard
@@ -4101,6 +4180,7 @@ function viewToday() {
   if (!SIMPLE_HOME) { h += backupReminder(); h += tipCard(); h += exampleNotice(); }
 
   h += followToday();
+  h += briefingHTML();
   const keys = list.map(x => x.k);
   if (!keys.includes(openCard) && openCard !== "none") openCard = keys[0] || null;
   if (coachF) h += `<p class="hint" style="margin-top:14px">Filtre : <b>${DOMAINS[coachF][1]}</b> · <button class="linkbtn" style="display:inline;margin:0" data-act="coachF" data-d="${coachF}">tout afficher</button></p>`;
@@ -4436,6 +4516,7 @@ function viewResults() {
     <div class="b"><div class="t"><span>Prospects ajoutés</span><b class="num" id="kpiPAdd">${st.pAdded}</b></div><div class="line blue"><span style="width:${st.pAdded ? 100 : 0}%"></span></div></div>
     <div class="b"><div class="t"><span>Ont acheté</span><b class="num" id="kpiPWon">${st.pWon}</b></div><div class="line"><span style="width:${Math.round(Math.min(1, st.pWon / Math.max(1, st.pAdded)) * 100)}%"></span></div></div></div>`;
   h += `<p class="hint">Les montants viennent des prix indiqués dans Menu › Mes produits.</p>`;
+  h += indicatorsHTML();
   return h;
 }
 
@@ -4966,6 +5047,10 @@ function submitProspect(formEl) {
   const snap = snapshot();
   let x = formEl.dataset.id ? prospect(formEl.dataset.id) : null;
   const isNew = !x;
+  if (!x && typeof KPI !== "undefined") {   // doublon : même téléphone, même email ou même nom complet, déjà client ou prospect
+    const e = document.getElementById("pEmail"), dup = KPI.findDup(S, { name, phone: document.getElementById("pPhone").value, email: e ? e.value : "" });
+    if (dup && !confirm(`${dup.name} existe déjà dans vos ${dup.kind === "client" ? "clients" : "prospects"}. Créer quand même une nouvelle fiche ?`)) return;
+  }
   if (!x) { x = { id: uid(), contacts: 0, status: "open", createdAt: today(), msg: Math.floor(Math.random() * 2), example: false }; S.prospects.push(x); }
   x.name = name;
   x.phone = document.getElementById("pPhone").value.trim();
@@ -7650,6 +7735,9 @@ const actions = {
     save(); render(); toast("Classé sans suite", snap);
   },
   period: el => { period = el.dataset.p; render(); },
+  kpiP: el => { kpiP = el.dataset.p; kpiInfo = null; const y = scrollY; render(); window.scrollTo(0, y); },
+  kpiInfo: el => { kpiInfo = kpiInfo === el.dataset.k ? null : el.dataset.k; const y = scrollY; render(); window.scrollTo(0, y); },
+  brfCoach: el => { tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector("#chatForm textarea, #chatForm input[type=text], #chatQ"); if (i) { i.value = `${el.dataset.q}. Que me conseilles-tu de faire en priorité ?`; i.focus(); } }, 120); },
   tone: el => { S.tone = el.dataset.t; save(); render(); toast(S.tone === "tu" ? "Les messages tutoient vos clients." : "Les messages vouvoient vos clients."); },
   addProductRow: () => { S.products.push({ id: uid(), name: "Nouveau produit", days: 30, price: 0 }); save(); render();
     const rows = document.querySelectorAll(".prodrow"); const i = rows[rows.length - 1].querySelector("input"); i.focus(); i.select(); },

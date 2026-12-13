@@ -189,9 +189,9 @@ Découpage du fichier unique : on sort d'abord **le CSS** (`app.css`) et **les c
 | Lot | Contenu | Dépend de |
 |---|---|---|
 | **0** | Repartir de la branche du 12/12 une fois validée | Valentin |
-| **1** | Design system : nouveaux tokens, `app.css`, composants KPI/graphiques SVG, période | — |
-| **2** | `kpi.js` + tests : formules section 2.4 | 1 |
-| **3** | Aujourd'hui : vue d'ensemble 6 chiffres, priorités avec raison/échéance/Reporter, briefing local, agenda | 1, 2 |
+| **1** ✓ | Design system : nouveaux tokens, verre, icônes (fait le 13/12, CSS resté dans index.html) | — |
+| **2** ✓ | `kpi.js` + tests : formules section 2.4 (fait le 13/12 ; taux de réponse par canal : attend les mises en relation) | 1 |
+| **3** ½ | Aujourd'hui : vue d'ensemble (4 chiffres) et briefing local faits le 13/12 ; restent : raison/échéance/Reporter sur chaque action, agenda | 1, 2 |
 | **4** | Contacts : vue unique, tableau de bord, Partenaires pro, tags, source, doublons, statistiques Clients | 2 |
 | **5** | Navigation 5 espaces (mobile + barre latérale ordinateur) | 3, 4 |
 | **6** | Prospection : pipeline (étapes + Kanban), mises en relation, recommandations, stats | 4 |
