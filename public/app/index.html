@@ -1412,6 +1412,10 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .pep-say.out{opacity:0}
 @keyframes pepIn{from{opacity:0;transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.pep .pb,.pep .pe{animation:none!important}}
+.tp-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tp-k>div{background:var(--glass,#fff);border:1px solid var(--glass-line,rgba(0,0,0,.06));border-radius:16px;padding:10px 12px}
+.tp-k b{display:block;font-size:1.25rem}.tp-k span{display:block;font-size:.8rem;color:#5f6368}.tp-k small{font-size:.74rem;font-weight:700;color:#5f6368}.tp-k small.up{color:#2BA35F}.tp-k small.down{color:#D93025}.tp-k em{display:block;font-style:normal;font-size:.72rem;color:#9aa0a6;margin-top:2px}
+.tp-t{overflow-x:auto;padding:4px 0}.tp-t table{width:100%;border-collapse:collapse;font-size:.84rem}.tp-t th{font-size:.72rem;color:#5f6368;font-weight:600;text-align:right;padding:8px 10px}.tp-t th:first-child,.tp-t td:first-child{text-align:left}.tp-t td{padding:8px 10px;text-align:right;border-top:1px solid rgba(0,0,0,.05)}
 </style>
 </head>
 <body>
@@ -2280,6 +2284,27 @@ function tcPlanToday(T, e) {
     <div class="card list pt">${rows}</div>`;
 }
 function tcPriority(T, e, me) { return tcPrioHTML(tcPrioList(T, e)); }
+/* Indicateurs d'équipe sur 7, 30 ou 90 jours, comparés à la période d'avant (calculés par le serveur : stats.per, des totaux seulement) */
+let tcPer = 30;
+function tcPeriods(M) {
+  const P = M.filter(x => x.stats && x.stats.per && x.stats.per[tcPer]), n = P.length, N = tcPer;
+  if (!n) return "";
+  const sum = i => P.reduce((a, x) => a + (+x.stats.per[N][i] || 0), 0);
+  const delta = (c, p) => { if (!p) return ""; const v = Math.round(100 * (c - p) / p); return v ? `<small class="${v > 0 ? "up" : "down"}">${v > 0 ? "+" : ""}${v} %</small>` : `<small>stable</small>`; };
+  const k = (i, l, fmtv = v => v, sub = "") => `<div><b class="num">${fmtv(sum(i))}</b><span>${l}</span>${delta(sum(i), sum(i + 8))}${sub ? `<em>${sub}</em>` : ""}</div>`;
+  const per = i => (sum(i) / n).toFixed(1).replace(".", ",") + " par personne";
+  const reg = Math.round(100 * sum(6) / (n * N)), act = Math.round(100 * sum(7) / (n * N)), regP = Math.round(100 * sum(14) / (n * N)), actP = Math.round(100 * sum(15) / (n * N));
+  const pts = (c, p) => c === p ? `<small>stable</small>` : `<small class="${c > p ? "up" : "down"}">${c > p ? "+" : ""}${c - p} pts</small>`;
+  const rows = P.slice().sort((a, b) => b.stats.per[N][6] - a.stats.per[N][6] || b.stats.per[N][1] - a.stats.per[N][1]).map(x => { const v = x.stats.per[N];
+    return `<tr><td>${esc(x.me ? "Moi" : tmName(x.email))}</td><td class="num">${v[6]}</td><td class="num">${v[0]}</td><td class="num">${v[1]}</td><td class="num">${v[2]}</td><td class="num">${v[4]}</td></tr>`; }).join("");
+  return `<div class="tc-h">Sur ${N} jours <em>comparé aux ${N} jours d'avant</em></div>
+    <div class="pview">${[7, 30, 90].map(d => `<button class="${tcPer === d ? "on" : ""}" data-act="tcPer" data-d="${d}">${d} jours</button>`).join("")}</div>
+    <div class="tp-k">${k(0, "relances clients", undefined, per(0))}${k(1, "actions de prospection", undefined, per(1))}${k(2, "ventes", undefined, per(2))}${k(3, "chiffre d'affaires", euros)}${k(4, "nouveaux contacts", undefined, per(4))}${k(5, "recommandations")}
+      <div><b class="num">${reg} %</b><span>de régularité</span>${pts(reg, regP)}<em>${sum(6)} plans du jour terminés sur ${n * N} possibles</em></div>
+      <div><b class="num">${act} %</b><span>de jours actifs</span>${pts(act, actP)}<em>${(sum(7) / n).toFixed(1).replace(".", ",")} jours actifs par personne</em></div></div>
+    <div class="card tp-t"><table><thead><tr><th>Partenaire</th><th title="plans du jour terminés">Plans</th><th>Rel.</th><th>Prosp.</th><th>Ventes</th><th title="nouveaux contacts">Contacts</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="tc-note">${n} partenaire${n > 1 ? "s" : ""} sur Recharge. Le journal du plan du jour est gardé ${N === 90 ? "depuis le 13/12/2026 sur 200 jours (avant : 60 jours), la régularité sur 90 jours se complète donc au fil du temps" : "200 jours"}. Jamais un nom de client.</p>`;
+}
 function tcPrioList(T, e) {
   const out = [], mon = tcMon(), late = new Date().getHours() >= 17;
   T.under(e).forEach(x => {
@@ -2650,7 +2675,7 @@ function tcRender(asPage) {
   } else if (tab === "res") {
     const M = all.filter(x => x.stats), k = (v, l, w) => `<div${w ? ' class="w"' : ""}><b class="num">${v}</b><span>${l}</span></div>`;
     const S3 = { ok: 0, mid: 0, bad: 0 }; all.forEach(x => { const c = tmStatus(x.stats)[0]; if (S3[c] != null) S3[c]++; });
-    body = `<div class="tc-h">Ce mois-ci</div><div class="tc-k">${k(euros(sum("rap")), "rapportés par Recharge : relances, prospects devenus clients, recommandations", 1)}${k(`${sum("v")} · ${euros(sum("ca"))}`, "ventes et chiffre d'affaires")}${k(sum("nc") + sum("np"), "nouveaux clients et prospects")}${k(sum("rec"), "recommandations demandées")}${k(sum("cl"), "clients suivis au total")}</div>
+    body = `${tcPeriods(M)}<div class="tc-h">Ce mois-ci</div><div class="tc-k">${k(euros(sum("rap")), "rapportés par Recharge : relances, prospects devenus clients, recommandations", 1)}${k(`${sum("v")} · ${euros(sum("ca"))}`, "ventes et chiffre d'affaires")}${k(sum("nc") + sum("np"), "nouveaux clients et prospects")}${k(sum("rec"), "recommandations demandées")}${k(sum("cl"), "clients suivis au total")}</div>
       <div class="tc-h">Activité</div><div class="tc-k">${k(`${M.filter(x => x.stats.dayTot && x.stats.dayDone >= x.stats.dayTot).length}/${M.length}`, "plans du jour terminés aujourd'hui")}${k(sum("full7"), "plans terminés cette semaine")}${k(sum("r7"), "relances cette semaine")}${k(`${S3.ok} · ${S3.mid} · ${S3.bad}`, "actifs · à accompagner · décrochent")}</div>
       <div class="tc-h">Prospection</div><div class="tc-k">${k(sum("dev7"), "actions de prospection (7 j)")}${k(sum("hot7"), "contacts chauds écrits (7 j)")}${k(`${sum("hot")} · ${sum("warm")} · ${sum("cold")}`, "prospects chauds · tièdes · froids")}${k(sum("list"), "contacts dans les listes de noms")}</div>
       <div class="tc-h">Clients et coach</div><div class="tc-k">${k(`${sum("satOk")} · ${sum("satKo")}`, "clients satisfaits · mitigés ou déçus (7 j)")}${k(sum("care7"), "clients recontactés après un avis mitigé")}${k(sum("ai7"), "questions au coach IA (7 j)")}${k(sum("aiP7"), "dont pour prospecter")}</div>
@@ -4309,7 +4334,7 @@ let dlSaved = "";
 function viewToday() {
   const full = todayList().concat(S.settings.ideas === false ? [] : ideaItems()), dayBefore = JSON.stringify(S.day || null), plan = dayPlan(full), all = coachF ? plan.todo.filter(x => x.type === "idea" ? coachF === "prospect" : coachMeta(x).dom === coachF) : plan.todo, list = all;
   { const dl = S.dayLog || (S.dayLog = {}), v = [plan.done.length, plan.todo.length + plan.done.length];   // journal du plan : fait / prévu, par jour (60 jours)
-    if (!DEMO && JSON.stringify(dl[today()]) !== JSON.stringify(v)) { dl[today()] = v; Object.keys(dl).sort().slice(0, -60).forEach(k => delete dl[k]); }
+    if (!DEMO && JSON.stringify(dl[today()]) !== JSON.stringify(v)) { dl[today()] = v; Object.keys(dl).sort().slice(0, -200).forEach(k => delete dl[k]); }   // 200 jours : indicateurs d'équipe sur 90 jours et la période d'avant
   }
   if (JSON.stringify(S.day) !== dayBefore || (S.dayLog && JSON.stringify(S.dayLog[today()]) !== dlSaved)) { dlSaved = JSON.stringify((S.dayLog || {})[today()]); save(); }
   const n = new Set(list.map(x => x.who)).size;
@@ -8103,6 +8128,7 @@ const actions = {
   introNew: el => { const pro = el.dataset.pro ? (S.contacts || []).find(z => z.id === el.dataset.pro) : null; closeSheet(); openIntroForm(null, { pro: !!pro, from: pro ? pro.name : "" }); },
   introOpen: el => openIntroForm(el.dataset.id),
   introArchive: el => { const i = (S.intros || []).find(z => z.id === el.dataset.id); if (!i) return; const snap = snapshot(); i.archived = today(); save(); closeSheet(); render(); toast("Mise en relation retirée", snap); },
+  tcPer: el => { tcPer = +el.dataset.d; if (tab === "team") { const y = scrollY; render(); window.scrollTo(0, y); return; } const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0; tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2) s2.scrollTop = y; },
   pView: el => { pView = el.dataset.v; render(); },
   findSaved: el => { const v = (S.searches || [])[+el.dataset.n]; if (!v) return; findQ = { m: v.m, where: v.where }; render(); findRun(1); },
   pickOne: el => { el.parentElement.querySelectorAll(".pchip").forEach(b => b.classList.toggle("on", b === el)); },
