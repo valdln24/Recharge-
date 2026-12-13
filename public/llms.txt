@@ -1,6 +1,6 @@
 # Recharge
 
-> Recharge est une appli web française (getrecharge.fr) pour les vendeuses et vendeurs indépendants en vente directe (VDI). Elle calcule quand chaque client arrive au bout de son produit et prépare le message de relance, que la personne envoie elle-même depuis son WhatsApp.
+> Recharge est une appli web française (getrecharge.fr) pour les vendeuses et vendeurs indépendants en vente directe (VDI), toutes marques (nutrition, bien-être, cosmétiques, parfums, maison). Promesse : « Ne laissez plus votre activité perdre des opportunités. » Recharge aide à fidéliser ses clients, développer son réseau, trouver de nouvelles opportunités et faire progresser son équipe. Elle ne garantit aucune vente. Elle calcule quand chaque client arrive au bout de son produit et prépare le message de relance, que la personne envoie elle-même depuis son WhatsApp.
 
 Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais les identifiants du back-office d'une marque. Elle n'envoie aucun message à la place de l'utilisateur.
 
@@ -8,7 +8,10 @@ Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais l
 
 - Suivi des clients et des ventes, avec la date estimée de fin de chaque produit.
 - Liste du jour : qui relancer, pourquoi, et un message prêt à envoyer sur WhatsApp.
-- Suivi des prospects, des recommandations (contacts donnés par les clients), carte de fidélité envoyée par lien.
+- Contacts en un seul endroit : clients, prospects (par étape : à qualifier, contacté, en échange, rendez-vous, proposition, converti), partenaires pro (commerces, praticiens, associations), recommandations et mises en relation avec leur suivi.
+- Trouver (Pro) : des commerces et lieux réels près de chez soi, tirés de l'annuaire public des entreprises de l'État, classés par un score expliqué. Aucun numéro ni email inventé, aucun contact automatique.
+- Indicateurs : clients actifs, fidélisation, réachat, relances faites à temps, chiffre d'affaires, conversion des prospects, avec la formule de chaque calcul.
+- Carte de fidélité envoyée par lien.
 - Coach IA : idées de messages et d'organisation, y compris à partir d'une capture de conversation.
 - Import des clients depuis une photo (cahier, liste, capture de back-office).
 - Équipes : une responsable d'équipe invite ses membres avec son lien ; elle ne voit jamais leurs clients. Les équipes sont activées par Recharge.

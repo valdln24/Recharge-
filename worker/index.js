@@ -15,6 +15,7 @@ import { morningDigest, digestOff } from "./digest.js";
 import { teamMinCheck, toNormalPrice } from "./teammin.js";
 import { leadFreeCheck, directPayers, LEAD_FREE_AT } from "./leadfree.js";
 import { adminRoute, isAdmin } from "./admin.js";
+import { prospectSearch, METIERS } from "./prospect-search.js";
 import { stripeWebhook, recSummary, gainsSweep, ibanOk, ibanEncrypt, RATE as REC_RATE, MIN_PAYOUT } from "./gains.js";
 import { checkout, confirm, portal, refreshPlan, cancelSub, pauseSub, BillingError, stripe as stripeApi, netAmount as netAmountOf } from "./billing.js";
 export { Quota, Store };
@@ -130,6 +131,8 @@ async function route(request, env, url, ctx) {
       const un = c.under_id ? await env.DB.prepare("SELECT email, group_name FROM users WHERE id = ?").bind(c.under_id).first() : null;
       if (t) team = { name: t.name, code: t.code, group: un ? (un.group_name || un.email.split("@")[0]) : "" }; }
     return json({ code: c.code, month: c.price_month, year: c.price_year, team }); }
+  if (p === "/api/prospect/metiers" && m === "GET") return json({ metiers: Object.entries(METIERS).map(([k, v]) => ({ k, label: v.label })) });
+  if (p === "/api/prospect/search" && m === "GET") { const u = await auth(request, env); const r = await prospectSearch(env, u, planOf(env, u), url); return json(r.body, r.status); }
   if (p === "/api/team" && m === "GET") return teamInfo(request, env, url);
   if (p === "/api/team/join" && m === "POST") return teamJoin(request, env);
   if (p === "/api/team/create" && m === "POST") return teamCreateFree(request, env, url);

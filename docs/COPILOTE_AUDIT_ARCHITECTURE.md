@@ -192,16 +192,16 @@ Découpage du fichier unique : on sort d'abord **le CSS** (`app.css`) et **les c
 | **1** ✓ | Design system : nouveaux tokens, verre, icônes (fait le 13/12, CSS resté dans index.html) | — |
 | **2** ✓ | `kpi.js` + tests : formules section 2.4 (fait le 13/12 ; taux de réponse par canal : attend les mises en relation) | 1 |
 | **3** ½ | Aujourd'hui : vue d'ensemble (4 chiffres) et briefing local faits le 13/12 ; restent : raison/échéance/Reporter sur chaque action, agenda | 1, 2 |
-| **4** | Contacts : vue unique, tableau de bord, Partenaires pro, tags, source, doublons, statistiques Clients | 2 |
-| **5** | Navigation 5 espaces (mobile + barre latérale ordinateur) | 3, 4 |
-| **6** | Prospection : pipeline (étapes + Kanban), mises en relation, recommandations, stats | 4 |
-| **7** | Moteur « Trouver des prospects » (API entreprises), score expliqué, recherches enregistrées | 6 + accord sur la source |
-| **8** | Coach contextuel + actions proposées | 3 |
+| **4** ✓ | Contacts : une rubrique (Clients, Prospects, Partenaires, Recos, Trouver), Partenaires pro (S.contacts), doublons, source (fait le 13/12 ; restent tags et statistiques Clients) | 2 |
+| **5** ✓ | Navigation : Aujourd'hui · Contacts · + · Équipe (équipes seulement) · Coach, Menu en haut à droite (fait le 13/12) | 3, 4 |
+| **6** ✓ | Prospection : 7 étapes (barre de comptage + filtre), mises en relation (S.intros, 4 types, 13 statuts, prochaine action), recommandations reçues (fait le 13/12 ; reste la vue Kanban) | 4 |
+| **7** ✓ | Moteur « Trouver » : worker/prospect-search.js, annuaire public de l'État, 12 types de lieux, score expliqué (SCORE_W), 20 recherches/jour, Pro seulement, tests node tests/run-psearch.mjs (fait le 13/12 ; reste : recherches enregistrées) | 6 |
+| **8** ½ | Coach contextuel : rubrique d'origine (page), étapes, partenaires, mises en relation et constats du briefing envoyés au coach (fait le 13/12) ; restent les actions proposées en un appui | 3 |
 | **9** | Équipe : plan d'accompagnement, KPI équipe sur 7/30/90 j | 2 |
-| **10** | Landing page (nouvelle accroche, vraies captures) | 3, 4, 6 |
+| **10** ½ | Landing : accroche « Ne laissez plus votre activité perdre des opportunités », 4 résultats (fait le 13/12) ; restent les vraies captures | 3, 4, 6 |
 | **11** | Google Calendar (OAuth, lecture seule d'abord) | [À COMPLÉTER : priorité] |
 
-## 4. Décisions à prendre par Valentin
+## 4. Décisions (toutes acceptées par Valentin le 13/12)
 
 1. CTA du site : « Essayer gratuitement » alors que l'offre gratuite n'est plus proposée ?
 2. Partir de la branche du 12/12 (`claude/loving-gates-pu6mxl`) pour le copilote ?

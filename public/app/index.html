@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Recharge">
-<meta name="description" content="Recharge : vos relances clients au bon moment.">
+<meta name="description" content="Recharge : ne laissez plus votre activité perdre des opportunités.">
 <link rel="canonical" href="https://getrecharge.fr/app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Recharge">
@@ -1261,8 +1261,19 @@ body{background:
 nav.tabs .in{background:var(--glass)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-line)!important;
   box-shadow:var(--glass-shadow),0 0 0 1px rgba(255,255,255,.35) inset!important;position:relative;overflow:hidden}
 nav.tabs .in::before{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none;border-radius:inherit}
+@media (max-width:759px){
 nav.tabs{left:12px!important;right:12px!important;bottom:calc(10px + var(--badge) + env(safe-area-inset-bottom))!important;padding:0!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
 nav.tabs .in{border-radius:999px!important;padding:6px 8px!important;max-width:520px!important;margin:0 auto}
+}
+/* Rubriques (13/12) : Aujourd'hui · Contacts · + · Équipe · Coach pour une équipe ; sinon Aujourd'hui · Contacts · + · Coach · Menu.
+   Avec une équipe, le Menu passe en haut à droite. */
+nav.tabs .tab[data-tab="team"]{display:none}
+body.has-team nav.tabs .tab[data-tab="team"]{display:flex}
+body.has-team nav.tabs .tab[data-tab="settings"]{display:none}
+.topmenu{display:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(32,33,36,.08);background:rgba(255,255,255,.7);place-items:center;color:var(--ink)}
+.topmenu svg{width:20px;height:20px}
+body.has-team .topmenu{display:inline-grid}
+@media (min-width:760px){body.has-team nav.tabs .tab[data-tab="settings"]{display:flex}body.has-team .topmenu{display:none}}
 nav.tabs .tab{color:rgba(32,33,36,.55);font-weight:600;padding:6px 2px!important;border-radius:999px}
 nav.tabs .tab.on{color:var(--o-text)!important;background:rgba(244,119,50,.10)}
 nav.tabs .tab.on svg{width:24px!important;height:24px!important;padding:0!important;margin:0!important;background:none!important;color:inherit!important;box-shadow:none!important}
@@ -1333,6 +1344,29 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .kp-d{font-size:.74rem;font-weight:700;color:var(--ink-3)}.kp-d.up{color:#1E9A5B}.kp-d.dn{color:#D14343}
 .kp-def{font-size:.76rem;color:var(--ink-2);margin-top:6px;line-height:1.35}
 @media (min-width:700px){.kpg{grid-template-columns:repeat(3,1fr)}}
+
+/* Contacts : rubriques, étapes, Trouver */
+.cseg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px 0 12px;padding:4px;border-radius:999px;background:var(--glass,rgba(255,255,255,.7));border:1px solid var(--glass-line,rgba(0,0,0,.06));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.cseg::-webkit-scrollbar{display:none}
+.cseg{border-radius:20px}
+.cseg button{flex:1 1 0;min-width:0;border:0;background:none;font:inherit;font-weight:600;font-size:.8rem;color:#5f6368;padding:7px 4px;border-radius:16px;white-space:nowrap;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.cseg button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.cseg button small{font-weight:700;font-size:.74rem;opacity:.55}
+@media (max-width:420px){.cseg{padding:3px;gap:2px}.cseg button{font-size:.74rem;padding:7px 2px;letter-spacing:-.01em}}
+.cseg button.on{background:#fff;color:#202124;box-shadow:0 1px 6px rgba(32,33,36,.1)}
+.stbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px 0 4px}
+.stbar::-webkit-scrollbar{display:none}
+.stbar button{flex:0 0 auto;min-width:78px;border:1px solid var(--glass-line,rgba(0,0,0,.06));background:var(--glass,#fff);border-radius:14px;padding:8px 10px;text-align:left;font:inherit;cursor:pointer}
+.stbar button b{display:block;font-size:1.1rem;color:#202124}
+.stbar button small{font-size:.72rem;color:#5f6368}
+.stbar button.on{border-color:#F47732;background:#FFF0E6}
+.frow{align-items:flex-start}
+.frow .btns{flex-direction:column;gap:6px}
+.why summary{cursor:pointer;font-size:.8rem;color:#5f6368;list-style:none;margin-top:6px}
+.why summary::-webkit-details-marker{display:none}
+.why .sc{display:inline-block;min-width:30px;text-align:center;font-weight:700;color:#E8621C;background:#FFF0E6;border-radius:8px;padding:1px 6px;margin-right:4px}
+.findf select.input{appearance:auto}
+.why p{white-space:normal;overflow:visible;text-overflow:clip}
 </style>
 </head>
 <body>
@@ -1344,15 +1378,16 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 <div class="vbar" id="vbar" hidden><span><b>Mode démo</b> · rien n'est enregistré</span></div>
 <header class="topbar" id="topbar"><div class="in">
   <div class="brand"><svg class="logo-svg" viewBox="10 40 620 125" style="height:26px;width:auto" role="img" aria-label="Recharge"><g class="rmark"><defs><linearGradient id="rgappindexhtml1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59A4A"/><stop offset=".5" stop-color="#DB6578"/><stop offset="1" stop-color="#7C7CF2"/></linearGradient></defs><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="url(#rgappindexhtml1)" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="#7B83F6" stroke="#7B83F6" stroke-width="3" stroke-linejoin="round"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></g><path d="M214.5 135.0H230.625V109.640625C230.625 102.609375 234.609375 98.578125 240.375 98.578125C242.71875 98.578125 245.578125 98.671875 246.75 98.71875V85.40625C245.4375 85.359375 244.078125 85.3125 242.34375 85.3125C235.734375 85.3125 232.03125 87.9375 230.25 94.21875H230.109375V85.5H214.5ZM272.83875 136.125C285.354375 136.125 295.33875 129.140625 297.166875 119.15625H282.6825C281.510625 122.4375 278.135625 124.5 273.40125 124.5C267.02625 124.5 263.27625 120.515625 263.08875 114.234375H297.541875V109.875C297.541875 94.875 287.27625 84.375 272.416875 84.375C257.745 84.375 247.33875 95.15625 247.33875 110.25C247.33875 125.34375 257.65125 136.125 272.83875 136.125ZM263.1825 104.578125C263.885625 99.375 267.40125 96.28125 272.83875 96.28125C278.229375 96.28125 281.791875 99.375 282.495 104.578125ZM324.943125 136.125C338.95875 136.125 348.89625 127.5 349.224375 115.40625H333.615C333.005625 120.234375 330.0525 123.328125 325.27125 123.328125C319.27125 123.328125 315.70875 118.359375 315.70875 110.25C315.70875 102.140625 319.224375 97.171875 325.27125 97.171875C330.0525 97.171875 333.14625 100.21875 333.661875 104.953125H349.224375C348.52125 92.8125 338.724375 84.375 324.943125 84.375C309.615 84.375 299.349375 94.875 299.349375 110.25C299.349375 125.671875 309.615 136.125 324.943125 136.125ZM369.219375 108.09375C369.219375 101.34375 372.500625 98.203125 377.61 98.203125C382.719375 98.203125 385.6725 101.390625 385.6725 107.25V135.0H401.7975V103.875C401.7975 91.6875 395.51625 84.421875 384.781875 84.421875C377.51625 84.421875 372.5475 87.703125 369.219375 93.140625V65.15625H353.094375V135.0H369.219375ZM423.058125 135.84375C430.0425 135.84375 434.495625 133.40625 437.44875 128.0625H437.63625V135.0H453.38625V101.671875C453.38625 90.75 445.464375 84.421875 431.07375 84.421875C416.73 84.421875 408.620625 90.796875 407.9175 101.53125H422.9175C423.245625 98.15625 426.01125 96.0 430.51125 96.0C434.776875 96.0 437.401875 98.015625 437.401875 100.96875V101.203125C437.401875 104.15625 434.1675 104.859375 425.308125 105.609375C414.76125 106.453125 406.089375 110.0625 406.089375 121.171875C406.089375 131.015625 413.1675 135.84375 423.058125 135.84375ZM427.98 125.296875C424.0425 125.296875 421.370625 123.46875 421.370625 120.421875C421.370625 117.1875 424.464375 115.40625 428.776875 114.75C432.76125 114.09375 435.808125 113.484375 437.5425 112.6875V117.1875C437.5425 122.0625 433.370625 125.296875 427.98 125.296875ZM459.50625 135.0H475.63125V109.640625C475.63125 102.609375 479.615625 98.578125 485.38125 98.578125C487.725 98.578125 490.584375 98.671875 491.75625 98.71875V85.40625C490.44375 85.359375 489.084375 85.3125 487.35 85.3125C480.740625 85.3125 477.0375 87.9375 475.25625 94.21875H475.115625V85.5H459.50625ZM518.829375 155.25C534.298125 155.25 544.048125 148.40625 544.048125 132.28125V85.5H528.016875V92.4375H527.97C524.87625 87.234375 520.048125 84.421875 513.62625 84.421875C501.06375 84.421875 492.345 95.015625 492.345 109.734375C492.345 124.265625 500.7825 134.671875 513.766875 134.671875C520.235625 134.671875 525.345 132.09375 527.97 126.234375H528.016875V133.875C528.016875 140.4375 524.829375 143.8125 518.829375 143.8125C514.18875 143.8125 511.048125 141.9375 510.204375 138.84375H494.7825C496.2825 148.359375 503.595 155.25 518.829375 155.25ZM518.266875 122.015625C512.360625 122.015625 508.704375 117.328125 508.704375 109.453125C508.704375 101.625 512.360625 96.9375 518.266875 96.9375C524.360625 96.9375 528.5325 101.859375 528.5325 109.453125C528.5325 117.09375 524.360625 122.015625 518.266875 122.015625ZM573.605625 136.125C586.12125 136.125 596.105625 129.140625 597.93375 119.15625H583.449375C582.2775 122.4375 578.9025 124.5 574.168125 124.5C567.793125 124.5 564.043125 120.515625 563.855625 114.234375H598.30875V109.875C598.30875 94.875 588.043125 84.375 573.18375 84.375C558.511875 84.375 548.105625 95.15625 548.105625 110.25C548.105625 125.34375 558.418125 136.125 573.605625 136.125ZM563.949375 104.578125C564.6525 99.375 568.168125 96.28125 573.605625 96.28125C578.99625 96.28125 582.55875 99.375 583.261875 104.578125Z" fill="#111111"/><path d="M614.793125 135.890625C619.668125 135.890625 623.605625 131.953125 623.605625 127.03125C623.605625 122.15625 619.668125 118.21875 614.793125 118.21875C609.918125 118.21875 605.980625 122.15625 605.980625 127.03125C605.980625 131.953125 609.918125 135.890625 614.793125 135.890625Z" fill="#7B83F6"/></svg></div>
-  <div style="display:flex;gap:8px;align-items:center"><button class="micbtn" data-act="voice" aria-label="Saisir une vente en une phrase"><svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg><span>Dicter</span></button><div class="pill" id="topMeta"></div></div>
+  <div style="display:flex;gap:8px;align-items:center"><button class="topmenu" data-tab="settings" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="micbtn" data-act="voice" aria-label="Saisir une vente en une phrase"><svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg><span>Dicter</span></button><div class="pill" id="topMeta"></div></div>
 </div></header>
 
 <main id="app"></main>
 
 <nav class="tabs"><div class="in">
   <button class="tab" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 1-7.4 4.3"/><path d="M12 8v4l2.5 2"/></svg><span id="tabDot"></span>Aujourd'hui</button>
-  <button class="tab" data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c-.4-2.6-1.8-4.3-3.8-5.1"/></svg>Clients</button>
+  <button class="tab" data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c-.4-2.6-1.8-4.3-3.8-5.1"/></svg>Contacts</button>
   <button class="plus" id="fab" data-act="newSale" aria-label="Ajouter une vente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="tab" data-tab="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><circle cx="5.5" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/><path d="M8 20c.5-3 2-4.6 4-4.6s3.5 1.6 4 4.6M2.5 20c.3-1.8 1.3-3 3-3.3M21.5 20c-.3-1.8-1.3-3-3-3.3"/></svg>Équipe</button>
   <button class="tab" data-tab="coach"><svg viewBox="40 40 120 120" fill="none" aria-hidden="true"><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" stroke="currentColor" stroke-width="13"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="currentColor"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="currentColor"/></svg>Coach</button>
   <button class="tab" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>Menu</button>
 </div></nav>
@@ -1661,7 +1696,8 @@ async function pullNow() {
 /* Les vraies données (clients, ventes, relances, prospects…) : l'appli change seule le plan du jour à l'ouverture,
    ce n'est pas une raison de demander « quelles données garder ? ». On ne pose la question que si de vraies données ont changé ici. */
 const CORE_KEYS = ["clients", "sales", "events", "prospects", "products", "follow", "profile", "coachMem", "promo"];
-function coreHash(d) { const t = JSON.stringify(CORE_KEYS.map(k => d && d[k])); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+/* partenaires et mises en relation : comptés seulement s'il y en a (anciens comptes inchangés) */
+function coreHash(d) { const t = JSON.stringify(CORE_KEYS.map(k => d && d[k]).concat(["contacts", "intros"].filter(k => d && d[k] && d[k].length).map(k => d[k]))); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
 async function newerOnServer(backup) {
   if (sync.dirty && sync.base !== undefined && coreHash(S) !== sync.base) return askConflict(backup);   // vrais changements des deux côtés : on demande
   if (sync.dirty && sync.base === undefined && hasRealData(S)) return askConflict(backup);
@@ -2595,7 +2631,7 @@ function openAccountForm(mode) {
   const lockLogin = mode === "login" && !session;   // « Se connecter » : pas de croix vers la version gratuite
   openSheet(`<div class="shead"><h3>${mode === "login" ? "Me connecter" : mode === "parrain" ? "Mon lien de recommandation" : mode === "equipe" ? "Rejoindre mon équipe" : mode === "place" ? "Prendre ma place" : mode === "gratuit" ? "Créer mon compte" : "Passer à la version complète"}</h3>${closeBtn}</div>
     ${mode === "gratuit" ? `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe, pas de carte bancaire.</p>
-    <ul class="perks"><li>🔁 <b>Vos clients rachètent</b> : Recharge vous dit qui relancer, au bon moment</li><li>💬 Le message est <b>déjà écrit</b>, à envoyer en un appui</li><li>☁️ Tout est <b>sauvegardé</b> et vous suit sur un nouveau téléphone</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>` : mode === "place" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe ni carte bancaire. Vous recevez un lien de connexion, puis vous prenez votre place dans l'équipe.</p>` : mode === "equipe" ? `<p class="lede" style="margin-top:8px">Créez votre compte avec votre email, sans mot de passe : vous rejoignez ensuite votre équipe en payant votre part.</p>` : mode === "parrain" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe. Vous recevez un lien de connexion, puis votre lien d'invitation s'affiche ici.</p>` : mode === "login" ? `<p class="lede" style="margin-top:8px">Indiquez l'email de votre compte : vous recevez un lien et un code pour retrouver vos clients.</p>` : `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe. Vous recevez un lien et un code pour vous connecter.</p>
+    <ul class="perks"><li>🔁 <b>Plus aucun client oublié</b> : Recharge vous dit qui recontacter, et pourquoi</li><li>💬 Le message est <b>déjà écrit</b>, à envoyer en un appui</li><li>☁️ Tout est <b>sauvegardé</b> et vous suit sur un nouveau téléphone</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>` : mode === "place" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe ni carte bancaire. Vous recevez un lien de connexion, puis vous prenez votre place dans l'équipe.</p>` : mode === "equipe" ? `<p class="lede" style="margin-top:8px">Créez votre compte avec votre email, sans mot de passe : vous rejoignez ensuite votre équipe en payant votre part.</p>` : mode === "parrain" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe. Vous recevez un lien de connexion, puis votre lien d'invitation s'affiche ici.</p>` : mode === "login" ? `<p class="lede" style="margin-top:8px">Indiquez l'email de votre compte : vous recevez un lien et un code pour retrouver vos clients.</p>` : `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe. Vous recevez un lien et un code pour vous connecter.</p>
     <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos clients, prospects et relances</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>♾️ <b>Clients illimités</b></li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>
     <p class="hint" style="margin-top:6px">${hasRealData(S) ? "Vos données de ce téléphone seront envoyées sur votre compte, sans rien perdre." : ""}</p>`}
     <form id="accForm" autocomplete="on"><label class="field"><span>Votre email</span><input class="input" id="accEmail" type="email" inputmode="email" autocomplete="email" required placeholder="vous@exemple.fr" value="${esc(loginEmail || "")}"></label>
@@ -2973,6 +3009,7 @@ const discountOn = () => !!S.settings.discountOn && S.settings.vipPct > 0;
 const vipPerk = () => discountOn() ? `${S.settings.vipPct} % de remise sur chaque commande` : "";
 function migrate(d) {
   if (!Array.isArray(d.prospects)) d.prospects = [];
+  for (const k of ["contacts", "intros"]) if (!Array.isArray(d[k])) d[k] = [];   // copilote : partenaires pro et mises en relation
   for (const k of ["clients", "sales", "events"]) if (!Array.isArray(d[k])) d[k] = [];
   d.settings = { ...SET_DEFAULTS, ...(d.settings || {}) };
   // Relance 5 jours avant la fin du produit (avant : 3 jours) : appliqué une fois à tous les comptes
@@ -3773,7 +3810,7 @@ function viewGate() {
   const local = hasRealData(S);
   return `<div class="gate">
     <div class="gate-mark"><svg viewBox="38 38 124 124" aria-hidden="true"><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="url(#rgMark)" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="#7B83F6" stroke="#7B83F6" stroke-width="3" stroke-linejoin="round"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></svg></div>
-    <h1>Vos clients rachètent.<br><span>Au bon moment.</span></h1>
+    <h1>Ne laissez plus votre activité<br><span>perdre des opportunités.</span></h1>
     <p class="lede">Connectez-vous à votre compte : vos clients, vos prospects et vos relances sont sauvegardés et vous suivent sur tous vos appareils.</p>
     ${local ? `<div class="notice"><span>Des clients sont déjà enregistrés sur ce téléphone : ils sont gardés et partent sur votre compte dès la connexion.</span></div>` : ""}
     <button class="btn primary" data-act="accLogin">Me connecter</button>
@@ -3783,13 +3820,14 @@ function viewGate() {
   </div>`;
 }
 let planLeft = null;   // actions restantes du plan du jour (calculé par l'accueil), pour la pastille de l'onglet
+let coachFrom = "";   // rubrique d'où vient la question au coach (contexte, jamais de données en plus)
 function render() {
+  if (tab !== "coach") coachFrom = tab === "clients" ? "contacts-" + ctab : tab;
   document.body.classList.toggle("gated", gated());
   if (gated()) { app.innerHTML = viewGate(); return; }
   if (DEMO_ONLY) { tab = "coach"; document.body.classList.add("only-coach"); }
   document.body.dataset.view = tab;   // pour adapter la mise en page (coach plein écran sur tablette). Surtout pas data-tab : le clic global le prendrait pour un bouton d'onglet
-  { const tb = document.querySelector('nav.tabs .tab[data-tab="clients"], nav.tabs .tab[data-tab="team"]'), want = inTeam() ? "team" : "clients";   // équipe : « Équipe » à la place de « Clients » (les clients restent dans le Menu)
-    if (tb && tb.dataset.tab !== want) { tb.dataset.tab = want; tb.lastChild.textContent = want === "team" ? "Équipe" : "Clients"; }
+  { document.body.classList.toggle("has-team", inTeam());   // rubriques : Équipe seulement pour une personne dans une équipe (pas en Pro ni en Essentiel seuls)
     if (tab === "team" && !inTeam()) tab = "today"; }
   document.querySelectorAll("nav.tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   const n = planLeft != null ? planLeft : Math.min(MAX_TODAY, todayList().length);   // le même nombre que « actions dans votre plan du jour »
@@ -3798,7 +3836,7 @@ function render() {
   if (tab === "dev" || tab === "map") document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
   app.innerHTML = `<div class="enter">${({ today: viewToday, clients: viewClients, results: viewResults, settings: viewSettings, dev: viewDev, map: viewMap, coach: viewCoach, team: viewTeam })[tab]()}</div>`;
   document.getElementById("coachFab").classList.add("hidden");   // le coach est dans la barre du bas
-  if (tab === "results" || (tab === "clients" && inTeam())) document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
+  if (tab === "results") document.querySelector('nav.tabs .tab[data-tab="settings"]').classList.add("on");
   if (tab === "dev") mountDev();
   if (tab === "coach" && hasAI()) maybeCoachQuiz();
   if (tab === "map") mountMap();
@@ -4181,6 +4219,7 @@ function viewToday() {
 
   h += followToday();
   h += briefingHTML();
+  h += copDueHTML();
   const keys = list.map(x => x.k);
   if (!keys.includes(openCard) && openCard !== "none") openCard = keys[0] || null;
   if (coachF) h += `<p class="hint" style="margin-top:14px">Filtre : <b>${DOMAINS[coachF][1]}</b> · <button class="linkbtn" style="display:inline;margin:0" data-act="coachF" data-d="${coachF}">tout afficher</button></p>`;
@@ -4372,17 +4411,17 @@ function viewProspects(q) {
   const t = today(), open = x => x.status === "open" || x.status === "lost";
   const F = [["all", "Tous", () => true], ["due", "À relancer", x => open(x) && x.next && x.next <= t], ["hot", "🔥 Chauds", x => x.status === "open" && pHeat(x) === "chaud"], ["new", "Nouveaux", x => open(x) && diff(t, x.createdAt || t) <= 30],
     ["reco", "Recommandation", x => open(x) && diff(t, x.createdAt || t) >= 90], ["won", "Devenus clients", x => x.status === "client"]];
-  const f = (F.find(z => z[0] === pfilter) || F[0])[2];
+  const f = pfilter.startsWith("st:") ? (x => stageOf(x) === pfilter.slice(3)) : (F.find(z => z[0] === pfilter) || F[0])[2];
   const list = S.prospects.filter(x => (!q || x.name.toLowerCase().includes(q) || (x.phone || "").replace(/\s/g, "").includes(q.replace(/\s/g, "")) || (x.interest || "").toLowerCase().includes(q) || (x.city && x.city.n.toLowerCase().includes(q))) && f(x))
     .sort((a, b) => (open(a) ? 0 : 1) - (open(b) ? 0 : 1) || (a.next || "9").localeCompare(b.next || "9") || a.name.localeCompare(b.name, "fr"));
-  let h = `<button class="btn soft" data-act="newProspect">+ Nouveau prospect</button>`;
+  let h = `<button class="btn soft" data-act="newProspect">+ Nouveau prospect</button>` + stageBarHTML();
   h += `<div class="fchips">${F.map(([k, l, fn]) => `<button class="${pfilter === k ? "on" : ""}" data-act="pfilter" data-f="${k}">${l} <small>${S.prospects.filter(fn).length}</small></button>`).join("")}</div>`;
   if (list.length) {
     h += `<div class="card">`;
     for (const x of list) {
       const due = open(x) && x.next && x.next <= t, since = diff(t, x.createdAt || t);
       const chip = x.status === "client" ? `<span class="chip done">Client</span>` : due ? `<span class="chip soon">À relancer</span>` : since >= 90 ? `<span class="chip ok">🤝 Reco</span>` : `<span class="chip ok num">${x.next ? fmt(x.next) : "–"}</span>`;
-      const line1 = [x.status !== "client" ? `${HEAT[pHeat(x)][0]} ${HEAT[pHeat(x)][1]}${x.contacts ? ` · relance ${Math.min(x.contacts, P_GOAL)}/${P_GOAL}` : ""}` : "", x.city ? "🏠 " + esc(x.city.n) : "", x.where ? "📍 " + whereLabel(x.where) : refNameOf(x) ? "🤝 De la part de " + esc(firstName(refNameOf(x))) : "", `depuis ${duration(x.createdAt || t)}`].filter(Boolean).join(" · ");
+      const line1 = [x.status === "open" ? lbl(STAGES, stageOf(x)) : "", x.status !== "client" ? `${HEAT[pHeat(x)][0]} ${HEAT[pHeat(x)][1]}${x.contacts ? ` · relance ${Math.min(x.contacts, P_GOAL)}/${P_GOAL}` : ""}` : "", x.city ? "🏠 " + esc(x.city.n) : "", x.where ? "📍 " + whereLabel(x.where) : refNameOf(x) ? "🤝 De la part de " + esc(firstName(refNameOf(x))) : "", `depuis ${duration(x.createdAt || t)}`].filter(Boolean).join(" · ");
       h += `<button class="crow" data-act="pfiche" data-id="${x.id}"><span class="avatar ${due ? "" : "blue"}">${esc(initials(x.name))}</span>
         <span class="grow"><b>${esc(x.name)}</b>${exTag(x)}<div class="meta2">${line1}</div>${x.interest ? `<div class="meta3">💡 ${esc(x.interest)}</div>` : ""}</span>
         <span class="rside">${chip}<small class="cic">${contactIcons(x)}</small></span></button>`;
@@ -4393,13 +4432,184 @@ function viewProspects(q) {
   else if (!list.length) h += `<p class="empty">Aucun prospect ne correspond.</p>`;
   return h;
 }
+/* ---------- Copilote, lots 4 à 7 : étapes des prospects, partenaires pro, recommandations et mises en relation, Trouver ----------
+   Tout reste dans le téléphone et la sauvegarde du compte (S.contacts, S.intros) ; rien n'est jamais visible par l'équipe. */
+const STAGES = [["qualifier", "À qualifier"], ["contacte", "Contacté"], ["echange", "En échange"], ["rdv", "Rendez-vous"], ["propose", "Proposition faite"], ["converti", "Converti"], ["perdu", "Pas intéressé"]];
+const stageOf = x => x.status === "client" ? "converti" : x.status === "lost" ? "perdu" : x.stage && !(x.stage === "qualifier" && x.contacts) ? x.stage : x.contacts ? "contacte" : "qualifier";
+const PRO_ST = [["acontacter", "À contacter"], ["discussion", "En discussion"], ["partenaire", "Partenaire"], ["plustard", "Pas pour l'instant"]];
+const INTRO_TYPES = [["directe", "Mise en relation directe"], ["reco", "Recommandation"], ["partenaire", "Via un partenaire"], ["recherche", "Suite à une recherche"]];
+const INTRO_ST = [["aproposer", "À proposer"], ["demandee", "Demandée"], ["acceptee", "Acceptée"], ["presentee", "Présentation faite"], ["rdv", "Rendez-vous fixé"], ["discussion", "En discussion"], ["attente", "En attente"],
+  ["cliente", "Devenue cliente"], ["partenaire", "Devenue partenaire"], ["recue", "Recommandation reçue"], ["remerciee", "Remerciement envoyé"], ["refusee", "Refusée"], ["sanssuite", "Sans suite"]];
+const INTRO_DONE = ["cliente", "partenaire", "remerciee", "refusee", "sanssuite"];
+const lbl = (L, k) => (L.find(z => z[0] === k) || L[0])[1];
+const recoGiven = () => S.clients.concat(S.prospects.filter(x => x.status !== "client")).filter(x => !x.archived && (x.referredBy || x.referredByName));
+const recoCount = () => recoGiven().length + (S.intros || []).filter(i => !i.archived && !INTRO_DONE.includes(i.status)).length;
+const copDue = () => [...(S.contacts || []).filter(c => !c.archived && c.next && c.next <= today()), ...(S.intros || []).filter(i => !i.archived && !INTRO_DONE.includes(i.status) && i.next && i.next <= today())];
+function copDueHTML() {
+  const d = copDue(); if (!d.length) return "";
+  return `<div class="notice"><span>${plural(d.length, "partenaire ou mise en relation à suivre aujourd'hui", "partenaires ou mises en relation à suivre aujourd'hui")}.</span><button class="btn sm orange" data-act="goCtab" data-c="${(S.contacts || []).some(c => !c.archived && c.next && c.next <= today()) ? "pros" : "recos"}">Voir</button></div>`;
+}
+function stageBarHTML() {
+  const open = S.prospects.filter(x => !x.archived);
+  if (open.length < 2) return "";
+  return `<div class="stbar">${STAGES.map(([k, l]) => { const n = open.filter(x => stageOf(x) === k).length; return `<button class="${pfilter === "st:" + k ? "on" : ""}" data-act="pfilter" data-f="st:${k}"><b class="num">${n}</b><small>${l}</small></button>`; }).join("")}</div>`;
+}
+/* Partenaires pro : commerces, praticiens, associations… avec qui travailler (dépôt, atelier, échange de recommandations) */
+function viewPros(q) {
+  const list = (S.contacts || []).filter(c => c.kind === "pro" && !c.archived && (!q || (c.name + " " + (c.activity || "") + " " + (c.city ? c.city.n : "")).toLowerCase().includes(q)))
+    .sort((a, b) => (a.next || "9").localeCompare(b.next || "9") || a.name.localeCompare(b.name, "fr"));
+  let h = `<p class="lede">Commerces, praticiens, associations : les partenaires qui vous envoient des clients ou vous ouvrent leurs portes.</p>
+    <button class="btn soft" data-act="proNew">+ Nouveau partenaire</button>`;
+  if (list.length) {
+    h += `<div class="card">`;
+    for (const c of list) {
+      const due = c.next && c.next <= today();
+      h += `<button class="crow" data-act="proOpen" data-id="${c.id}"><span class="avatar ${due ? "" : "blue"}">${esc(initials(c.name))}</span>
+        <span class="grow"><b>${esc(c.name)}</b><div class="meta2">${[c.activity && esc(c.activity), c.city && esc(c.city.n), lbl(PRO_ST, c.status)].filter(Boolean).join(" · ")}</div>${c.nextWhat ? `<div class="meta3">${esc(c.nextWhat)}</div>` : ""}</span>
+        <span class="rside">${due ? `<span class="chip soon">À faire</span>` : c.next ? `<span class="chip ok num">${fmt(c.next)}</span>` : ""}</span></button>`;
+    }
+    h += `</div>`;
+  } else h += `<p class="empty">${q ? "Aucun partenaire ne correspond." : "Aucun partenaire pour l'instant.<br>Un salon de coiffure, une salle de sport, une pharmacie… Notez-les ici, ou trouvez-en avec « Trouver »."}</p>`;
+  return h;
+}
+function openProForm(id, pre = {}) {
+  const c = id ? (S.contacts || []).find(z => z.id === id) : null, v = c || pre;
+  openSheet(`<div class="shead"><h3>${c ? esc(c.name) : "Nouveau partenaire"}</h3>${closeBtn}</div>
+    ${c ? contactBtns({ ...c, id: "" }).replace(/<button class="cbtn" data-act="genOpen"[^]*?<\/button>/, "") : ""}
+    <form id="proForm" data-id="${c ? c.id : ""}" autocomplete="off">
+      <label class="field"><span>Nom</span><input class="input" id="coName" required placeholder="ex. : Salon Belle Mèche" value="${esc(v.name || "")}"></label>
+      <label class="field"><span>Activité <i>· facultatif</i></span><input class="input" id="coAct" placeholder="ex. : salon de coiffure" value="${esc(v.activity || "")}"></label>
+      <label class="field"><span>Ville <i>· facultatif</i></span><input class="input" id="coCity" list="cityList-co" data-city="1" value="${esc(v.city ? cityLabel(v.city) : v.cityText || "")}" autocomplete="off"></label><datalist id="cityList-co"></datalist>
+      <div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>Téléphone</span><input class="input" id="coPhone" type="tel" inputmode="tel" value="${esc(v.phone || "")}" placeholder="facultatif"></label>
+        <label class="field"><span>Email</span><input class="input" id="coEmail" type="email" value="${esc(v.email || "")}" placeholder="facultatif"></label></div>
+      <label class="field"><span>Instagram <i>· facultatif</i></span><input class="input" id="coInsta" value="${esc(v.insta || "")}" placeholder="@compte"></label>
+      <div class="field"><span>Où en êtes-vous ?</span><div class="pchips">${PRO_ST.map(([k, l]) => `<button type="button" class="pchip ${(v.status || "acontacter") === k ? "on" : ""}" data-act="pickOne" data-k="${k}">${l}</button>`).join("")}</div></div>
+      <label class="field"><span>Prochaine action <i>· facultatif</i></span><input class="input" id="coWhat" placeholder="ex. : proposer un atelier en janvier" value="${esc(v.nextWhat || "")}"></label>
+      <label class="field"><span>Le</span><input class="input" id="coNext" type="date" value="${v.next || addDays(today(), 2)}"></label>
+      <label class="field"><span>Notes <i>· facultatif</i></span><input class="input" id="coNote" value="${esc(v.note || "")}"></label>
+      ${v.source ? `<p class="hint">Source : ${esc(v.source)}</p>` : ""}
+      <button class="btn primary" style="margin-top:16px" type="submit">Enregistrer</button>
+    </form>
+    ${c ? `<button class="btn outline" style="margin-top:8px" data-act="introNew" data-pro="${c.id}">Noter une mise en relation avec ${esc(c.name)}</button>
+      <button class="btn soft" style="margin-top:8px" data-act="brfCoachQ" data-q="${esc(`Comment proposer un partenariat à ${c.name}${c.activity ? ` (${c.activity})` : ""} ? Donne-moi le premier message.`)}">Préparer avec le coach</button>
+      <button class="btn danger" style="margin-top:22px" data-act="proArchive" data-id="${c.id}">Retirer ce partenaire</button>` : ""}`);
+}
+function submitPro(form) {
+  const name = document.getElementById("coName").value.trim(); if (!name) return toast("Indiquez le nom.");
+  const snap = snapshot(); S.contacts = S.contacts || [];
+  let c = form.dataset.id ? S.contacts.find(z => z.id === form.dataset.id) : null; const isNew = !c;
+  if (!c) { c = { id: uid(), kind: "pro", createdAt: today() }; S.contacts.push(c); }
+  c.name = name; c.activity = document.getElementById("coAct").value.trim();
+  const cv = document.getElementById("coCity").value.trim(); c.city = cv ? resolveCity(cv) : null;
+  for (const [f, i] of [["phone", "coPhone"], ["email", "coEmail"], ["insta", "coInsta"], ["nextWhat", "coWhat"], ["note", "coNote"]]) c[f] = document.getElementById(i).value.trim();
+  c.next = document.getElementById("coNext").value || "";
+  const on = form.querySelector(".pchip.on"); c.status = on ? on.dataset.k : "acontacter";
+  if (proPre && isNew) { c.source = proPre.source; c.siren = proPre.siren; proPre = null; }
+  save(); closeSheet(); tab = "clients"; ctab = "pros"; render(); toast(isNew ? `${name} est dans vos partenaires` : "Partenaire mis à jour", snap);
+}
+let proPre = null;
+/* Recommandations reçues + mises en relation */
+function viewRecos() {
+  const given = recoGiven(), by = new Map();
+  for (const x of given) { const k = refNameOf(x) || "?"; if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
+  const intros = (S.intros || []).filter(i => !i.archived).sort((a, b) => (INTRO_DONE.includes(a.status) ? 1 : 0) - (INTRO_DONE.includes(b.status) ? 1 : 0) || (a.next || "9").localeCompare(b.next || "9"));
+  let h = `<p class="lede">Qui vous a recommandé qui, et les mises en relation en cours. Remercier vite donne envie de recommencer.</p>
+    <button class="btn soft" data-act="introNew">+ Nouvelle mise en relation</button>`;
+  h += section("Mises en relation", intros.length);
+  if (intros.length) {
+    h += `<div class="card">`;
+    for (const i of intros) {
+      const due = !INTRO_DONE.includes(i.status) && i.next && i.next <= today();
+      h += `<button class="crow" data-act="introOpen" data-id="${i.id}"><span class="avatar ${due ? "" : "blue"}">${esc(initials(i.to || "?"))}</span>
+        <span class="grow"><b>${esc(i.to || "?")}</b><div class="meta2">${i.from ? "par " + esc(i.from) + " · " : ""}${lbl(INTRO_TYPES, i.type)}</div>${i.nextWhat ? `<div class="meta3">${esc(i.nextWhat)}</div>` : ""}</span>
+        <span class="rside"><span class="chip ${INTRO_DONE.includes(i.status) ? "done" : due ? "soon" : "ok"}">${lbl(INTRO_ST, i.status)}</span></span></button>`;
+    }
+    h += `</div>`;
+  } else h += `<p class="empty">Aucune mise en relation notée.<br>Quand quelqu'un vous présente une personne (ou l'inverse), notez-le : Recharge vous rappelle la suite.</p>`;
+  h += section("Recommandations reçues", given.length);
+  if (given.length) {
+    h += `<div class="card list">`;
+    for (const [k, arr] of [...by.entries()].sort((a, b) => b[1].length - a[1].length)) {
+      const p = arr[0].referredBy ? person(arr[0].referredBy) : null;
+      h += `<div class="row"><div style="min-width:0"><b>${esc(k)}</b><div class="meta2">a recommandé ${arr.map(x => esc(firstName(x.name))).join(", ")}</div></div>
+        ${p ? `<div class="btns"><button class="btn sm soft" data-act="${S.clients.includes(p) ? "fiche" : "pfiche"}" data-id="${p.id}">Remercier</button></div>` : ""}</div>`;
+    }
+    h += `</div>`;
+  } else h += `<p class="empty">Aucune recommandation notée pour l'instant.<br>Dans une fiche, « Recommandé par » relie les personnes entre elles.</p>`;
+  return h;
+}
+function openIntroForm(id, pre = {}) {
+  const i = id ? (S.intros || []).find(z => z.id === id) : null, v = i || { type: pre.pro ? "partenaire" : "directe", status: "aproposer", from: pre.from || "", to: "" };
+  const names = S.clients.concat(S.prospects).map(c => `<option value="${esc(c.name)}">`).join("") + (S.contacts || []).filter(c => !c.archived).map(c => `<option value="${esc(c.name)}">`).join("");
+  openSheet(`<div class="shead"><h3>${i ? "Mise en relation" : "Nouvelle mise en relation"}</h3>${closeBtn}</div>
+    <form id="introForm" data-id="${i ? i.id : ""}" autocomplete="off">
+      <label class="field"><span>Qui présente ? <i>· vous, un client, un partenaire</i></span><input class="input" id="inFrom" list="inNames" value="${esc(v.from || "")}" placeholder="ex. : Marie Dupont"></label>
+      <label class="field"><span>À qui ?</span><input class="input" id="inTo" list="inNames" required value="${esc(v.to || "")}" placeholder="la personne présentée"></label><datalist id="inNames">${names}</datalist>
+      <div class="field"><span>Type</span><div class="pchips" id="inType">${INTRO_TYPES.map(([k, l]) => `<button type="button" class="pchip ${v.type === k ? "on" : ""}" data-act="pickOne" data-k="${k}">${l}</button>`).join("")}</div></div>
+      <div class="field"><span>Où en est-elle ?</span><div class="pchips" id="inSt">${INTRO_ST.map(([k, l]) => `<button type="button" class="pchip ${v.status === k ? "on" : ""}" data-act="pickOne" data-k="${k}">${l}</button>`).join("")}</div></div>
+      <label class="field"><span>Prochaine action <i>· facultatif</i></span><input class="input" id="inWhat" value="${esc(v.nextWhat || "")}" placeholder="ex. : appeler pour fixer un café"></label>
+      <label class="field"><span>Le</span><input class="input" id="inNext" type="date" value="${v.next || addDays(today(), 2)}"></label>
+      <label class="field"><span>Notes <i>· facultatif</i></span><input class="input" id="inNote" value="${esc(v.note || "")}"></label>
+      <button class="btn primary" style="margin-top:16px" type="submit">Enregistrer</button>
+    </form>
+    ${i ? `<button class="btn soft" style="margin-top:8px" data-act="brfCoachQ" data-q="${esc(`Mise en relation : ${i.from || "on"} me présente ${i.to}. Statut : ${lbl(INTRO_ST, i.status)}. Quel message envoyer maintenant ?`)}">Préparer avec le coach</button>
+      <button class="btn danger" style="margin-top:22px" data-act="introArchive" data-id="${i.id}">Retirer</button>` : ""}`);
+}
+function submitIntro(form) {
+  const to = document.getElementById("inTo").value.trim(); if (!to) return toast("Indiquez la personne présentée.");
+  const snap = snapshot(); S.intros = S.intros || [];
+  let i = form.dataset.id ? S.intros.find(z => z.id === form.dataset.id) : null; const isNew = !i;
+  if (!i) { i = { id: uid(), createdAt: today() }; S.intros.push(i); }
+  i.to = to; i.from = document.getElementById("inFrom").value.trim();
+  const t = form.querySelector("#inType .pchip.on"), s = form.querySelector("#inSt .pchip.on");
+  i.type = t ? t.dataset.k : "directe"; const was = i.status; i.status = s ? s.dataset.k : "aproposer";
+  if (was !== i.status) (i.log = i.log || []).push([today(), i.status]);
+  i.nextWhat = document.getElementById("inWhat").value.trim(); i.next = document.getElementById("inNext").value || ""; i.note = document.getElementById("inNote").value.trim();
+  save(); closeSheet(); tab = "clients"; ctab = "recos"; render(); toast(isNew ? "Mise en relation notée" : "Mise à jour enregistrée", snap);
+}
+/* Trouver : entreprises réelles de l'annuaire public de l'État (jamais de numéro ni d'email inventé) */
+const METIERS_UI = [["coiffure", "Salons de coiffure"], ["beaute", "Instituts de beauté"], ["bienetre", "Bien-être, spa, massage"], ["sport", "Salles de sport"], ["pharmacie", "Pharmacies"], ["parapharma", "Parfumeries, cosmétiques"],
+  ["bio", "Magasins bio"], ["sante", "Kinés, paramédical"], ["mode", "Boutiques de vêtements"], ["coworking", "Coworkings"], ["asso", "Associations"], ["traiteur", "Traiteurs, événementiel"]];
+let findQ = { m: "beaute", where: "" }, findRes = null, findBusy = false;
+function viewFind() {
+  let h = `<p class="lede">Des commerces et lieux près de chez vous, pour proposer un partenariat, un dépôt ou un atelier. Source : l'annuaire public des entreprises (État).</p>`;
+  if (!hasAI()) return h + `<div class="card pad"><b>Inclus dans le Pro</b><p class="meta2" style="margin:6px 0 12px">Trouvez des partenaires réels autour de vous, classés et expliqués.</p><button class="btn orange" data-act="accUpgrade">Découvrir le Pro</button></div>`;
+  h += `<div class="card pad findf"><label class="field" style="margin-top:0"><span>Quel type de lieu ?</span><select class="input" id="fM">${METIERS_UI.map(([k, l]) => `<option value="${k}" ${findQ.m === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label class="field"><span>Code postal ou département</span><input class="input" id="fW" inputmode="numeric" maxlength="5" placeholder="ex. : 69003 ou 69" value="${esc(findQ.where)}"></label>
+    <button class="btn primary" style="margin-top:12px" data-act="findGo" ${findBusy ? "disabled" : ""}>${findBusy ? "Recherche…" : "Trouver"}</button></div>`;
+  if (findRes && findRes.error) h += `<p class="empty">${esc(findRes.error)}</p>`;
+  else if (findRes) {
+    h += section("Résultats", findRes.results.length) + `<p class="hint">${esc(findRes.source)} · consulté le ${fmt(findRes.at)} · Pas de numéro ni d'email dans cette source : cherchez le contact public de l'établissement avant d'écrire.</p>`;
+    if (!findRes.results.length) h += `<p class="empty">Aucun établissement trouvé ici. Essayez le département.</p>`;
+    h += `<div class="card list">${findRes.results.map((r, n) => { const nm = r.enseigne || r.name, known = (S.contacts || []).some(c => c.siren === r.siren) || S.prospects.some(x => x.siren === r.siren);
+      return `<div class="row frow"><div style="min-width:0"><b>${esc(nm)}</b>${r.enseigne && r.name !== r.enseigne ? `<div class="meta3">${esc(r.name)}</div>` : ""}<div class="meta2">${esc(r.address)}</div>
+        <details class="why"><summary><span class="sc num">${r.score}</span> pourquoi ce score</summary><p class="meta2">${r.why.length ? esc(r.why.join(" · ")) : "peu d'éléments"}</p></details></div>
+        <div class="btns">${known ? `<span class="chip done">Ajouté</span>` : `<button class="btn sm orange" data-act="findAdd" data-n="${n}">Partenaire</button><button class="btn sm soft" data-act="findAddP" data-n="${n}">Prospect</button>`}</div></div>`; }).join("")}</div>`;
+    h += `<details class="why" style="margin:12px 4px"><summary>Comment est calculé le score ?</summary><p class="meta2">Sur 100 : activité recherchée ${findRes.weights.activite}, proximité ${findRes.weights.proximite}, en activité ${findRes.weights.actif}, petite structure ${findRes.weights.taille}, créée récemment ${findRes.weights.recent}, dirigeant identifiable ${findRes.weights.contact}. Un score n'est pas une promesse : c'est un ordre de priorité.</p></details>`;
+    if (findRes.page < findRes.pages) h += `<button class="btn soft" data-act="findMore">Voir plus</button>`;
+  }
+  return h;
+}
+async function findRun(page = 1) {
+  const m = document.getElementById("fM"), w = document.getElementById("fW");
+  if (m) findQ = { m: m.value, where: w.value.trim() };
+  if (!/^(\d{5}|\d{2}|2[AB]|97\d)$/i.test(findQ.where)) return toast("Indiquez un code postal (5 chiffres) ou un département (2 chiffres).");
+  findBusy = true; render();
+  try {
+    const r = await api("GET", `prospect/search?m=${encodeURIComponent(findQ.m)}&where=${encodeURIComponent(findQ.where)}&p=${page}`);
+    if (page > 1 && findRes && findRes.results) r.results = findRes.results.concat(r.results);
+    findRes = r;
+  } catch (e) { findRes = { error: e.message }; }
+  findBusy = false; render();
+}
 function viewClients() {
   const q = query.trim().toLowerCase();
   const list = S.clients.filter(c => !q || c.name.toLowerCase().includes(q) || (c.city && c.city.n.toLowerCase().includes(q)) || (c.phone || "").replace(/\s/g, "").includes(q.replace(/\s/g, "")))
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const openP = S.prospects.filter(x => x.status === "open").length;
   const nReal = S.clients.filter(c => !c.example).length;
-  let h = `<h1 class="title">Clients</h1><p class="lede">${plural(S.clients.length, "client", "clients")} · ${plural(openP, "prospect en cours", "prospects en cours")}</p>`;
+  const nPro = (S.contacts || []).filter(x => x.kind === "pro").length;
+  let h = `<h1 class="title">Contacts</h1><p class="lede">${plural(S.clients.length, "client", "clients")} · ${plural(openP, "prospect en cours", "prospects en cours")}${nPro ? " · " + plural(nPro, "partenaire", "partenaires") : ""}</p>`;
   if (!isPaidS() && (API_OK || BILLING_OK) && nReal >= 10) h += `<div class="notice"><span>✨ ${nReal} clients : la version complète sauvegarde tout et n'a pas de limite.</span><button class="btn sm orange" data-act="accUpgrade">Découvrir</button></div>`;
   const wait = ctab === "clients" ? waitingSales() : [];
   if (wait.length) {
@@ -4413,7 +4623,11 @@ function viewClients() {
     }
     h += `</div>`;
   }
-  h += `<div class="seg"><button class="${ctab === "prospects" ? "on" : ""}" data-act="ctab" data-c="prospects">Prospects · ${openP}</button><button class="${ctab === "clients" ? "on" : ""}" data-act="ctab" data-c="clients">Clients · ${S.clients.length}</button></div>`;
+  h += `<div class="cseg">${[["clients", "Clients", S.clients.length], ["prospects", "Prospects", openP], ["pros", "Partenaires", nPro], ["recos", "Recos", recoCount()], ["find", "Trouver", ""]].map(([k, l, n]) => `<button class="${ctab === k ? "on" : ""}" data-act="ctab" data-c="${k}"><span>${l}</span><small>${n !== "" ? n : "+"}</small></button>`).join("")}</div>`;
+  if (ctab === "pros") return h + viewPros(q);
+  if (ctab === "recos") return h + viewRecos();
+  if (ctab === "find") return h + viewFind();
+  h += `<div class="seg" style="display:none"><button class="${ctab === "prospects" ? "on" : ""}" data-act="ctab" data-c="prospects">Prospects · ${openP}</button><button class="${ctab === "clients" ? "on" : ""}" data-act="ctab" data-c="clients">Clients · ${S.clients.length}</button></div>`;
   h += `<label class="search">${I.search}<input id="search" type="search" placeholder="Rechercher un nom, un numéro, une ville" value="${esc(query)}" autocomplete="off"></label>`;
   if (nReal < 3) h += `<button class="btn outline" style="margin-top:12px" data-act="openImport">${I.up} Importer mes clients (photo, Excel)</button>`;
   h += exampleNotice();
@@ -4996,7 +5210,7 @@ function drawWhere() {
 }
 function openProspectForm(id, opts = {}) {
   const x = id ? prospect(id) : null;
-  pform = { where: x ? x.where || "" : opts.where || (opts.refId ? "bao" : ""), mkt: x ? x.mkt || "" : opts.refId ? "t" : "", touched: !!x, kind: "client", heat: x ? pHeat(x) : "tiede", every: x ? pEvery(x) : HEAT.tiede[3] };
+  pform = { where: x ? x.where || "" : opts.where || (opts.refId ? "bao" : ""), mkt: x ? x.mkt || "" : opts.refId ? "t" : "", touched: !!x, kind: "client", heat: x ? pHeat(x) : "tiede", every: x ? pEvery(x) : HEAT.tiede[3], stage: x ? stageOf(x) : "qualifier" };
   const ref = x ? refNameOf(x) : opts.refId ? (person(opts.refId) || {}).name || "" : "";
   const names = S.clients.concat(S.prospects.filter(y => !x || y.id !== x.id)).map(c => `<option value="${esc(c.name)}">`).join("");
   const prods = realProducts().map(pp => `<option value="${esc(pp.name)}">`).join("");
@@ -5016,6 +5230,7 @@ function openProspectForm(id, opts = {}) {
         <div class="two" style="grid-template-columns:1fr 1fr"><label class="field"><span>Instagram</span><input class="input" id="pInsta" value="${x ? esc(x.insta || "") : esc(opts.insta || "")}" placeholder="@pseudo"></label>
           <label class="field"><span>Facebook</span><input class="input" id="pFb" value="${x ? esc(x.fb || "") : ""}" placeholder="nom ou lien"></label></div></details>
       <label class="field"><span>Ville <i>· lieu de vie, facultatif</i></span><input class="input" id="pCity" list="cityList-p" data-city="1" value="${x ? esc(cityLabel(x.city)) : esc(opts.city || "")}" placeholder="ex. : Lyon" autocomplete="off"></label><datalist id="cityList-p"></datalist>
+      ${!x || x.status === "open" ? `<div class="field"><span>Étape</span><div class="pchips">${STAGES.filter(z => z[0] !== "converti" && z[0] !== "perdu").map(([k, l]) => `<button type="button" class="pchip ${pform.stage === k ? "on" : ""}" data-act="pickStage" data-k="${k}">${l}</button>`).join("")}</div></div>` : ""}
       <div class="pzone"><div class="field" style="margin-top:0"><span>Son envie d'acheter</span><div class="pchips" id="heatChips"></div><p class="hint" id="heatHint" style="margin:6px 0 0"></p></div>
         <div class="field"><span>Rythme des relances</span><div class="pchips" id="everyChips"></div></div>
         <p class="hint" style="margin:8px 0 0">${x && x.status !== "client" ? `Relance ${Math.min(P_GOAL, (x.contacts || 0) + (x.contacts >= P_GOAL ? 0 : 1))}/${P_GOAL} · ` : ""}On achète rarement au premier message : Recharge prévoit ${P_GOAL} relances, chacune différente, à ce rythme.</p></div>
@@ -5061,7 +5276,7 @@ function submitProspect(formEl) {
   x.note = document.getElementById("pNote").value.trim();
   x.next = document.getElementById("pNext").value || today();
   x.where = pform.where; x.kind = pform.kind; if (pform.mkt) x.mkt = pform.mkt;
-  x.heat = pform.heat; x.every = pform.every;
+  x.heat = pform.heat; x.every = pform.every; if (x.status === "open" && pform.stage) x.stage = pform.stage;
   const refName = document.getElementById("pRef").value.trim();
   let r = refName ? findPerson(refName) : null; if (r === x) r = null;
   x.referredBy = r ? r.id : null; x.referredByName = r ? "" : refName;
@@ -5156,11 +5371,11 @@ function obIntroHTML() {
   const T = PRICING && PRICING.tiers, pro = T && T.pro, ess = T && T.essentiel, f = pro && founderNow() && pro.founderMonth;
   const price = pro ? `${f ? `<b>${eur(f)} par mois</b> en Pro (prix fondateur, 100 premières personnes) au lieu de ${eur(pro.month)}` : `<b>${eur(pro.month)} par mois</b> en Pro, coach IA compris`}${ess ? ` · Essentiel sans IA : ${eur(ess.month)}` : ""}. Sans engagement, résiliable en ligne.` : "[À COMPLÉTER : prix]";
   const row = (n, t, k, d) => `<div class="obi">${ic(n, t)}<div><small>${k}</small><p>${d}</p></div></div>`;
-  return `<h3 class="obq obbig">Vos clients rachètent.<br><span>Au bon moment.</span></h3>
+  return `<h3 class="obq obbig">Ne laissez plus votre activité<br><span>perdre des opportunités.</span></h3>
     <div class="obis">
-      ${row("users", "o", "Pour qui", "Les vendeuses et vendeurs à domicile, seuls ou en équipe, quelle que soit la marque.")}
-      ${row("repeat", "b", "Pourquoi", "Un client qui rachète vaut plus qu'un nouveau. Recharge vous dit <b>qui relancer, quand, et quoi lui écrire</b> : plus de vente oubliée.")}
-      ${row("steps", "k", "Comment", "1. Ajoutez vos clients (photo du carnet, capture ou prénoms). 2. Notez chaque vente avec le <b>+</b>. 3. Envoyez les messages proposés.")}
+      ${row("users", "o", "Pour qui", "Les vendeuses et vendeurs indépendants, conseillers et responsables d'équipe, quelle que soit la marque.")}
+      ${row("repeat", "b", "Pourquoi", "Une relance oubliée, c'est une vente perdue. Recharge repère <b>qui recontacter, pourquoi, et prépare le message</b> : vos clients restent, recommandent, et vos prospects sont suivis jusqu'au bout.")}
+      ${row("steps", "k", "Comment", "1. Ajoutez vos contacts (photo du carnet, capture ou prénoms). 2. Notez chaque vente avec le <b>+</b>. 3. Chaque matin, « Aujourd'hui » vous donne vos actions, le message est prêt.")}
       ${row("sun", "g", "Quand", "<b>5 minutes chaque matin</b> dans « Aujourd'hui », et 10 secondes après chaque vente.")}
       ${row("euro", "v", "Combien", price)}
     </div>`;
@@ -5338,8 +5553,8 @@ const SPOT = [
   ["#app .enter > *:first-child", "Votre plan du jour", "Chaque matin, Recharge vous dit qui relancer : les clients dont le produit arrive à sa fin. Juste en dessous, chaque relance a son message déjà écrit, à envoyer sur WhatsApp en un appui."],
   ["#fab", "Ajouter une vente", "Un client a commandé ? Appuyez sur +. S'il est nouveau, sa fiche se crée toute seule, et Recharge calcule quand le relancer."],
   [".micbtn", "Ou dites-le", "« Julie a pris 2 thés détox hier » : Recharge comprend et remplit tout. Réappuyez sur le micro quand vous avez fini de parler."],
-  ['nav.tabs .tab[data-tab="clients"]', "Vos clients et leur historique", "Touchez un nom : vous voyez tout ce qu'il a acheté, quand son produit sera fini et vos relances. C'est aussi là que vous offrez la carte fidélité et que vous demandez des recommandations."],
-  ['nav.tabs .tab[data-tab="team"]', "Votre équipe", "Votre place dans le réseau, l'organigramme, l'activité du jour de vos partenaires. Vos clients sont dans le Menu."],
+  ['nav.tabs .tab[data-tab="clients"]', "Vos contacts", "Clients, prospects, partenaires et recommandations, au même endroit. Touchez un nom : vous voyez tout ce qu'il a acheté, quand son produit sera fini et vos relances. C'est aussi là que vous offrez la carte fidélité et que vous demandez des recommandations."],
+  ['nav.tabs .tab[data-tab="team"]', "Votre équipe", "Votre place dans le réseau, l'organigramme, l'activité du jour de vos partenaires. Le Menu est en haut à droite."],
   ['nav.tabs .tab[data-tab="coach"]', "Votre coach", "Un client hésite ou ne répond pas ? Collez sa réponse : le coach vous propose quoi lui dire. Il vous aide aussi à trouver de nouveaux clients, en commençant par ceux qui vous connaissent."],
   [".cworth", "Vos résultats", "Ce que vos relances vous ont rapporté ce mois-ci. Touchez-le pour le détail, mois par mois."],
   ['nav.tabs .tab[data-tab="settings"]', "Le Menu", "Carte fidélité, promos, recommandations, parrainage, sauvegarde : tout le reste est ici. Pour revoir ce guide : Menu › Revoir le guide."]
@@ -5957,6 +6172,11 @@ function activitySummary() {
   if (due.length) L.push("Produits qui arrivent à leur fin : " + due.join(" ; "));
   if (hot.length) L.push("Prospects : " + hot.join(" ; "));
   if (prof().brand) L.push("Marque : " + prof().brand);
+  { const op = S.prospects.filter(x => x.status === "open" && !x.example); if (op.length) L.push("Prospects par étape : " + STAGES.map(([k, l]) => [l, op.filter(x => stageOf(x) === k).length]).filter(z => z[1]).map(z => z.join(" ")).join(", ")); }
+  { const pr = (S.contacts || []).filter(c => !c.archived), it = (S.intros || []).filter(i => !i.archived && !INTRO_DONE.includes(i.status));
+    if (pr.length) L.push(`Partenaires pro : ${pr.length} (${pr.slice(0, 5).map(c => c.name + (c.activity ? " – " + c.activity : "") + " : " + lbl(PRO_ST, c.status)).join(" ; ")})`);
+    if (it.length) L.push(`Mises en relation en cours : ${it.slice(0, 5).map(i => fn(i.to) + " (" + lbl(INTRO_ST, i.status) + ")").join(" ; ")}`); }
+  if (kpiOk()) { const b = KPI.briefing(S, t, { relanceDays: S.settings.relanceDays || 5 }).slice(0, 3); if (b.length) L.push("Constats du jour : " + b.map(x => x.t).join(" ; ")); }
   return L.join("\n").slice(0, 1500);
 }
 async function sendChat() {
@@ -5979,7 +6199,7 @@ async function sendChat() {
   try {
     const hd = { "Content-Type": "application/json", "X-Recharge-Device": deviceId() }; if (session && session.token) hd.Authorization = "Bearer " + session.token;
     const r = await fetch(new URL("../api/coach", location.href), { method: "POST", headers: hd,
-      body: JSON.stringify({ question: q, images: imgs, memoire: memList().map(x => x.t), activite: S.settings.coachCtx === false ? "" : activitySummary(), profil: coachProfileText(), ville: myCity() || "", mode: local ? "local" : undefined, history, tone: S.tone === "vous" ? "vous" : "tu", brand: prof().brand || "", univers: univers(), myName: myName() }) });
+      body: JSON.stringify({ question: q, images: imgs, memoire: memList().map(x => x.t), activite: S.settings.coachCtx === false ? "" : activitySummary(), profil: coachProfileText(), ville: myCity() || "", mode: local ? "local" : undefined, history, tone: S.tone === "vous" ? "vous" : "tu", brand: prof().brand || "", univers: univers(), myName: myName(), page: coachFrom }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 402) { S.coachQuota = { m: today().slice(0, 7), left: 0 }; save(); bot.limit = true; }
     if (!r.ok) throw new Error(j.error || "Le coach ne répond pas pour le moment.");
@@ -7737,6 +7957,25 @@ const actions = {
   period: el => { period = el.dataset.p; render(); },
   kpiP: el => { kpiP = el.dataset.p; kpiInfo = null; const y = scrollY; render(); window.scrollTo(0, y); },
   kpiInfo: el => { kpiInfo = kpiInfo === el.dataset.k ? null : el.dataset.k; const y = scrollY; render(); window.scrollTo(0, y); },
+  brfCoachQ: el => { closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector("#chatForm textarea, #chatForm input[type=text], #chatQ"); if (i) { i.value = el.dataset.q; i.focus(); } }, 120); },
+  goCtab: el => { tab = "clients"; ctab = el.dataset.c; render(); window.scrollTo(0, 0); },
+  proNew: () => { proPre = null; openProForm(null); },
+  proOpen: el => openProForm(el.dataset.id),
+  proArchive: el => { const c = (S.contacts || []).find(z => z.id === el.dataset.id); if (!c) return; const snap = snapshot(); c.archived = today(); save(); closeSheet(); render(); toast(`${c.name} est retiré de vos partenaires`, snap); },
+  introNew: el => { const pro = el.dataset.pro ? (S.contacts || []).find(z => z.id === el.dataset.pro) : null; closeSheet(); openIntroForm(null, { pro: !!pro, from: pro ? pro.name : "" }); },
+  introOpen: el => openIntroForm(el.dataset.id),
+  introArchive: el => { const i = (S.intros || []).find(z => z.id === el.dataset.id); if (!i) return; const snap = snapshot(); i.archived = today(); save(); closeSheet(); render(); toast("Mise en relation retirée", snap); },
+  pickOne: el => { el.parentElement.querySelectorAll(".pchip").forEach(b => b.classList.toggle("on", b === el)); },
+  pickStage: el => { pform.stage = el.dataset.k; el.parentElement.querySelectorAll(".pchip").forEach(b => b.classList.toggle("on", b === el)); },
+  findGo: () => findRun(1),
+  findMore: () => findRun((findRes && findRes.page || 1) + 1),
+  findAdd: el => { const r = findRes && findRes.results[+el.dataset.n]; if (!r) return; proPre = { source: `${findRes.source}, ${fmt(findRes.at)}`, siren: r.siren };
+    openProForm(null, { name: r.enseigne || r.name, activity: r.activity, cityText: r.city ? `${r.city}` : "", note: r.address, status: "acontacter", nextWhat: "Trouver le contact public et proposer un partenariat", source: proPre.source }); },
+  findAddP: el => { const r = findRes && findRes.results[+el.dataset.n]; if (!r) return; const nm = r.enseigne || r.name;
+    if (typeof KPI !== "undefined" && KPI.findDup(S, { name: nm })) return toast(`${nm} est déjà dans vos contacts.`);
+    const snap = snapshot(); S.prospects.push({ id: uid(), name: nm, phone: "", contacts: 0, status: "open", stage: "qualifier", createdAt: today(), next: addDays(today(), 1), msg: 0, example: false, kind: "client", heat: "froid", every: HEAT.froid[3],
+      city: r.city ? resolveCity(r.city) : null, note: `${r.activity} · ${r.address}`, source: `${findRes.source}, ${fmt(findRes.at)}`, siren: r.siren });
+    save(); render(); toast(`${nm} est dans vos prospects (à qualifier)`, snap); },
   brfCoach: el => { tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector("#chatForm textarea, #chatForm input[type=text], #chatQ"); if (i) { i.value = `${el.dataset.q}. Que me conseilles-tu de faire en priorité ?`; i.focus(); } }, 120); },
   tone: el => { S.tone = el.dataset.t; save(); render(); toast(S.tone === "tu" ? "Les messages tutoient vos clients." : "Les messages vouvoient vos clients."); },
   addProductRow: () => { S.products.push({ id: uid(), name: "Nouveau produit", days: 30, price: 0 }); save(); render();
@@ -7822,6 +8061,8 @@ document.addEventListener("submit", ev => {
     return toast(same ? "Promo mise à jour" : `Promo prête pour ${plural(promoTargets().length, "personne", "personnes")} dans « Aujourd'hui »`, snap);
   }
   if (ev.target.id === "prospectForm") { ev.preventDefault(); submitProspect(ev.target); }
+  if (ev.target.id === "proForm") { ev.preventDefault(); submitPro(ev.target); }
+  if (ev.target.id === "introForm") { ev.preventDefault(); submitIntro(ev.target); }
   if (ev.target.id === "chatForm") { ev.preventDefault(); sendChat(); }
 });
 document.addEventListener("input", ev => {

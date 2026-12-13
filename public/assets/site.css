@@ -931,3 +931,10 @@ h2{letter-spacing:-.035em}
 @media (prefers-reduced-transparency:reduce){.bx,.pc,.acard,.fcard,.kpi2,.res-band>div{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff!important}}
 .ic.o,.ic.b,.ic.k,.step .ic,.feat .ic,.chipf .i,.fcard .i,.fcard .i.o,.fcard .i.k,.fcard .i.l{background:#FFF0E6!important;color:#E8621C!important;box-shadow:0 0 0 1px rgba(244,119,50,.14) inset!important}
 .fcard .i .icn,.chipf .i .icn{color:#E8621C!important}
+.leak{max-width:820px;margin:34px auto 6px;text-align:center}
+.leak .k{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--o-text)}
+.leak h2{font-size:clamp(1.6rem,3.6vw,2.6rem);line-height:1.08;margin:10px 0}
+.leak p{color:var(--ink-2);font-size:1.05rem;margin:0}
+.res-band.r4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:1000px){.res-band.r4{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.res-band.r4{grid-template-columns:1fr}}
