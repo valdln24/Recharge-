@@ -87,3 +87,15 @@
   });
   prices();
 })();
+
+/* Téléphone de l'accueil : la démo en direct seulement sur ordinateur ; sur mobile, de vraies captures qui défilent (plus fluide) */
+(function () {
+  var fr = document.getElementById("demo"), show = document.querySelector(".capshow");
+  if (fr && fr.dataset.src && matchMedia("(min-width: 760px)").matches) fr.src = fr.dataset.src;
+  if (!show) return;
+  var imgs = show.querySelectorAll("img"), dots = show.querySelectorAll(".capdots i"), k = 0, timer;
+  function go(n) { imgs[k].classList.remove("on"); dots[k].classList.remove("on"); k = (n + imgs.length) % imgs.length; imgs[k].classList.add("on"); dots[k].classList.add("on"); }
+  function start() { clearInterval(timer); timer = setInterval(function () { go(k + 1); }, 3400); }
+  show.addEventListener("click", function () { go(k + 1); start(); });
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) start();
+})();

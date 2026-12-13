@@ -881,7 +881,7 @@ header.nav.solid{background:rgba(255,255,255,.86)}
 @media (max-width:350px){.navlog{display:none}}
 
 /* Moins d'effets « générés » : les blocs sont visibles tout de suite, sans glisser au défilement, sauf 3 moments forts (.keep) */
-.reveal:not(.keep),.rv:not(.keep){opacity:1!important;transform:none!important;transition:none!important;animation:none!important}
+html:not(.mv) .reveal:not(.keep),html:not(.mv) .rv:not(.keep){opacity:1!important;transform:none!important;transition:none!important;animation:none!important}
 
 /* =====================================================================
    Verre liquide (13/12/2026) · palette : orange #F47732, pêche #FFF0E6, blanc cassé #FFFCF8, noir #202124, gris #F2F3F5.

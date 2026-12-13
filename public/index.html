@@ -28,7 +28,8 @@
 <link rel="icon" href="/favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Crect%20width='200'%20height='200'%20rx='46'%20fill='%23F7F5F2'/%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23F59A4A'/%3E%3Cstop%20offset='.5'%20stop-color='%23DB6578'/%3E%3Cstop%20offset='1'%20stop-color='%237C7CF2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20transform='translate(-2%20-2)'%3E%3Cpath%20d='M122.4%2066.9A44%2044%200%201%201%2081.4%2065.1'%20fill='none'%20stroke='url(%23g)'%20stroke-width='17'/%3E%3Cpath%20d='M66.5%2047.5L101%2052.5L80.5%2080Z'%20fill='%237B83F6'%20stroke='%237B83F6'%20stroke-width='3'%20stroke-linejoin='round'/%3E%3Cpath%20d='M109%2076L84%20111H99L91%20136L118%2099H103Z'%20fill='%23111111'%20stroke='%23111111'%20stroke-width='3'%20stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="/assets/site.css?v=23">
+<link rel="stylesheet" href="/assets/site.css?v=24">
+<link rel="stylesheet" href="/assets/motion.css?v=1">
 
 <link rel="stylesheet" href="/assets/home.css?v=14">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://getrecharge.fr/#org", "name": "Recharge", "url": "https://getrecharge.fr/", "logo": "https://getrecharge.fr/apple-touch-icon.png"}, {"@type": "WebSite", "@id": "https://getrecharge.fr/#site", "url": "https://getrecharge.fr/", "name": "Recharge", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}}, {"@type": "SoftwareApplication", "name": "Recharge", "url": "https://getrecharge.fr/app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web (téléphone, ordinateur)", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}, "description": "Appli pour les vendeuses et vendeurs en vente directe : calcule quand chaque client arrive au bout de son produit et prépare le message de relance WhatsApp."}]}</script>
@@ -77,7 +78,8 @@
     <p class="alt rv d3">Déjà un compte ? <a href="/app/#connexion">Se connecter</a></p>
     <div class="h3stage">
       <div class="phone" id="phone"><div class="screen" id="screen"><div class="island"></div>
-        <iframe id="demo" src="/app/?demo" title="Démonstration de l'application Recharge" loading="eager"></iframe></div></div>
+        <div class="capshow" aria-label="Captures de l'appli Recharge"><img src="/img/captures/today.webp" width="600" height="1194" alt="Aujourd'hui : Pépite dit qui relancer d'abord" class="on" decoding="async"><img src="/img/captures/contacts.webp" width="600" height="1194" alt="Contacts : clients, prospects, partenaires" loading="lazy" decoding="async"><img src="/img/captures/coach.webp" width="600" height="1194" alt="Pépite propose le message et l'action" loading="lazy" decoding="async"><img src="/img/captures/equipe.webp" width="600" height="1194" alt="Équipe : qui accompagner aujourd'hui" loading="lazy" decoding="async"><div class="capdots"><i class="on"></i><i></i><i></i><i></i></div></div>
+        <iframe id="demo" data-src="/app/?demo" title="Démonstration de l'application Recharge" loading="eager"></iframe></div></div>
       <div class="fcard f1" data-sp=".10"><span class="i o">⏰</span><span>Fin dans 5 jours<small>Karim · crème visage</small></span></div>
       <div class="fcard f2" data-sp=".16"><span class="i k">💬</span><span>Message prêt<small>avec son prénom</small></span></div>
       <div class="fcard f3" data-sp=".07"><span class="i l">🤝</span><span>+1 recommandation<small>Julie vous présente Inès</small></span></div>
@@ -108,6 +110,18 @@
 </section>
 
 <!-- ---------- 3 gestes ---------- -->
+<!-- ---------- L'appli, en vrai : de vraies captures (données d'exemple) ---------- -->
+<section class="s3" id="appli"><div class="wrap">
+  <div class="hd rv"><span class="k">L'appli, en vrai</span><h2>Ouvrez. Pépite vous dit quoi faire.</h2><p>Chaque matin, la bonne personne à recontacter, le message prêt, et votre équipe sous les yeux.</p></div>
+  <div class="capg">
+    <figure data-cursor="Aujourd'hui"><img src="/img/captures/today.webp" width="600" height="1194" alt="Écran Aujourd'hui de Recharge" loading="lazy" decoding="async"><figcaption><b>Aujourd'hui</b>Pépite vous dit par qui commencer, et pourquoi.</figcaption></figure>
+    <figure data-cursor="Contacts"><img src="/img/captures/contacts.webp" width="600" height="1194" alt="Écran Contacts de Recharge" loading="lazy" decoding="async"><figcaption><b>Contacts</b>Clients, prospects par étape, partenaires, recos.</figcaption></figure>
+    <figure data-cursor="Pépite"><img src="/img/captures/coach.webp" width="600" height="1194" alt="Le coach Pépite dans Recharge" loading="lazy" decoding="async"><figcaption><b>Pépite, votre coach</b>Le message à envoyer, et l'action en un appui.</figcaption></figure>
+    <figure data-cursor="Équipe"><img src="/img/captures/equipe.webp" width="600" height="1194" alt="Écran Équipe de Recharge" loading="lazy" decoding="async"><figcaption><b>Votre équipe</b>Qui accompagner, et le plan du jour en direct.</figcaption></figure>
+  </div>
+  <p class="capnote">Captures de l'appli avec des données d'exemple.</p>
+</div></section>
+
 <section class="s3 dk" id="fonctionnement" data-playbook-moment><div class="wrap">
   <div class="hd rv"><span class="k">Comment ça marche</span><h2>3 gestes. Des ventes qui reviennent.</h2><p>Pas de tableau à remplir, pas de formation : vous notez la vente, Recharge vous rend le client au bon moment.</p></div>
   <div class="steps3" data-swipe>
@@ -244,7 +258,8 @@
 </div></footer>
 
 <script src="/assets/site.js?v=22" defer></script>
+<script src="/assets/motion.js?v=1" defer></script>
 <script src="/assets/prix.js?v=2"></script>
-<script src="/assets/home.js?v=4" defer></script>
+<script src="/assets/home.js?v=5" defer></script>
 </body>
 </html>

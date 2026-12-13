@@ -1,0 +1,90 @@
+/* Recharge · couche « mouvement » du site (13/12/2026), voir motion.js. Active seulement avec html.mv (jamais si « réduire les animations »). */
+
+/* 2. Transitions entre pages : fondu enchaîné natif, sans écran blanc */
+@view-transition { navigation: auto; }
+header.nav { view-transition-name: nav; }
+::view-transition-old(root) { animation: mvOut .28s cubic-bezier(.4,0,1,1) both; }
+::view-transition-new(root) { animation: mvIn .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes mvOut { to { opacity: 0; transform: translateY(-10px) scale(.99); filter: blur(4px); } }
+@keyframes mvIn { from { opacity: 0; transform: translateY(16px) scale(1.01); filter: blur(4px); } }
+
+/* 1. Sections : la suivante monte en douceur, légèrement agrandie, comme un seul mouvement */
+html.mv .mv-sec { --mv: 1; transform: translateY(calc((1 - var(--mv)) * 70px)) scale(calc(.965 + var(--mv) * .035)); opacity: calc(.35 + var(--mv) * .65); transform-origin: 50% 0; will-change: transform, opacity; }
+html.mv .mv-sec.dk, html.mv .mv-sec.fin3 { border-radius: calc((1 - var(--mv)) * 44px); }
+
+/* 3. Parallaxe */
+html.mv [data-par], html.mv .blob, html.mv .ab-ph img { translate: 0 var(--pary, 0); will-change: translate; }
+html.mv .ab-ph { overflow: hidden; }
+html.mv .ab-ph img { scale: 1.08; }
+
+/* 4. Apparitions : on réactive celles coupées le 02/12 (règle gardée pour html sans .mv), et la cascade */
+html.mv .rv:not(.keep), html.mv .reveal:not(.keep) { opacity: 0 !important; transform: translateY(34px) !important; transition: opacity .9s cubic-bezier(.2,.8,.2,1), transform .9s cubic-bezier(.2,.8,.2,1) !important; }
+html.mv .rv.in:not(.keep), html.mv .reveal.in:not(.keep) { opacity: 1 !important; transform: none !important; }
+html.mv .mv-a { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.8,.2,1) calc(var(--mvi, 0) * 90ms), transform .8s cubic-bezier(.2,.8,.2,1) calc(var(--mvi, 0) * 90ms); }
+html.mv .mv-a.mv-on { opacity: 1; transform: none; }
+html.mv h2.mv-a { transform: translateY(22px); filter: blur(6px); transition: opacity .9s, transform .9s cubic-bezier(.2,.8,.2,1), filter .9s; }
+html.mv h2.mv-a.mv-on { filter: none; }
+
+/* 6. Photos et captures qui entrent en scène : rideau qui s'ouvre et léger zoom arrière */
+html.mv figure img.mv-a, html.mv .mv-img.mv-a { opacity: 1; transform: none; clip-path: inset(18% 8% 18% 8% round 28px); scale: 1.14; transition: clip-path 1.2s cubic-bezier(.2,.8,.2,1), scale 1.4s cubic-bezier(.2,.8,.2,1); }
+html.mv figure img.mv-a.mv-on, html.mv .mv-img.mv-a.mv-on { clip-path: inset(0 0 0 0 round 0); scale: 1; }
+html.mv .ab-ph img.mv-a.mv-on { scale: 1.08; }
+
+/* 7. Micro-animations : boutons, cartes, liens */
+html.mv .btn { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, background-color .25s; position: relative; overflow: hidden; }
+html.mv .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.35), transparent 60%); opacity: 0; transition: opacity .3s; }
+html.mv .btn:hover::after { opacity: 1; }
+html.mv .btn:hover { box-shadow: 0 14px 30px -12px rgba(244,119,50,.55); }
+html.mv .btn:active { scale: .96; }
+html.mv .mv-tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .4s; position: relative; }
+html.mv .mv-tilt:hover { transition: transform .12s linear, box-shadow .4s; box-shadow: 0 30px 60px -30px rgba(32,33,36,.35); }
+html.mv .mv-tilt::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; background: radial-gradient(400px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.22), transparent 45%); opacity: 0; transition: opacity .35s; }
+html.mv .mv-tilt:hover::before { opacity: 1; }
+html.mv .bx:hover, html.mv .capg figure:hover { scale: 1.015; }
+html.mv main a:not(.btn):not(.go):not(.logo) { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s cubic-bezier(.2,.8,.2,1); }
+html.mv main a:not(.btn):not(.go):not(.logo):hover { background-size: 100% 1px; }
+html.mv .go svg, html.mv .btn svg { transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+html.mv .go:hover svg, html.mv .btn:hover svg { transform: translateX(4px); }
+
+/* 5. Curseur qui réagit (souris seulement) */
+html.mv-cur, html.mv-cur a, html.mv-cur button, html.mv-cur summary { cursor: none; }
+html.mv-cur input, html.mv-cur textarea, html.mv-cur select { cursor: auto; }
+.mv-dot, .mv-ring { position: fixed; top: 0; left: 0; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity .3s; }
+html.mv-cur-on .mv-dot, html.mv-cur-on .mv-ring { opacity: 1; }
+.mv-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #F47732; }
+.mv-ring { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+.mv-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(244,119,50,.55); transition: transform .35s cubic-bezier(.2,.8,.2,1), background-color .3s, border-color .3s; }
+.mv-ring span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .02em; color: #fff; opacity: 0; transition: opacity .25s; }
+html.mv-hov .mv-ring::before { transform: scale(1.6); background: rgba(244,119,50,.12); border-color: rgba(244,119,50,.8); }
+html.mv-hov .mv-dot { transform: scale(.5); }
+html.mv-lab .mv-ring::before { transform: scale(2.1); background: #F47732; border-color: #F47732; }
+html.mv-lab .mv-ring span { opacity: 1; }
+html.mv-lab .mv-dot, html.mv-txt .mv-dot, html.mv-txt .mv-ring { opacity: 0; }
+html.mv-down .mv-ring::before { transform: scale(.8); }
+.dk .mv-ring::before { border-color: rgba(255,255,255,.6); }
+
+/* Captures de l'appli (accueil) */
+.capg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 34px; }
+.capg figure { margin: 0; border-radius: 30px; overflow: hidden; background: #fff; box-shadow: 0 30px 60px -34px rgba(32,33,36,.45), 0 0 0 1px rgba(0,0,0,.05); }
+.capg img { display: block; width: 100%; height: auto; aspect-ratio: 600 / 1194; }
+.capg figcaption { padding: 14px 16px 16px; font-size: .92rem; color: #5f6368; }
+.capg figcaption b { display: block; color: #202124; font-size: 1rem; margin-bottom: 2px; }
+.capg figure:nth-child(even) { margin-top: 46px; }
+@media (max-width: 860px) {
+  .capg { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding: 4px 6vw 18px; margin: 26px -6vw 0; scrollbar-width: none; }
+  .capg::-webkit-scrollbar { display: none; }
+  .capg figure { flex: 0 0 68%; scroll-snap-align: center; }
+  .capg figure:nth-child(even) { margin-top: 0; }
+}
+.capnote { margin-top: 14px; font-size: .8rem; color: #9aa0a6; text-align: center; }
+
+/* Téléphone de l'accueil sur mobile : de vraies captures qui défilent au lieu de l'appli complète (plus fluide) */
+.screen .capshow { position: absolute; inset: 0; display: none; background: #FFFCF8; }
+.screen .capshow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .8s ease, transform 3.6s ease; transform: scale(1.04); }
+.screen .capshow img.on { opacity: 1; transform: none; }
+.screen .capshow .capdots { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; z-index: 2; }
+.screen .capshow .capdots i { width: 6px; height: 6px; border-radius: 6px; background: rgba(32,33,36,.25); transition: width .4s, background-color .4s; }
+.screen .capshow .capdots i.on { width: 18px; background: #F47732; }
+@media (max-width: 759px) { .screen .capshow { display: block; } .screen iframe#demo { display: none; } }
+
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
