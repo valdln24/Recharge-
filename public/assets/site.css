@@ -925,4 +925,9 @@ h2{letter-spacing:-.035em}
 .res-band .ri svg{width:22px;height:22px}
 .res-band .ri.b{background:linear-gradient(140deg,#8FA6FF,#4A63E0)}.res-band .ri.k{background:linear-gradient(140deg,#3a3b40,#202124)}
 @media (max-width:760px){.res-band{grid-template-columns:1fr}}
+/* Une seule couleur d'accent (13/12) : tuiles pêche et icône orange, partout */
+.res-band .ri,.res-band .ri.b,.res-band .ri.k{background:#FFF0E6;color:#E8621C;box-shadow:0 0 0 1px rgba(244,119,50,.14) inset}
+.icn-check,.icn-heart,.icn-flame{color:var(--o1)}
 @media (prefers-reduced-transparency:reduce){.bx,.pc,.acard,.fcard,.kpi2,.res-band>div{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff!important}}
+.ic.o,.ic.b,.ic.k,.step .ic,.feat .ic,.chipf .i,.fcard .i,.fcard .i.o,.fcard .i.k,.fcard .i.l{background:#FFF0E6!important;color:#E8621C!important;box-shadow:0 0 0 1px rgba(244,119,50,.14) inset!important}
+.fcard .i .icn,.chipf .i .icn{color:#E8621C!important}

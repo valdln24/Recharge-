@@ -1305,6 +1305,11 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .obi small{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--o-text)}
 .obi p{margin:2px 0 0;font-size:.94rem;line-height:1.38;color:var(--ink)}
 .shead .k{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+/* Une seule couleur d'accent (13/12) : toutes les tuiles d'icônes pareilles, pêche et orange ; les icônes dans le texte, orange */
+.ic-o,.ic-b,.ic-k,.ic-g,.ic-v,.ic-p{background:#FFF0E6!important;color:#E8621C!important;box-shadow:0 0 0 1px rgba(244,119,50,.14) inset!important}
+.ic::after{display:none}
+.icn-check,.icn-alert,.icn-heart,.icn-flame,.icn-snow,.icn-sun{color:var(--o1)}
+.btn .icn,.toast .icn{color:inherit!important}
 @media (prefers-reduced-transparency:reduce){.card,.tip,.mod,.ltip,.rcard,.sheet,nav.tabs .in,.topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff!important}}
 </style>
 </head>
