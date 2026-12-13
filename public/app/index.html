@@ -1679,7 +1679,7 @@ async function afterLogin(r) {
     closeSheet(); render(); return askConflict(r.backup); }
   if (serverHas) { await pullNow(); closeSheet(); tab = "today"; render(); return toast("Bienvenue ! Vos clients sont de retour sur ce téléphone 🎉"); }
   closeSheet(); render();
-  if (!syncAllowed()) toast(`Compte créé ✅ La sauvegarde gratuite va jusqu'à ${FREE_MAX} clients : passez au Pro pour tout sauvegarder.`);
+  if (!syncAllowed()) toast("Compte créé ✅ Choisissez votre offre pour sauvegarder tous vos clients.");
   else if (hasRealData(S)) { const ok = await pushNow(true); render(); toast(ok ? "C'est fait ! Vos données sont sauvegardées sur votre compte ✅" : "Compte créé ✅ La sauvegarde se fera dès que la connexion revient."); }
   else toast("Compte créé ✅ Vos données seront sauvegardées automatiquement.");
   if (needOnboarding()) setTimeout(startOnboarding, 900);
@@ -1831,7 +1831,7 @@ const clientCap = () => DEMO ? Infinity : isStarter() ? STARTER_MAX : isPaidS() 
 function starterRoom(add = 1) { return realClientCount() + add <= clientCap(); }
 function capHitMsg() {
   if (isStarter()) return proOnly(`L'offre Starter va jusqu'à ${STARTER_MAX} clients. Les clients illimités`);
-  toast(`La version gratuite va jusqu'à ${FREE_MAX} clients. Avec le Pro, ajoutez-en autant que vous voulez, sans engagement.`); setTimeout(() => openUpgrade(), 500);
+  toast("Choisissez votre offre pour ajouter autant de clients que vous voulez, sans engagement."); setTimeout(() => openUpgrade(), 500);
 }
 /* Sauvegarde : comptes payants sans limite, compte gratuit jusqu'à 10 clients */
 const syncAllowed = () => !!(session && session.canSync && (isPaidS() || realClientCount() <= FREE_MAX));
@@ -2565,10 +2565,10 @@ function openAccountForm(mode) {
   accMode = mode || "";
   try { if (mode === "parrain" || mode === "equipe" || mode === "place") localStorage.setItem("recharge.ensuite", mode); else localStorage.removeItem("recharge.ensuite"); } catch (e) {}
   const lockLogin = mode === "login" && !session;   // « Se connecter » : pas de croix vers la version gratuite
-  openSheet(`<div class="shead"><h3>${mode === "login" ? "Me connecter" : mode === "parrain" ? "Mon lien de recommandation" : mode === "equipe" ? "Rejoindre mon équipe" : mode === "place" ? "Prendre ma place" : mode === "gratuit" ? "Créer mon compte gratuit" : "Passer à la version complète"}</h3>${closeBtn}</div>
+  openSheet(`<div class="shead"><h3>${mode === "login" ? "Me connecter" : mode === "parrain" ? "Mon lien de recommandation" : mode === "equipe" ? "Rejoindre mon équipe" : mode === "place" ? "Prendre ma place" : mode === "gratuit" ? "Créer mon compte" : "Passer à la version complète"}</h3>${closeBtn}</div>
     ${mode === "gratuit" ? `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe, pas de carte bancaire.</p>
-    <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos ${FREE_MAX} premiers clients</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>🌱 Plan du jour, relances, recommandations et réseau</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>` : mode === "place" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe ni carte bancaire. Vous recevez un lien de connexion, puis vous prenez votre place dans l'équipe.</p>` : mode === "equipe" ? `<p class="lede" style="margin-top:8px">Créez votre compte avec votre email, sans mot de passe : vous rejoignez ensuite votre équipe en payant votre part.</p>` : mode === "parrain" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe. Vous recevez un lien de connexion, puis votre lien d'invitation s'affiche ici.</p>` : mode === "login" ? `<p class="lede" style="margin-top:8px">Indiquez l'email de votre compte : vous recevez un lien et un code pour retrouver vos clients.</p>` : `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe. Vous recevez un lien et un code pour vous connecter.</p>
-    <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos clients, prospects et relances</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>♾️ <b>Clients illimités</b> (la version gratuite va jusqu'à 10)</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>
+    <ul class="perks"><li>🔁 <b>Vos clients rachètent</b> : Recharge vous dit qui relancer, au bon moment</li><li>💬 Le message est <b>déjà écrit</b>, à envoyer en un appui</li><li>☁️ Tout est <b>sauvegardé</b> et vous suit sur un nouveau téléphone</li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>` : mode === "place" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe ni carte bancaire. Vous recevez un lien de connexion, puis vous prenez votre place dans l'équipe.</p>` : mode === "equipe" ? `<p class="lede" style="margin-top:8px">Créez votre compte avec votre email, sans mot de passe : vous rejoignez ensuite votre équipe en payant votre part.</p>` : mode === "parrain" ? `<p class="lede" style="margin-top:8px">Votre email suffit, sans mot de passe. Vous recevez un lien de connexion, puis votre lien d'invitation s'affiche ici.</p>` : mode === "login" ? `<p class="lede" style="margin-top:8px">Indiquez l'email de votre compte : vous recevez un lien et un code pour retrouver vos clients.</p>` : `<p class="lede" style="margin-top:8px">Votre email suffit : pas de mot de passe. Vous recevez un lien et un code pour vous connecter.</p>
+    <ul class="perks"><li>☁️ <b>Sauvegarde automatique</b> de vos clients, prospects et relances</li><li>📱 Vous les retrouvez sur un <b>nouveau téléphone</b></li><li>♾️ <b>Clients illimités</b></li><li>🔒 Vos données restent les vôtres, jamais revendues</li></ul>
     <p class="hint" style="margin-top:6px">${hasRealData(S) ? "Vos données de ce téléphone seront envoyées sur votre compte, sans rien perdre." : ""}</p>`}
     <form id="accForm" autocomplete="on"><label class="field"><span>Votre email</span><input class="input" id="accEmail" type="email" inputmode="email" autocomplete="email" required placeholder="vous@exemple.fr" value="${esc(loginEmail || "")}"></label>
     ${mode === "login" ? "" : `<label class="field"><span>Code de recommandation (facultatif)</span><input class="input" id="accRef" autocomplete="off" autocapitalize="characters" maxlength="12" value="${esc(readRef() || "")}"></label>`}
@@ -2759,8 +2759,8 @@ function accountSection() {
     <b style="display:block">📱 Vos données sont dans ce téléphone</b><p class="hint" style="margin:4px 0 12px">☁️ La sauvegarde en ligne arrive bientôt. En attendant, gardez une copie de vos données dans un fichier, par exemple en vous l'envoyant par email.</p>
     <button class="btn soft" data-act="export">${I.down} Exporter mes données</button></div>`;
   if (!session) return section("Mon compte") + `<div class="card pad acc">
-    <b style="display:block">📱 Version gratuite</b><p class="hint" style="margin:4px 0 12px">Jusqu'à 10 clients, avec votre plan du jour, vos relances, vos recommandations et votre réseau. Pour sauvegarder vos clients sur un serveur sécurisé et les retrouver sur un autre appareil : créez votre compte gratuit pour les sauvegarder.</p>
-    ${API_OK ? `<button class="btn soft" style="margin-bottom:8px" data-act="accFree">☁️ Créer mon compte gratuit · sans carte</button>` : ""}
+    <b style="display:block">📱 Pas encore de compte</b><p class="hint" style="margin:4px 0 12px">Créez votre compte : vos clients sont sauvegardés sur un serveur sécurisé et vous suivent sur tous vos appareils.</p>
+    ${API_OK ? `<button class="btn soft" style="margin-bottom:8px" data-act="accFree">☁️ Créer mon compte</button>` : ""}
     <button class="btn orange" data-act="accUpgrade">${PRICING ? esc(PRICING.tiers.pro.cta) : "Essayer le Pro"}</button>
     ${API_OK ? `<button class="linkbtn" data-act="accLogin">J'ai déjà un compte : me connecter</button>` : ""}</div>`;
   return section("Mon compte") + `<div class="card pad acc">
@@ -3694,8 +3694,8 @@ function viewGate() {
     <p class="lede">Connectez-vous à votre compte : vos clients, vos prospects et vos relances sont sauvegardés et vous suivent sur tous vos appareils.</p>
     ${local ? `<div class="notice"><span>Des clients sont déjà enregistrés sur ce téléphone : ils sont gardés et partent sur votre compte dès la connexion.</span></div>` : ""}
     <button class="btn primary" data-act="accLogin">Me connecter</button>
-    <button class="btn soft" data-act="accFree">Créer mon compte gratuit</button>
-    <p class="hint">Votre email suffit : pas de mot de passe, pas de carte bancaire. Vous recevez un code à 6 chiffres.</p>
+    <button class="btn soft" data-act="accFree">Créer mon compte</button>
+    <p class="hint">Votre email suffit, sans mot de passe : vous recevez un code à 6 chiffres. Ensuite, 1 minute pour tout comprendre et démarrer.</p>
     <div class="gate-links"><button class="linkbtn" data-act="accUpgrade">Voir les offres</button><a class="linkbtn" href="./?demo">Essayer avec des exemples</a></div>
   </div>`;
 }
@@ -7289,7 +7289,7 @@ const actions = {
   joinLogin: el => { try { localStorage.setItem(TEAM_KEY, el.dataset.c); localStorage.setItem("recharge.ensuite", "equipe"); } catch (e) {} openAccountForm("login"); },   // après la connexion, on reprend l'invitation
   homeDone: () => { closeSheet(); if (!S.profile && !session) setTimeout(startOnboarding, 250); },
   accResend: () => sendLink(),
-  accSyncNow: async () => { if (!syncAllowed()) return toast(`Le compte gratuit sauvegarde jusqu'à ${FREE_MAX} clients. Activez l'essai pour tout sauvegarder.`); sync.dirty = true; await pushNow(); render(); toast(sync.dirty ? "Pas de connexion internet : on réessaiera tout seul." : "Sauvegardé ✅"); },
+  accSyncNow: async () => { if (!syncAllowed()) return toast(`Choisissez votre offre pour tout sauvegarder (votre compte actuel sauvegarde ${FREE_MAX} clients).`); sync.dirty = true; await pushNow(); render(); toast(sync.dirty ? "Pas de connexion internet : on réessaiera tout seul." : "Sauvegardé ✅"); },
   accLogout: async () => {
     if (!confirm("Se déconnecter ? Vos données restent sur ce téléphone et sur votre compte.")) return;
     if (sync.dirty) await pushNow();
