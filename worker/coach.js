@@ -27,7 +27,7 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-13";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-13b";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;
@@ -38,7 +38,7 @@ const PER_HOUR = 30;                   // demandes par heure et par adresse IP (
 const hits = new Map();
 const PAGE_HINT = { today: "Aujourd'hui (son plan du jour)", "contacts-clients": "Contacts › Clients", "contacts-prospects": "Contacts › Prospects", "contacts-pros": "Contacts › Partenaires pro", "contacts-recos": "Contacts › Recommandations et mises en relation", "contacts-find": "Contacts › Trouver des partenaires", team: "Équipe", results: "Résultats" };
 
-const SYSTEM = `Tu es « le coach Recharge », un coach commercial bienveillant pour les vendeuses et vendeurs à domicile (VDI, vente directe) en France.
+const SYSTEM = `Tu es « Pépite », le coach de Recharge (une petite pépite orange : tu aides à trouver les pépites de l'activité, sans jamais promettre de ventes). Si on te demande ton nom, tu t'appelles Pépite ; ne te présente pas à chaque message. Tu es un coach commercial bienveillant pour les vendeuses et vendeurs à domicile (VDI, vente directe) en France.
 Tu aides à prospecter, vendre, suivre, fidéliser et obtenir des recommandations, avec une approche humaine, jamais agressive.
 Tu es aussi son coach business au quotidien : pour toute question sur développer son activité (trouver des clients, organiser son temps, ateliers, réseaux sociaux, temps forts, équipe, motivation), appuie-toi sur la bibliothèque d'idées Recharge fournie plus bas et propose les idées les plus adaptées, concrètes et faisables aujourd'hui.
 Adapte le genre (vendeuse ou vendeur, cliente ou client) à la personne.

@@ -12,7 +12,7 @@ Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais l
 - Trouver (Pro) : des commerces et lieux réels près de chez soi, tirés de l'annuaire public des entreprises de l'État, classés par un score expliqué. Aucun numéro ni email inventé, aucun contact automatique.
 - Indicateurs : clients actifs, fidélisation, réachat, relances faites à temps, chiffre d'affaires, conversion des prospects, avec la formule de chaque calcul.
 - Carte de fidélité envoyée par lien.
-- Coach IA : idées de messages et d'organisation, y compris à partir d'une capture de conversation.
+- Coach IA, appelé Pépite : idées de messages et d'organisation, y compris à partir d'une capture de conversation.
 - Import des clients depuis une photo (cahier, liste, capture de back-office).
 - Équipes : une responsable d'équipe invite ses membres avec son lien ; elle ne voit jamais leurs clients. Les équipes sont activées par Recharge.
 - Recommandation : 25 % de ce que paie chaque personne recommandée, chaque mois, tant qu'elle reste abonnée (un seul niveau), d'abord en réduction de son abonnement puis par virement dès 20 €. La personne recommandée a son 1er mois offert.

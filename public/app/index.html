@@ -1390,6 +1390,28 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .kb-h{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px}.kb-h small{color:#5f6368}
 .kb-c{display:block;width:100%;text-align:left;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:12px;padding:9px 10px;margin-bottom:6px;font:inherit;cursor:pointer}.kb-c b{display:block;font-size:.9rem}.kb-c small{color:#5f6368;font-size:.76rem}
 .kb-e{color:#9aa0a6;font-size:.8rem;margin:4px}
+
+/* Pépite */
+.pep{display:inline-block;flex:none;line-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pep svg{width:100%;height:100%;overflow:visible}
+.pep.xs{width:24px;height:24px}.pep.sm{width:42px;height:42px}.pep.big{width:132px;height:132px;display:block;margin:4px auto 18px;filter:drop-shadow(0 22px 30px rgba(244,119,50,.35))}
+.pep .pb{transform-origin:32px 54px;animation:pepB 4.2s ease-in-out infinite}
+.pep .pe{transform-origin:32px 29px;animation:pepE 5s infinite}
+.pep.m-think .pb{animation:pepT 1.4s ease-in-out infinite}
+.pep.m-think .pe{transform:translateY(-2px);animation:none}
+.pep.m-happy .pb{animation:pepH .9s ease-in-out 2}
+.pep.boing .pb{animation:pepJ .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pepB{50%{transform:scale(1.03,.97)}}
+@keyframes pepE{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+@keyframes pepT{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes pepH{50%{transform:translateY(-6px)}}
+@keyframes pepJ{0%{transform:scale(1)}30%{transform:scale(1.15,.85)}60%{transform:scale(.92,1.1) translateY(-5px)}100%{transform:scale(1)}}
+.cm-av.pepav{background:none!important;box-shadow:none!important;display:grid;place-items:center}
+.cm-av.pepav .pep{width:30px;height:30px}
+.pep-say{position:fixed;z-index:99;width:240px;padding:10px 14px;border-radius:16px;background:#202124;color:#fff;font-size:.88rem;line-height:1.35;box-shadow:0 12px 30px rgba(0,0,0,.2);animation:pepIn .25s ease-out;transition:opacity .4s}
+.pep-say.out{opacity:0}
+@keyframes pepIn{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.pep .pb,.pep .pe{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2192,13 +2214,45 @@ function tcDash(T, e) {
 /* ---------- Le coach parle en premier ----------
    Sur « Aujourd'hui » : qui relancer d'abord et pourquoi. Sur « Équipe » : qui accompagner d'abord et pourquoi.
    Calculé dans l'appli à partir du plan et des chiffres (aucune IA, aucun nom de client côté équipe). */
+/* ---------- Pépite, le personnage du coach ----------
+   Une petite pépite orange : le coach trouve les pépites de l'activité (le client à relancer, la reco à demander, le partenaire d'à côté).
+   Le nom tient dans COACH_NAME. Humeurs : idle (respire, cligne), think (réfléchit), happy (contente). Un appui la fait réagir. */
+const COACH_NAME = "Pépite";
+let pepN = 0;
+function pep(size = "sm", mood = "idle", tap = true) {
+  const id = "pg" + (++pepN);
+  const eyes = mood === "happy" ? `<path class="pe" d="M23 29q3-4 6 0M35 29q3-4 6 0" fill="none" stroke="#3A1A08" stroke-width="2.6" stroke-linecap="round"/>`
+    : `<g class="pe"><ellipse cx="26" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><ellipse cx="38" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><circle cx="27" cy="27.6" r="1" fill="#fff"/><circle cx="39" cy="27.6" r="1" fill="#fff"/></g>`;
+  return `<span class="pep ${size} m-${mood}"${tap ? ` data-act="pepTap" role="button" aria-label="${COACH_NAME}, votre coach"` : ` aria-hidden="true"`}><svg viewBox="0 0 64 64">
+    <defs><radialGradient id="${id}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFD9BD"/><stop offset=".45" stop-color="#F7924F"/><stop offset="1" stop-color="#D9581A"/></radialGradient></defs>
+    <ellipse class="psh" cx="32" cy="58" rx="15" ry="3" fill="rgba(217,88,26,.18)"/>
+    <g class="pb"><path d="M32 8c9 0 17 4 21 12 4 7 3 16-1 23-5 8-13 11-21 11S16 51 12 44C7 36 7 27 11 19c4-7 12-11 21-11z" fill="url(#${id})"/>
+    <path d="M20 17c3-3 7-4 11-4" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="20" cy="36" r="3" fill="#FF7A59" opacity=".35"/><circle cx="44" cy="36" r="3" fill="#FF7A59" opacity=".35"/>
+    ${eyes}${mood === "happy" ? `<path d="M28 37q4 4 8 0" stroke="#3A1A08" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : mood === "think" ? `<circle cx="32" cy="38" r="1.6" fill="#3A1A08"/>` : `<path d="M29 37q3 2 6 0" stroke="#3A1A08" stroke-width="2" fill="none" stroke-linecap="round"/>`}</g></svg></span>`;
+}
+function pepLine() {
+  const L = [], left = typeof planLeft === "number" ? planLeft : 0;
+  if (left) L.push(`Encore ${plural(left, "action", "actions")} aujourd'hui. On commence par la première ? Le message est prêt.`);
+  else L.push("Plan terminé ! Une petite prospection pour la route ?");
+  const open = S.prospects.filter(x => x.status === "open").length;
+  if (open) L.push(`${plural(open, "prospect attend", "prospects attendent")} un petit signe de votre part.`);
+  L.push("Chaque client suivi, c'est une vente qui ne se perd pas.", "Un client content ? C'est le moment de lui demander une recommandation.", "Je suis là pour trouver les pépites de votre activité.");
+  return L[Math.floor(Math.random() * L.length)];
+}
+function pepSay(el) {
+  document.querySelectorAll(".pep-say").forEach(b => b.remove());
+  const b = document.createElement("div"); b.className = "pep-say"; b.textContent = pepLine();
+  const r = el.getBoundingClientRect(); b.style.left = Math.max(12, Math.min(innerWidth - 252, r.left + r.width / 2 - 120)) + "px"; b.style.top = (r.bottom + 8) + "px";
+  document.body.appendChild(b); setTimeout(() => b.classList.add("out"), 3600); setTimeout(() => b.remove(), 4000);
+}
 function coachSaysHTML(list) {
   const its = list.filter(x => x.type !== "idea" && x.type !== "answer").slice(0, 3);
   if (!its.length) return "";
   const nm = it => { const p = person(it.who); return p ? firstName(p.name) : "cette personne"; };
-  const m = coachMeta(its[0]), why = m.facts.slice(0, 2).join(", ");
+  const m = coachMeta(its[0]), why = m.facts.slice(0, 2).join(", ").replace(/ \(estimation\)/g, "");
   const then = its.slice(1).map(nm);
-  return `<div class="csays"><div class="csays-h"><span class="csays-o" aria-hidden="true"></span><b>Le coach</b><small>votre priorité du jour</small></div>
+  return `<div class="csays"><div class="csays-h">${pep("xs", "idle")}<b>${COACH_NAME}</b><small>votre priorité du jour</small></div>
     <p>Commencez par <b>${esc(nm(its[0]))}</b> : ${esc(m.action.charAt(0).toLowerCase() + m.action.slice(1))}${why ? ` (${esc(why.charAt(0).toLowerCase() + why.slice(1))})` : ""}.${then.length ? ` Ensuite ${esc(then.join(" puis "))}.` : ""}</p>
     <div class="csays-a"><button class="btn sm primary" data-act="csaysGo" data-k="${esc(its[0].k)}">Voir le message prêt</button>${hasAI() ? `<button class="linkbtn" data-act="brfCoachQ" data-q="${esc(`Je dois recontacter ${nm(its[0])} aujourd'hui (${m.action}${why ? ", " + why : ""}). Comment m'y prendre ?`)}">En parler au coach</button>` : ""}</div></div>`;
 }
@@ -2206,7 +2260,7 @@ function tcCoachSays(out) {
   if (!out || !out.length) return "";
   const a = out[0], rest = out.slice(1, 3).map(o => o.nm);
   const verb = a.x.spot ? "faire le point avec" : a.l === 0 ? "appeler" : "relancer";
-  return `<div class="csays dark"><div class="csays-h"><span class="csays-o" aria-hidden="true"></span><b>Le coach</b><small>qui accompagner aujourd'hui</small></div>
+  return `<div class="csays dark"><div class="csays-h">${pep("xs", "idle")}<b>${COACH_NAME}</b><small>qui accompagner aujourd'hui</small></div>
     <p>Je pense que ce serait bien de ${verb} <b>${esc(a.nm)}</b> : ${esc(a.why.charAt(0).toLowerCase() + a.why.slice(1))} ${esc(a.tip)}${rest.length ? ` Ensuite : ${esc(rest.join(", "))}.` : ""}</p>
     <div class="csays-a"><button class="btn sm orange" data-act="fuOpen" data-e="${esc(a.x.email)}">Prévoir un point</button>${a.x.spot ? "" : `<button class="linkbtn" data-act="fuPrep" data-e="${esc(a.x.email)}">Préparer avec le coach</button>`}</div></div>`;
 }
@@ -3891,6 +3945,7 @@ function viewGate() {
 let planLeft = null;   // actions restantes du plan du jour (calculé par l'accueil), pour la pastille de l'onglet
 let coachFrom = "";   // rubrique d'où vient la question au coach (contexte, jamais de données en plus)
 function render() {
+  document.querySelectorAll(".pep-say").forEach(b => b.remove());
   if (tab !== "coach") coachFrom = tab === "clients" ? "contacts-" + ctab : tab;
   document.body.classList.toggle("gated", gated());
   if (gated()) { app.innerHTML = viewGate(); return; }
@@ -6096,8 +6151,8 @@ function viewCoach() {
   let h = `<section class="cx ai${msgs.length ? " on" : ""}">`;
   if (!msgs.length) {
     const fn = firstName(myName() || ""), hr = new Date().getHours();
-    h += `<div class="ai-first"><div class="ai-orb big${chatBusy ? " think" : ""}" aria-hidden="true"><i></i></div>
-      <p class="ai-hi">${hr >= 18 ? "Bonsoir" : "Bonjour"}${fn ? " " + esc(fn) : ""}</p>
+    h += `<div class="ai-first">${pep("big", chatBusy ? "think" : "idle")}
+      <p class="ai-hi">${hr >= 18 ? "Bonsoir" : "Bonjour"}${fn ? " " + esc(fn) : ""}, moi c'est ${COACH_NAME}</p>
       <h1>Qu'est-ce qu'on fait avancer aujourd'hui ?</h1>
       <p class="cx-rot" aria-live="off">${CX_ROT.map((t, k) => `<span style="animation-delay:${k * 3}s">${esc(t)}</span>`).join("")}</p></div>`;
     const opps = hasAI() ? coachOpps() : [];
@@ -6112,11 +6167,11 @@ function viewCoach() {
       <p class="cscope">Il ne parle que de votre activité commerciale, et ne traite jamais d'informations confidentielles (mots de passe, carte, codes, identifiants de votre marque).</p>
       <details class="cx-how"><summary>Voir un exemple</summary>${coachDemo()}</details></details>`;
   } else {
-    h += `<div class="ai-top"><span class="ai-orb sm${chatBusy ? " think" : ""}" aria-hidden="true"><i></i></span><span class="ai-who"><b>Coach Recharge</b><small><i></i>${chatBusy ? "Réfléchit…" : "Expert de la vente directe"}</small></span>
+    h += `<div class="ai-top">${pep("sm", chatBusy ? "think" : "idle")}<span class="ai-who"><b>${COACH_NAME} · votre coach</b><small><i></i>${chatBusy ? "Réfléchit…" : "Expert de la vente directe"}</small></span>
       <button class="ai-new" data-act="chatNew" aria-label="Nouvelle conversation">${CX.plus}<span>Nouveau</span></button></div>
     <div class="chatlog ai-log" id="chatlog">${msgs.map((m, i) => m.role === "user"
       ? `<div class="cm me">${(m.imgs || (m.img ? [m.img] : [])).map(x => `<img src="${x}" alt="Capture envoyée">`).join("")}${m.text ? `<p>${esc(m.text)}</p>` : ""}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div>`
-      : `<div class="cm bot"><span class="cm-av ai-orb xs" aria-hidden="true"><i></i></span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Créer mon compte gratuit</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
+      : `<div class="cm bot"><span class="cm-av pepav">${pep("xs", m.pending ? "think" : "idle", false)}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Créer mon compte gratuit</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
     <div class="ai-dock">${box}${chatBusy ? "" : chips(CHAT_IDEAS.slice(0, 4))}</div>`;
   }
   const lastBot = msgs.filter(m => m.role === "assistant").slice(-1)[0];
@@ -8039,6 +8094,7 @@ const actions = {
   kpiP: el => { kpiP = el.dataset.p; kpiInfo = null; const y = scrollY; render(); window.scrollTo(0, y); },
   kpiInfo: el => { kpiInfo = kpiInfo === el.dataset.k ? null : el.dataset.k; const y = scrollY; render(); window.scrollTo(0, y); },
   csaysGo: el => { openCard = el.dataset.k; render(); setTimeout(() => { const c = document.querySelector(`article[data-k="${CSS.escape(el.dataset.k)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); },
+  pepTap: el => { el.classList.remove("boing"); void el.offsetWidth; el.classList.add("boing"); pepSay(el); },
   brfCoachQ: el => { closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector("#chatForm textarea, #chatForm input[type=text], #chatQ"); if (i) { i.value = el.dataset.q; i.focus(); } }, 120); },
   goCtab: el => { tab = "clients"; ctab = el.dataset.c; render(); window.scrollTo(0, 0); },
   proNew: () => { proPre = null; openProForm(null); },
