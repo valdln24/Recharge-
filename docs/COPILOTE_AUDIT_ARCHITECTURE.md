@@ -196,7 +196,7 @@ Découpage du fichier unique : on sort d'abord **le CSS** (`app.css`) et **les c
 | **5** ✓ | Navigation : Aujourd'hui · Contacts · + · Équipe (équipes seulement) · Coach, Menu en haut à droite (fait le 13/12) | 3, 4 |
 | **6** ✓ | Prospection : 7 étapes (barre de comptage + filtre), mises en relation (S.intros, 4 types, 13 statuts, prochaine action), recommandations reçues et vue en colonnes (fait le 13/12) | 4 |
 | **7** ✓ | Moteur « Trouver » : worker/prospect-search.js, annuaire public de l'État, 12 types de lieux, score expliqué (SCORE_W), 20 recherches/jour, Pro seulement, tests node tests/run-psearch.mjs et 6 dernières recherches gardées (S.searches) (fait le 13/12) | 6 |
-| **8** ½ | Coach contextuel : rubrique d'origine (page), étapes, partenaires, mises en relation et constats du briefing envoyés au coach (fait le 13/12) ; restent les actions proposées en un appui | 3 |
+| **8** ✓ | Coach contextuel : rubrique d'origine (page), étapes, partenaires, mises en relation et constats du briefing envoyés au coach (fait le 13/12) , et actions proposées en un appui (res.actions, S.tasks) | 3 |
 | **9** ✓ | Équipe : « Le coach » dit qui accompagner d'abord et pourquoi (tcCoachSays), plan du jour en direct (tcPlanToday) et KPI équipe 7/30/90 j comparés à la période d'avant (worker/periods.js) (fait le 13/12) | 2 |
 | **10** ½ | Landing : accroche « Ne laissez plus votre activité perdre des opportunités », 4 résultats (fait le 13/12) ; restent les vraies captures | 3, 4, 6 |
 | **11** | Google Calendar (OAuth, lecture seule d'abord) | [À COMPLÉTER : priorité] |

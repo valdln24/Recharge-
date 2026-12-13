@@ -1416,6 +1416,11 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .tp-k>div{background:var(--glass,#fff);border:1px solid var(--glass-line,rgba(0,0,0,.06));border-radius:16px;padding:10px 12px}
 .tp-k b{display:block;font-size:1.25rem}.tp-k span{display:block;font-size:.8rem;color:#5f6368}.tp-k small{font-size:.74rem;font-weight:700;color:#5f6368}.tp-k small.up{color:#2BA35F}.tp-k small.down{color:#D93025}.tp-k em{display:block;font-style:normal;font-size:.72rem;color:#9aa0a6;margin-top:2px}
 .tp-t{overflow-x:auto;padding:4px 0}.tp-t table{width:100%;border-collapse:collapse;font-size:.84rem}.tp-t th{font-size:.72rem;color:#5f6368;font-weight:600;text-align:right;padding:8px 10px}.tp-t th:first-child,.tp-t td:first-child{text-align:left}.tp-t td{padding:8px 10px;text-align:right;border-top:1px solid rgba(0,0,0,.05)}
+.cacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cact{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(244,119,50,.35);background:#FFF0E6;color:#C94F12;font:inherit;font-weight:600;font-size:.86rem;padding:8px 12px;border-radius:999px;cursor:pointer}
+.cact.done{background:#EAF7EF;border-color:transparent;color:#1E7A45;cursor:default}
+.cacts .cact{display:inline-flex!important;flex-wrap:nowrap!important;align-items:center;width:auto;flex:0 1 auto;min-height:0;flex-direction:row;text-align:left;line-height:1.25}
+.cact .icn{display:inline-flex;width:16px;height:16px;margin:0;flex:none}.cact .icn svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -1746,7 +1751,7 @@ async function pullNow() {
    ce n'est pas une raison de demander « quelles données garder ? ». On ne pose la question que si de vraies données ont changé ici. */
 const CORE_KEYS = ["clients", "sales", "events", "prospects", "products", "follow", "profile", "coachMem", "promo"];
 /* partenaires et mises en relation : comptés seulement s'il y en a (anciens comptes inchangés) */
-function coreHash(d) { const t = JSON.stringify(CORE_KEYS.map(k => d && d[k]).concat(["contacts", "intros"].filter(k => d && d[k] && d[k].length).map(k => d[k]))); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+function coreHash(d) { const t = JSON.stringify(CORE_KEYS.map(k => d && d[k]).concat(["contacts", "intros", "tasks"].filter(k => d && d[k] && d[k].length).map(k => d[k]))); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
 async function newerOnServer(backup) {
   if (sync.dirty && sync.base !== undefined && coreHash(S) !== sync.base) return askConflict(backup);   // vrais changements des deux côtés : on demande
   if (sync.dirty && sync.base === undefined && hasRealData(S)) return askConflict(backup);
@@ -3156,7 +3161,7 @@ const discountOn = () => !!S.settings.discountOn && S.settings.vipPct > 0;
 const vipPerk = () => discountOn() ? `${S.settings.vipPct} % de remise sur chaque commande` : "";
 function migrate(d) {
   if (!Array.isArray(d.prospects)) d.prospects = [];
-  for (const k of ["contacts", "intros"]) if (!Array.isArray(d[k])) d[k] = [];   // copilote : partenaires pro et mises en relation
+  for (const k of ["contacts", "intros", "tasks"]) if (!Array.isArray(d[k])) d[k] = [];   // copilote : partenaires pro et mises en relation
   for (const k of ["clients", "sales", "events"]) if (!Array.isArray(d[k])) d[k] = [];
   d.settings = { ...SET_DEFAULTS, ...(d.settings || {}) };
   // Relance 5 jours avant la fin du produit (avant : 3 jours) : appliqué une fois à tous les comptes
@@ -4370,6 +4375,7 @@ function viewToday() {
   h += followToday();
   h += briefingHTML();
   h += copDueHTML();
+  h += tasksHTML();
   const keys = list.map(x => x.k);
   if (!keys.includes(openCard) && openCard !== "none") openCard = keys[0] || null;
   if (coachF) h += `<p class="hint" style="margin-top:14px">Filtre : <b>${DOMAINS[coachF][1]}</b> · <button class="linkbtn" style="display:inline;margin:0" data-act="coachF" data-d="${coachF}">tout afficher</button></p>`;
@@ -6103,6 +6109,50 @@ function sendFb(i, rating, reason) {
   const m = chat[i]; if (!m || m.fb) return; m.fb = rating; m.fbAsk = false; render();
   if (session) api("POST", "coach/feedback", { rating, reason, theme: m.res.theme, mode: m.res.local ? "local" : "chat", model: m.res.model, v: m.res.v }).catch(() => {});
 }
+/* ---------- Les actions de Pépite, en un appui ----------
+   Le coach propose 0 à 2 actions (res.actions) : rappel, prospect, étape, partenaire, point d'équipe, tâche.
+   Un appui les fait dans l'appli (avec « Annuler ») ; rien n'est envoyé à personne. */
+const findByName = nom => { const n = String(nom || "").trim().toLowerCase(); if (!n) return null;
+  const all = S.clients.concat(S.prospects).filter(x => !x.archived), ex = all.find(x => x.name.toLowerCase() === n); if (ex) return ex;
+  const f = all.filter(x => x.name.toLowerCase().split(/\s+/)[0] === n.split(/\s+/)[0]); return f.length === 1 ? f[0] : null; };
+const teamByName = nom => { const n = String(nom || "").trim().toLowerCase().split(/\s+/)[0], t = teamData && (teamData.members || teamData.sub); if (!n || !t) return null;
+  const f = t.filter(x => !x.me && tmName(x.email).toLowerCase().split(/\s+/)[0] === n); return f.length === 1 ? f[0] : null; };
+function actLabel(a) {
+  const nm = a.nom ? firstName(a.nom) : "", quand = a.jours === 0 ? "aujourd'hui" : a.jours === 1 ? "demain" : `dans ${a.jours} jours`;
+  switch (a.type) {
+    case "rappel": return `Me rappeler ${nm} ${quand}`;
+    case "prospect": return findByName(a.nom) ? `${nm} est déjà dans mes contacts` : `Ajouter ${nm} à mes prospects`;
+    case "etape": return `Passer ${nm} à « ${lbl(STAGES, a.etape)} »`;
+    case "partenaire": return `Ajouter ${a.nom} à mes partenaires`;
+    case "point": return `Prévoir un point avec ${nm}`;
+    default: return `${a.note} · ${quand}`;
+  }
+}
+function coachActs(m, i) {
+  const A = (m.res && m.res.actions) || []; if (!A.length || m.ex) return "";
+  return `<div class="cacts">${A.map((a, j) => a.done ? `<span class="cact done">${icn("check")} ${esc(a.done)}</span>` : `<button class="cact" data-act="coachAct" data-i="${i}" data-j="${j}">${icn("spark")}<span>${esc(actLabel(a))}</span></button>`).join("")}</div>`;
+}
+function addTask(text, date, who) { S.tasks = S.tasks || []; S.tasks.push({ id: uid(), text: text.slice(0, 140), date, who: who || "", createdAt: today() }); }
+function runCoachAct(m, a) {
+  const snap = snapshot(), date = addDays(today(), a.jours || 0), p = a.nom ? findByName(a.nom) : null;
+  if (a.type === "rappel") {
+    if (p && S.prospects.includes(p) && p.status === "open") { p.next = date; save(); toast(`${firstName(p.name)} : rappel le ${fmt(date)}`, snap); return "Rappel prévu"; }
+    addTask(`Recontacter ${a.nom}${a.note ? " : " + a.note : ""}`, date, p ? p.id : ""); save(); toast(`Rappel ajouté pour le ${fmt(date)}`, snap); return "Rappel prévu";
+  }
+  if (a.type === "prospect") { if (p) { openSheet(""); closeSheet(); S.prospects.includes(p) ? openProspectForm(p.id) : openFiche(p.id); return ""; } openProspectForm(null, { name: a.nom, interest: a.note }); return ""; }
+  if (a.type === "etape") { if (!p || !S.prospects.includes(p)) { toast(`${firstName(a.nom)} n'est pas dans vos prospects.`); return ""; } p.stage = a.etape; save(); toast(`${firstName(p.name)} : ${lbl(STAGES, a.etape)}`, snap); return "Étape changée"; }
+  if (a.type === "partenaire") { proPre = null; openProForm(null, { name: a.nom, activity: a.note, nextWhat: "Proposer un partenariat", next: date }); return ""; }
+  if (a.type === "point") { const x = teamByName(a.nom); if (x) { fuSet(x.email, { at: date, goal: a.note || "" }); toast(`Point prévu avec ${firstName(a.nom)} le ${fmt(date)}`, snap); return "Point prévu"; }
+    addTask(`Point avec ${a.nom}${a.note ? " : " + a.note : ""}`, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); return "Ajouté"; }
+  addTask(a.note, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); return "Ajouté";
+}
+/* Les tâches datées (proposées par Pépite ou notées à la main) dans « Aujourd'hui » */
+function tasksHTML() {
+  const L = (S.tasks || []).filter(t => !t.done && t.date <= today()).sort((a, b) => a.date.localeCompare(b.date));
+  if (!L.length) return "";
+  return section("À faire aujourd'hui", L.length) + `<div class="card list">${L.slice(0, 8).map(t => `<div class="row"><div style="min-width:0"><b style="font-weight:600">${esc(t.text)}</b><div class="meta2">${t.date < today() ? "prévu le " + fmt(t.date) : "aujourd'hui"}</div></div>
+    <div class="btns">${t.who && person(t.who) ? `<button class="btn sm soft" data-act="${client(t.who) ? "fiche" : "pfiche"}" data-id="${t.who}">Ouvrir</button>` : ""}<button class="btn sm orange" data-act="taskDone" data-id="${t.id}">Fait</button></div></div>`).join("")}</div>`;
+}
 function chatRes(r, i) { return chatRes0(r, i) + fbRow(i); }
 /* Résultats de la recherche locale : chaque « • Nom — … : pourquoi » devient une carte ; les comptes @… et liens deviennent cliquables */
 function localHTML(t) {
@@ -6196,7 +6246,7 @@ function viewCoach() {
       <button class="ai-new" data-act="chatNew" aria-label="Nouvelle conversation">${CX.plus}<span>Nouveau</span></button></div>
     <div class="chatlog ai-log" id="chatlog">${msgs.map((m, i) => m.role === "user"
       ? `<div class="cm me">${(m.imgs || (m.img ? [m.img] : [])).map(x => `<img src="${x}" alt="Capture envoyée">`).join("")}${m.text ? `<p>${esc(m.text)}</p>` : ""}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div>`
-      : `<div class="cm bot"><span class="cm-av pepav">${pep("xs", m.pending ? "think" : "idle", false)}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Créer mon compte gratuit</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
+      : `<div class="cm bot"><span class="cm-av pepav">${pep("xs", m.pending ? "think" : "idle", false)}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Créer mon compte</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + coachActs(m, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
     <div class="ai-dock">${box}${chatBusy ? "" : chips(CHAT_IDEAS.slice(0, 4))}</div>`;
   }
   const lastBot = msgs.filter(m => m.role === "assistant").slice(-1)[0];
@@ -8129,6 +8179,8 @@ const actions = {
   introOpen: el => openIntroForm(el.dataset.id),
   introArchive: el => { const i = (S.intros || []).find(z => z.id === el.dataset.id); if (!i) return; const snap = snapshot(); i.archived = today(); save(); closeSheet(); render(); toast("Mise en relation retirée", snap); },
   tcPer: el => { tcPer = +el.dataset.d; if (tab === "team") { const y = scrollY; render(); window.scrollTo(0, y); return; } const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0; tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2) s2.scrollTop = y; },
+  coachAct: el => { const m = chat[+el.dataset.i], a = m && m.res && m.res.actions && m.res.actions[+el.dataset.j]; if (!a) return; const r = runCoachAct(m, a); if (r) { a.done = r; render(); } },
+  taskDone: el => { const t = (S.tasks || []).find(z => z.id === el.dataset.id); if (!t) return; const snap = snapshot(); t.done = today(); save(); render(); toast("Bravo, c'est fait", snap); },
   pView: el => { pView = el.dataset.v; render(); },
   findSaved: el => { const v = (S.searches || [])[+el.dataset.n]; if (!v) return; findQ = { m: v.m, where: v.where }; render(); findRun(1); },
   pickOne: el => { el.parentElement.querySelectorAll(".pchip").forEach(b => b.classList.toggle("on", b === el)); },
