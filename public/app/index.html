@@ -1237,6 +1237,75 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 @media (min-width:760px){.ai-dock{bottom:calc(16px + env(safe-area-inset-bottom))}}
 .ai .ctip{margin-top:10px;font-size:1rem;line-height:1.5;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--orange) 8%,var(--surface));border-radius:16px;padding:11px 14px;white-space:pre-line}
 .ai .miss{font-size:.95rem;line-height:1.45}
+
+/* =====================================================================
+   Verre liquide (13/12/2026) · palette du cahier des charges : orange #F47732, pêche #FFF0E6, blanc cassé #FFFCF8, noir #202124, gris #F2F3F5.
+   Couche ajoutée en dernier : elle ne fait qu'habiller, aucune règle plus ancienne n'est supprimée.
+   ===================================================================== */
+:root{
+  --o1:#F47732; --o2:#F8955C; --o3:#FBC4A2; --o-soft:#FFF0E6; --o-text:#D45F1E; --orange:#F47732; --tint:#D45F1E;
+  --grad:linear-gradient(140deg,#FFA56B 0%,#F47732 55%,#E8621C 100%);
+  --gradB:linear-gradient(140deg,#8FA6FF 0%,#5B78F2 60%,#4A63E0 100%);
+  --bg:#FFFCF8; --surface:#fff; --surface-2:#F2F3F5; --ink:#202124; --navy:#202124;
+  --glass:rgba(255,255,255,.62); --glass-2:rgba(255,255,255,.78); --glass-line:rgba(255,255,255,.75);
+  --glass-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 .5px rgba(32,33,36,.06),0 18px 40px -22px rgba(32,33,36,.35);
+  --blur:saturate(1.9) blur(22px);
+}
+html,body{background:var(--bg)}
+body{background:
+  radial-gradient(70% 38% at 8% -6%,rgba(244,119,50,.22),transparent 70%) no-repeat fixed,
+  radial-gradient(60% 34% at 100% 2%,rgba(91,120,242,.14),transparent 70%) no-repeat fixed,
+  radial-gradient(80% 40% at 50% 108%,rgba(255,240,230,.95),transparent 70%) no-repeat fixed,var(--bg)}
+/* barres : verre épais, reflet en haut */
+.topbar{background:rgba(255,252,248,.55)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 .5px 0 rgba(32,33,36,.08)}
+nav.tabs .in{background:var(--glass)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-line)!important;
+  box-shadow:var(--glass-shadow),0 0 0 1px rgba(255,255,255,.35) inset!important;position:relative;overflow:hidden}
+nav.tabs .in::before{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none;border-radius:inherit}
+nav.tabs{left:12px!important;right:12px!important;bottom:calc(10px + var(--badge) + env(safe-area-inset-bottom))!important;padding:0!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+nav.tabs .in{border-radius:999px!important;padding:6px 8px!important;max-width:520px!important;margin:0 auto}
+nav.tabs .tab{color:rgba(32,33,36,.55);font-weight:600;padding:6px 2px!important;border-radius:999px}
+nav.tabs .tab.on{color:var(--o-text)!important;background:rgba(244,119,50,.10)}
+nav.tabs .tab.on svg{width:24px!important;height:24px!important;padding:0!important;margin:0!important;background:none!important;color:inherit!important;box-shadow:none!important}
+body{padding-bottom:calc(110px + var(--badge) + env(safe-area-inset-bottom))}
+nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba(244,119,50,.75),0 1px 0 rgba(255,255,255,.5) inset!important}
+/* cartes : verre clair posé sur le fond */
+.card,.tip,.mod,.ltip,.rcard{background:var(--glass-2)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:var(--glass-shadow)!important;border:1px solid var(--glass-line)!important}
+.card{border-radius:22px}.rcard{border-radius:24px}.tip,.mod,.ltip{border-radius:20px}
+/* fenêtres du bas : verre, poignée, coins larges */
+.sheet-bg{background:rgba(32,33,36,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sheet{background:rgba(255,252,248,.86)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:30px 30px 0 0!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -20px 50px -20px rgba(32,33,36,.35)}
+/* titres façon page produit : grands, serrés */
+.title{font-size:36px;font-weight:700;letter-spacing:-.035em}
+.obq{letter-spacing:-.035em}
+/* boutons en pilule */
+.btn{border-radius:999px}
+.btn.orange{background:var(--grad);box-shadow:0 12px 26px -12px rgba(244,119,50,.85),0 1px 0 rgba(255,255,255,.45) inset}
+.btn.soft{background:rgba(255,255,255,.7);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(32,33,36,.08)}
+/* icônes Recharge */
+.ic{width:40px;height:40px;border-radius:13px;display:inline-grid;place-items:center;flex:0 0 auto;color:#fff;position:relative;overflow:hidden;vertical-align:middle}
+.ic svg{width:21px;height:21px;position:relative}
+.ic::after{content:"";position:absolute;inset:0 0 52% 0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0))}
+.ic-o{background:var(--grad);box-shadow:0 10px 20px -12px rgba(244,119,50,.9)}
+.ic-b{background:var(--gradB);box-shadow:0 10px 20px -12px rgba(74,99,224,.8)}
+.ic-k{background:linear-gradient(140deg,#3a3b40,#202124);box-shadow:0 10px 20px -12px rgba(32,33,36,.8)}
+.ic-g{background:linear-gradient(140deg,#5FD39A,#22A564);box-shadow:0 10px 20px -12px rgba(34,165,100,.8)}
+.ic-v{background:linear-gradient(140deg,#B39BFF,#7C5CF0);box-shadow:0 10px 20px -12px rgba(124,92,240,.8)}
+.ic-p{background:#FFF0E6;color:#D45F1E}.ic-p::after{display:none}
+.ic.sm{width:30px;height:30px;border-radius:10px}.ic.sm svg{width:16px;height:16px}
+.icn{display:inline-grid;place-items:center;width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.25em}
+.icn svg{width:100%;height:100%}
+.icn{color:var(--o1)}.btn .icn,.toast .icn,.chip .icn,.pchip.on .icn,.on>.icn,.tm-dark .icn,.tc-hero .icn,.ic .icn{color:inherit}
+.icn-check{color:#22A564}.icn-alert{color:#E0A100}.icn-heart{color:#E8516E}.icn-flame{color:#F0562A}.icn-snow{color:#5B78F2}.icn-sun{color:#F2A31B}.btn .icn-check,.toast .icn-check{color:inherit}
+/* onboarding · Recharge en 1 minute */
+.obbig{font-size:2rem;line-height:1.08;margin-top:6px}.obbig span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.obis{display:grid;gap:10px;margin-top:16px}
+.obi{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:20px;background:var(--glass-2);box-shadow:var(--glass-shadow);border:1px solid var(--glass-line)}
+.obi small{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--o-text)}
+.obi p{margin:2px 0 0;font-size:.94rem;line-height:1.38;color:var(--ink)}
+.shead .k{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+@media (prefers-reduced-transparency:reduce){.card,.tip,.mod,.ltip,.rcard,.sheet,nav.tabs .in,.topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff!important}}
 </style>
 </head>
 <body>
@@ -1287,6 +1356,101 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (n, one, many) => n + " " + (n > 1 ? many : one);
 
 /* ---------- Icônes ---------- */
+/* Icônes Recharge (13/12/2026) : traits blancs dans une tuile colorée, le style des tout premiers écrans.
+   ic(nom, ton) = tuile ; icn(nom) = icône seule, de la couleur du texte. Tons : o (orange), b (bleu), k (noir), g (vert), v (violet), p (pêche). */
+const ICO = {
+  users: '<circle cx="9" cy="8" r="3.3"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M21 19.5c-.4-2.4-1.7-3.9-3.5-4.7"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>',
+  repeat: '<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19l-3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5l3 3"/>',
+  steps: '<path d="M4 18h5v-4h5v-4h6"/><path d="M17 7l3 3-3 3"/>',
+  euro: '<path d="M17.5 6.5A6.5 6.5 0 1 0 17.5 17.5"/><path d="M5 10.5h8M5 13.5h8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/>',
+  bag: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S9.5 9 12 9zm0 0c2-4 6-4 6-1.5S14.5 9 12 9z"/>',
+  hand: '<path d="M7 12.5l3.3-3.3a2 2 0 0 1 2.8 0l4.4 4.4M3 11l4-4 3 1M21 11l-4-4-3.5 1.2"/><path d="M7 12.5l4.5 4.5a1.6 1.6 0 0 0 2.3-2.3M10 15.5l2.6 2.6a1.6 1.6 0 0 0 2.3-2.3l-1-1M13.6 16l1.3 1.3a1.6 1.6 0 0 0 2.2-2.3l-3.6-3.6"/>',
+  card: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/>',
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  check: '<path d="M4.5 12.5l4.5 4.5L19.5 6.5"/>',
+  alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.3v.1"/>',
+  phone: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M11 18h2"/>',
+  camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.3"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9a4.8 4.8 0 0 1-.5 9.5z"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  home: '<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-6"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.6 3-5.6 3.6-9.4 2.4 1.5 3.6 3.6 3.6 5.6 1-.5 1.8-1.6 2-2.9 2 1.6 3.8 4 3.8 6.7 0 3.5-2.6 6.1-6.5 6.1z"/>',
+  leaf: '<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/>',
+  heart: '<path d="M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  mega: '<path d="M4 10v4h3l8 4.5V5.5L7 10z"/><path d="M18 9.5a3.5 3.5 0 0 1 0 5"/>',
+  wave: '<path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11M10 10V5a1.5 1.5 0 0 1 3 0v5M13 10V6a1.5 1.5 0 0 1 3 0v6"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-12.4 4.4L4.3 15a1.6 1.6 0 0 1 2.4-2.1L7 13"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5v1.5A3 3 0 0 0 8 10.4M16 6h3.5v1.5a3 3 0 0 1-3.5 2.9M12 13v4M8.5 20h7M9.5 17h5"/>',
+  bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  note: '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M14.5 3.5V8H19M9 12.5h6M9 16h4"/>',
+  folder: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  infinity: '<path d="M8 15.5c-2 0-3.5-1.6-3.5-3.5S6 8.5 8 8.5c3.5 0 4.5 7 8 7 2 0 3.5-1.6 3.5-3.5S18 8.5 16 8.5c-3.5 0-4.5 7-8 7z"/>',
+  team: '<circle cx="12" cy="6.5" r="2.6"/><circle cx="5.5" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/><path d="M8 20c.5-3 2-4.6 4-4.6s3.5 1.6 4 4.6M2.5 20c.3-1.8 1.3-3 3-3.3M21.5 20c-.3-1.8-1.3-3-3-3.3"/>',
+  smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.8v.1M15 9.8v.1"/>',
+  ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  tag: '<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.3"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  flower: '<circle cx="12" cy="10" r="2.3"/><path d="M12 7.7c0-3 3.5-3 3.5-.5S13.6 9.8 12 10m0-2.3c0-3-3.5-3-3.5-.5S10.4 9.8 12 10m2.3 0c3 0 3 3.5.5 3.5S12 11.6 12 10m-2.3 0c-3 0-3 3.5-.5 3.5S12 11.6 12 10M12 12.3V21M12 18c-2 0-3.5-1-4-3"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+  meh: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 15h7M9 9.8v.1M15 9.8v.1"/>',
+  sad: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 16a4.5 4.5 0 0 1 7 0M9 9.8v.1M15 9.8v.1"/>',
+  party: '<path d="M4 20l4.5-12 7.5 7.5z"/><path d="M14 4.5c.5 1.5 0 3-1.5 3.5M19.5 10c-1.5-.5-3 0-3.5 1.5M17 3.5v.1M20.5 6.5v.1M20 14.5v.1"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const ICO_ALIAS = { gens: "users" };
+/* Emojis de l'interface → icônes (les messages envoyés aux clients, dans les zones de texte, gardent leurs emojis) */
+const EMO_IC = { "😊": "smile", "🙂": "smile", "😄": "smile", "😉": "smile", "🤗": "smile", "😅": "smile", "😐": "meh", "😟": "sad", "✨": "spark", "✅": "check", "✓": "check", "✔️": "check", "🌿": "leaf", "🌱": "leaf", "🌳": "leaf", "🍂": "leaf", "🍁": "leaf", "🌾": "leaf",
+  "🎁": "gift", "🌸": "flower", "💐": "flower", "🌻": "flower", "💳": "card", "📇": "card", "🤝": "hand", "💛": "heart", "🤍": "heart", "❤️": "heart", "💝": "heart", "💞": "heart", "🙏": "heart", "👋": "wave", "📱": "phone", "📲": "phone", "📞": "phone",
+  "🎉": "party", "🥂": "party", "🎆": "party", "🙌": "party", "👏": "party", "💡": "bulb", "📣": "mega", "💬": "chat", "☁️": "cloud", "⚠️": "alert", "📸": "camera", "📷": "camera", "🎥": "camera", "🛍️": "bag", "🎒": "bag", "💼": "bag", "🧳": "bag", "🧺": "bag",
+  "👥": "users", "👪": "users", "🕸️": "team", "🔥": "flame", "🔄": "repeat", "🔁": "repeat", "📍": "pin", "📌": "pin", "🏠": "home", "🏡": "home", "📊": "chart", "📈": "chart", "✍️": "note", "📝": "note", "📋": "note", "✎": "note", "🔒": "lock", "🔑": "lock", "🗝️": "lock",
+  "🌤️": "sun", "☀️": "sun", "🌞": "sun", "❄️": "snow", "🗺️": "map", "🧭": "map", "😴": "moon", "⏳": "clock", "⏰": "clock", "⏱": "clock", "⏱️": "clock", "☕": "clock", "💾": "save", "🔎": "search", "🎯": "target", "🏁": "target", "🌟": "star", "⭐": "star", "💍": "star", "💎": "star", "🎄": "star",
+  "🎙️": "mic", "💪": "bolt", "⚡": "bolt", "🔋": "bolt", "📘": "book", "📒": "book", "👤": "user", "💇": "user", "👵": "user", "🗓️": "calendar", "📅": "calendar", "📆": "calendar", "📂": "folder", "🗂️": "folder", "🚫": "ban", "✖️": "x", "✉️": "mail", "📩": "mail", "💌": "mail",
+  "🏆": "trophy", "🥇": "trophy", "🤖": "spark", "🔗": "link", "➡️": "arrow", "👉": "arrow", "🚀": "arrow", "♾️": "infinity", "💸": "euro", "💶": "euro", "🏷️": "tag" };
+const EMO_RE = /(?:\p{Extended_Pictographic}|[✓✎])(?:️|‍(?:\p{Extended_Pictographic}|[♀♂])️?|\p{Emoji_Modifier})*/gu;
+const EMO_SKIP = "textarea,input,script,style,.tm-chat,[data-raw]";
+function iconize(root) {
+  if (!root || (root.nodeType !== 1 && root.nodeType !== 3)) return;
+  const nodes = [];
+  if (root.nodeType === 3) nodes.push(root);
+  else { if (root.closest && root.closest(EMO_SKIP)) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { EMO_RE.lastIndex = 0; if (EMO_RE.test(n.nodeValue)) nodes.push(n); } }
+  for (const n of nodes) {
+    const par = n.parentElement; if (!par || par.closest(EMO_SKIP)) continue;
+    EMO_RE.lastIndex = 0; if (!EMO_RE.test(n.nodeValue)) continue;
+    if (par.tagName === "OPTION" || par.closest("svg")) { n.nodeValue = n.nodeValue.replace(EMO_RE, "").replace(/^\s+/, ""); continue; }
+    const frag = document.createDocumentFragment(); let last = 0; const v = n.nodeValue; EMO_RE.lastIndex = 0; let m;
+    while ((m = EMO_RE.exec(v))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
+      const name = EMO_IC[m[0]] || EMO_IC[m[0].replace(/️/g, "")] || EMO_IC[m[0] + "️"];
+      if (name) { const sp = document.createElement("span"); sp.className = "icn icn-" + name; sp.innerHTML = icSvg(name); frag.appendChild(sp); last = m.index + m[0].length; }
+      else { last = m.index + m[0].length; if (v[last] === " " && (m.index === 0 || v[m.index - 1] === " ")) last++; }   // emoji décoratif sans icône : retiré
+    }
+    if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
+    n.replaceWith(frag);
+  }
+}
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) iconize(n); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener("DOMContentLoaded", () => iconize(document.body));
+const icSvg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ICO_ALIAS[n] || n] || ICO.spark}</svg>`;
+const ic = (n, tone = "o", cls = "") => `<span class="ic ic-${tone} ${cls}">${icSvg(n)}</span>`;
+const icn = n => `<span class="icn">${icSvg(n)}</span>`;
 const I = {
   wa: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>`,
   copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>`,
@@ -1518,7 +1682,7 @@ async function afterLogin(r) {
   if (!syncAllowed()) toast(`Compte créé ✅ La sauvegarde gratuite va jusqu'à ${FREE_MAX} clients : passez au Pro pour tout sauvegarder.`);
   else if (hasRealData(S)) { const ok = await pushNow(true); render(); toast(ok ? "C'est fait ! Vos données sont sauvegardées sur votre compte ✅" : "Compte créé ✅ La sauvegarde se fera dès que la connexion revient."); }
   else toast("Compte créé ✅ Vos données seront sauvegardées automatiquement.");
-  if (!S.profile && !hasRealData(S) && !isDirect()) setTimeout(startOnboarding, 900);
+  if (needOnboarding()) setTimeout(startOnboarding, 900);
 }
 let pwFlow = false;   // parcours analyse → valeur → paywall → onboarding 2
 let loginEmail = "", upPeriod = (() => { try { const q = new URLSearchParams(location.search); if (q.get("mois") === "1") localStorage.setItem("recharge.periode", "month"); else if (q.get("from") === "analyse") localStorage.removeItem("recharge.periode"); return localStorage.getItem("recharge.periode") === "year" ? "year" : "month"; } catch (e) { return "month"; } })(), /* choix « au mois » venu de l'analyse */ upTier = (() => { const q = new URLSearchParams(location.search); if (q.get("equipe") === "1") return "equipe"; try { const an = JSON.parse(localStorage.getItem("recharge.analyse") || "null"); if (q.get("from") === "analyse" && an && an.team === 2) return "equipe"; } catch (e) {} return "pro"; })() /* 5 filleuls ou plus : offre Équipe en premier */, upTeam = { mode: "new", name: "", seats: 6, code: "" }, offersInfo = null;
@@ -4846,21 +5010,24 @@ const toneOf = () => S.tone === "vous" ? "pro" : S.emoji === false ? "simple" : 
 const OB_AGO = [[7, "1 semaine"], [14, "2 semaines"], [21, "3 semaines"], [30, "1 mois"], [60, "2 mois"]];
 let obImporting = false;
 function openOnboarding(step = 0, profileOnly) {
+  if (!ob && !profileOnly) setTimeout(() => { if (ob && ob.intro) rcTrack("onboarding_intro"); }, 0);
   if (!ob) { const p = prof(), an = S.analyse || readAnalyse(); ob = { i: 0, profileOnly: !!profileOnly, name: myName(), brand: p.brand || "", cats: cats().length ? cats().slice() : an && an.cat ? [an.cat] : [], tone: p.tone || (an && an.tone) || toneOf(), rows: an && an.first && !profileOnly ? [{ name: an.first.name, prod: an.first.prod, ago: an.first.ago }, {}, {}] : an && an.names && an.names.length && !profileOnly ? [0, 1, 2].map(i => an.names[i] ? { name: an.names[i] } : {}) : [{}, {}, {}], an: !profileOnly && !S.profile ? an : null }; }
+  if (ob.intro == null) ob.intro = !ob.profileOnly;
   const last = ob.profileOnly ? 1 : 2;
   ob.i = Math.max(0, Math.min(last, step));
   const dots = `<div class="obbar"><span style="width:${Math.round((ob.i + 1) / (last + 1) * 100)}%"></span></div>`;
   const chips = (list, key, multi) => `<div class="pchips obchips">${list.map(([k, l]) => `<button type="button" class="pchip ${multi ? (ob[key].includes(k) ? "on" : "") : ob[key] === k ? "on" : ""}" data-act="obPick" data-k="${key}" data-v="${k}" data-m="${multi ? 1 : ""}">${l}</button>`).join("")}</div>`;
   let body = "";
-  if (ob.i === 0) body = `<h3 class="obq">${ob.profileOnly ? "Mon profil" : "Bienvenue sur Recharge 👋"}</h3><p class="lede">${ob.profileOnly ? "Ces infos rendent vos messages plus personnels." : ob.an && ob.an.totalAn ? `Votre analyse est prête : jusqu'à <b>~${ob.an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher. Créons votre espace : 3 étapes, moins de 2 minutes.` : ob.an && ob.an.renouv ? `Votre analyse est prête : environ <b>${ob.an.renouv} renouvellements</b> possibles chaque mois. Créons votre espace : 3 étapes, moins de 2 minutes.` : "3 étapes, moins de 2 minutes. Ensuite, Recharge vous dit qui relancer aujourd'hui."}</p>
+  if (ob.intro) body = obIntroHTML();
+  else if (ob.i === 0) body = `<h3 class="obq">${ob.profileOnly ? "Mon profil" : "Bienvenue sur Recharge 👋"}</h3><p class="lede">${ob.profileOnly ? "Ces infos rendent vos messages plus personnels." : ob.an && ob.an.totalAn ? `Votre analyse est prête : jusqu'à <b>~${ob.an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher. Créons votre espace : 3 étapes, moins de 2 minutes.` : ob.an && ob.an.renouv ? `Votre analyse est prête : environ <b>${ob.an.renouv} renouvellements</b> possibles chaque mois. Créons votre espace : 3 étapes, moins de 2 minutes.` : "3 étapes, moins de 2 minutes. Ensuite, Recharge vous dit qui relancer aujourd'hui."}</p>
     <label class="field"><span>Votre prénom</span><input class="input" id="obName" value="${esc(ob.name)}" placeholder="ex. : Laura" autocomplete="given-name"></label>
     <label class="field"><span>Votre marque</span><input class="input" id="obBrand" value="${esc(ob.brand)}" placeholder="Le nom de votre marque" autocomplete="off" autocapitalize="words"></label>
     ${ob.profileOnly || session ? "" : `<button type="button" class="linkbtn" style="margin-top:10px" data-act="accLogin">Déjà un compte ? Me connecter</button>`}`;
-  if (ob.i === 1) body = `<h3 class="obq">Vos produits et votre ton</h3><p class="lede">Deux appuis, pour des messages qui vous ressemblent.</p>
+  if (!ob.intro && ob.i === 1) body = `<h3 class="obq">Vos produits et votre ton</h3><p class="lede">Deux appuis, pour des messages qui vous ressemblent.</p>
     <div class="field"><span>Que vendez-vous ? <i>· plusieurs choix possibles</i></span></div>${chips(OB_CATS.filter(([k]) => k !== "mode" || ob.cats.includes("mode")), "cats", true)}
     <div class="field"><span>Le ton de vos messages</span></div>
     <div class="obtones" style="margin-top:8px">${OB_TONES.map(([k, l, d]) => `<button type="button" class="obtone ${ob.tone === k ? "on" : ""}" data-act="obPick" data-k="tone" data-v="${k}"><b>${l}</b><small>${d}</small></button>`).join("")}</div>`;
-  if (ob.i === 2 && !ob.mode) body = `<h3 class="obq">Où sont vos clients aujourd'hui ?</h3><p class="lede">Recharge les récupère pour vous : pas besoin de tout retaper.</p>
+  if (!ob.intro && ob.i === 2 && !ob.mode) body = `<h3 class="obq">Où sont vos clients aujourd'hui ?</h3><p class="lede">Recharge les récupère pour vous : pas besoin de tout retaper.</p>
     <div class="obsrc">
       <label class="obopt hot">${mk("frame")}<span><b>Dans un carnet</b><small>Prenez vos pages en photo : Recharge lit tout, même écrit à la main</small></span><input type="file" accept="image/*" multiple id="obPhotos" hidden></label>
       <label class="obopt">${mk("list")}<span><b>Dans Excel ou chez ma marque</b><small>Une capture d'écran du back-office, ou votre fichier Excel</small></span><input type="file" accept="image/*,.csv,.txt,.tsv,.xlsx,.xls" multiple id="obFiles" hidden></label>
@@ -4869,12 +5036,12 @@ function openOnboarding(step = 0, profileOnly) {
     </div>
     <div id="obReadSt" class="obread hidden" role="status"></div>
     <p class="hint" style="margin-top:12px">Vos photos ne sont pas conservées : Recharge en sort la liste, vous vérifiez, puis vous validez.</p>`;
-  if (ob.i === 2 && ob.mode === "type" && ob.qi == null) body = `<h3 class="obq">Qui sont vos clients ?</h3><p class="lede">Juste les prénoms pour commencer, un par ligne. Même 2 ou 3, c'est parfait : vous ajouterez les autres au fil des ventes.</p>
+  if (!ob.intro && ob.i === 2 && ob.mode === "type" && ob.qi == null) body = `<h3 class="obq">Qui sont vos clients ?</h3><p class="lede">Juste les prénoms pour commencer, un par ligne. Même 2 ou 3, c'est parfait : vous ajouterez les autres au fil des ventes.</p>
     <textarea class="input obnames" id="obNames" rows="5" placeholder="Marie Dupont&#10;Julie&#10;Karim" aria-label="Les prénoms de vos clients">${esc(ob.rows.filter(r => r.name).map(r => r.name).join("\n"))}</textarea>
     ${CONTACTS_OK ? `<button type="button" class="btn soft" style="margin-top:10px" data-act="obContacts">${mk("list")} Choisir dans mes contacts</button>` : ""}
     <p class="hint" style="margin-top:8px">Astuce : appuyez sur le micro de votre clavier pour dicter les prénoms.</p>
     <button type="button" class="linkbtn" style="margin-top:4px" data-act="obMode" data-m="">Plutôt une photo de mon carnet ou une capture</button>`;
-  if (ob.i === 2 && ob.mode === "type" && ob.qi != null) { const rows = ob.rows.filter(r => r.name), k = Math.min(ob.qi, rows.length - 1), r = rows[k];
+  if (!ob.intro && ob.i === 2 && ob.mode === "type" && ob.qi != null) { const rows = ob.rows.filter(r => r.name), k = Math.min(ob.qi, rows.length - 1), r = rows[k];
     const known = [...new Set(rows.slice(0, k).map(x => x.prod).filter(Boolean).concat(realProducts().map(p => p.name)))].slice(0, 6);
     body = `<p class="obcount">Client ${k + 1} sur ${rows.length}</p><h3 class="obq">Qu'a pris ${esc(firstName(r.name))} la dernière fois ?</h3>
     <input class="input" id="obP" value="${esc(r.prod || "")}" placeholder="ex. : gel aloe vera" autocomplete="off" aria-label="Le produit">
@@ -4885,14 +5052,28 @@ function openOnboarding(step = 0, profileOnly) {
     ${k >= 1 && k < rows.length - 1 ? `<button type="button" class="linkbtn" data-act="obDoneNow">J'ai fini pour l'instant, je compléterai plus tard</button>` : ""}`; }
   const cur = sheetEl.querySelector(".sheet.obsheet");
   const nRows = ob.rows.filter(r => r.name).length, inCards = ob.i === 2 && ob.mode === "type" && ob.qi != null;
-  const nextLabel = ob.i === 2 && ob.mode === "type" && !inCards ? "Suivant" : inCards && ob.qi < nRows - 1 ? "Client suivant" : ob.i === last ? (ob.profileOnly ? "Enregistrer" : "Voir mes relances du jour") : "Suivant";
+  const nextLabel = ob.intro ? "J'ai compris, je commence" : ob.i === 2 && ob.mode === "type" && !inCards ? "Suivant" : inCards && ob.qi < nRows - 1 ? "Client suivant" : ob.i === last ? (ob.profileOnly ? "Enregistrer" : "Voir mes relances du jour") : "Suivant";
   const hideNext = ob.i === 2 && !ob.mode && !ob.profileOnly;
-  const html = `<div class="shead">${dots}${ob.profileOnly ? closeBtn : `<button class="obskip" data-act="obSkip">Passer</button>`}</div>${body}
-    <div class="obnav">${ob.i > 0 ? `<button class="btn soft" data-act="obBack">Retour</button>` : ""}${hideNext ? "" : `<button class="btn ${ob.i === last ? "orange" : "primary"}" data-act="obNext">${nextLabel}</button>`}</div>`;
+  const html = `<div class="shead">${ob.intro ? `<span class="k">Recharge en 1 minute</span>` : dots}${ob.profileOnly ? closeBtn : ""}</div>${body}
+    <div class="obnav">${ob.i > 0 && !ob.intro ? `<button class="btn soft" data-act="obBack">Retour</button>` : ""}${hideNext ? "" : `<button class="btn ${ob.i === last ? "orange" : "primary"}" data-act="obNext">${nextLabel}</button>`}</div>`;
   if (cur) { cur.innerHTML = `<div class="grab"></div>` + html; cur.scrollTop = 0; }
   else { openSheet(html); sheetEl.querySelector(".sheet").classList.add("obsheet"); sheetEl.querySelector(".sheet-bg").removeAttribute("data-act"); }
-  const inp = ob.i === 0 ? document.getElementById(ob.name ? "obBrand" : "obName") : null;
+  const inp = ob.i === 0 && !ob.intro ? document.getElementById(ob.name ? "obBrand" : "obName") : null;
   if (inp) setTimeout(() => inp.focus(), 80);
+}
+/* Recharge en 1 minute : pour qui, pourquoi, comment, combien, quand (avant le profil) */
+function obIntroHTML() {
+  const T = PRICING && PRICING.tiers, pro = T && T.pro, ess = T && T.essentiel, f = pro && founderNow() && pro.founderMonth;
+  const price = pro ? `${f ? `<b>${eur(f)} par mois</b> en Pro (prix fondateur, 100 premières personnes) au lieu de ${eur(pro.month)}` : `<b>${eur(pro.month)} par mois</b> en Pro, coach IA compris`}${ess ? ` · Essentiel sans IA : ${eur(ess.month)}` : ""}. Sans engagement, résiliable en ligne.` : "[À COMPLÉTER : prix]";
+  const row = (n, t, k, d) => `<div class="obi">${ic(n, t)}<div><small>${k}</small><p>${d}</p></div></div>`;
+  return `<h3 class="obq obbig">Vos clients rachètent.<br><span>Au bon moment.</span></h3>
+    <div class="obis">
+      ${row("users", "o", "Pour qui", "Les vendeuses et vendeurs à domicile, seuls ou en équipe, quelle que soit la marque.")}
+      ${row("repeat", "b", "Pourquoi", "Un client qui rachète vaut plus qu'un nouveau. Recharge vous dit <b>qui relancer, quand, et quoi lui écrire</b> : plus de vente oubliée.")}
+      ${row("steps", "k", "Comment", "1. Ajoutez vos clients (photo du carnet, capture ou prénoms). 2. Notez chaque vente avec le <b>+</b>. 3. Envoyez les messages proposés.")}
+      ${row("sun", "g", "Quand", "<b>5 minutes chaque matin</b> dans « Aujourd'hui », et 10 secondes après chaque vente.")}
+      ${row("euro", "v", "Combien", price)}
+    </div>`;
 }
 function obRead() {
   const n = document.getElementById("obName"), b = document.getElementById("obBrand");
@@ -5049,6 +5230,9 @@ function tourMock(k) {
 }
 /* La visite avec des écrans d'exemple (openTour) est gardée mais n'est plus lancée : on va droit à l'espace,
    puis le guide « Premiers pas » montre chaque fonction sur le vrai écran. */
+/* Onboarding obligatoire (13/12/2026) : tout compte sans profil terminé et sans données le fait, quel que soit le chemin d'arrivée
+   (avant, l'arrivée par « Créer un compte » ou « Tarifs » le sautait : il ne se lançait presque plus). */
+const needOnboarding = () => !DEMO && !!session && !(S.profile && S.profile.done) && !hasRealData(S);
 function startOnboarding() { if (DEMO) return; if (!session) { if (document.body.classList.contains("sheet-open")) return; return openAccountForm("gratuit"); } if (!isPaidS()) { S.pwDue = 1; save(); } openOnboarding(0); }
 /* Appli installée sur l'écran d'accueil : sur iPhone, elle ne partage pas la mémoire de Safari.
    Au premier lancement sans compte, on propose d'abord de se connecter (vos clients et prospects reviennent),
@@ -7252,6 +7436,7 @@ const actions = {
   cpClear: () => { if (!confirm("Effacer votre profil coach ? Votre coach repartira de zéro.")) return; S.coachProfile = { v: {}, skip: today() }; save(); closeSheet(); render(); toast("Profil coach effacé."); },
   instNew: () => { closeSheet(); startOnboarding(); },
   obNext: () => {
+    if (ob && ob.intro) { ob.intro = false; return openOnboarding(0); }
     obRead();
     if (ob.i === 2 && ob.mode === "type") {
       const rows = ob.rows.filter(r => r.name);
@@ -7284,7 +7469,7 @@ const actions = {
   spotEnd: () => endSpot(spotI === SPOT.length - 1),
   spotStart: () => { S.spotDone = null; closeSheet(); startSpot(); },
   tourEnd: () => { S.tourDone = today(); save(); rcTrack("visite_fin"); openOnboarding(0); },
-  paidGo: () => { closeSheet(); if (!S.profile && isDirect()) { S.profile = { skipped: today() }; save(); tab = "today"; render(); window.scrollTo(0, 0); setTimeout(maybeSpot, 400); } else if (!S.profile) setTimeout(startOnboarding, 250); else if (paidPlan === "equipe") setTimeout(() => openTeam(), 300); },
+  paidGo: () => { closeSheet(); if (needOnboarding()) setTimeout(startOnboarding, 250); else if (paidPlan === "equipe") setTimeout(() => openTeam(), 300); },
   obProsSkip: () => obProsDone(0),
   obProsSave: () => {
     let m = 0;
@@ -7752,8 +7937,9 @@ if (!DEMO && !MOVE_IN && !S.profile && !obSkipFlag && !navigator.webdriver && !t
   let seen = null; try { seen = localStorage.getItem(PW_KEY); } catch (e) {}
   const an = S.analyse || readAnalyse();
   if (an && an.totalAn && !seen) { if (!offersInfo) api("GET", "offers").then(o => { offersInfo = o; }).catch(() => {}); openValue(); }
-  else if (session) startOnboarding();   // sans compte : l'écran de connexion s'affiche, l'accueil vient après la création du compte
 }, 350);
+// Compte déjà connecté mais onboarding jamais fait : il s'ouvre (obligatoire)
+if (needOnboarding() && !paidParam && !loginParam && !teamNotice && HASH_GO !== "#inscription" && HASH_GO !== "#abonnement" && HASH_GO !== "#resilier" && HASH_GO !== "#gerer") setTimeout(() => { if (!document.body.classList.contains("sheet-open") && needOnboarding()) startOnboarding(); }, 700);
 if (!DEMO && !navigator.webdriver && S.profile && S.lastBilan !== today().slice(0, 7)) {
   const pm = prevMonth(today().slice(0, 7)), b = bilan(pm);
   S.lastBilan = today().slice(0, 7); save();
