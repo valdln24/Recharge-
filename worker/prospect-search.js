@@ -21,7 +21,14 @@ export const METIERS = {
   mode: { label: "Boutiques de vêtements", naf: ["47.71Z"] },
   coworking: { label: "Coworkings, bureaux partagés", naf: ["68.20B", "82.11Z"] },
   asso: { label: "Associations (sport, culture, loisirs)", naf: ["94.99Z"] },
-  traiteur: { label: "Traiteurs, événementiel", naf: ["56.21Z", "82.30Z"] }
+  traiteur: { label: "Traiteurs, événementiel", naf: ["56.21Z", "82.30Z"] },
+  menage: { label: "Entreprises de ménage, nettoyage", naf: ["81.21Z", "81.22Z"] },
+  immo: { label: "Agences immobilières", naf: ["68.31Z"] },
+  gites: { label: "Gîtes, locations de vacances", naf: ["55.20Z"] },
+  creche: { label: "Crèches, garde d'enfants", naf: ["88.91A"] },
+  pressing: { label: "Pressings, laveries", naf: ["96.01B"] },
+  deco: { label: "Décoration, équipement de la maison", naf: ["47.59B"] },
+  fleur: { label: "Fleuristes", naf: ["47.76Z"] }
 };
 
 /* Poids du score (total 100), expliqués à la personne dans l'appli. */

@@ -129,6 +129,39 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 24px}
 .setidx{display:flex;flex-wrap:wrap;gap:6px}.setidx button{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:7px 11px;font:inherit;font-size:.8rem;font-weight:700;color:var(--ink);cursor:pointer}
 .durs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.durs label{display:flex;flex-direction:column;gap:4px;font-size:.7rem;font-weight:700;color:var(--ink-2);text-align:center}.durs .input{text-align:center;padding:10px 4px}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Trouver plus : la carte qui brille, et le parcours guidé */
+.huntcard{position:relative;display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:24px;padding:16px;text-align:left;font:inherit;color:#202124;cursor:pointer;overflow:hidden;isolation:isolate;
+  background:linear-gradient(135deg,#FFF0E6,#FFE1CC 55%,#FFD2B3);box-shadow:0 8px 28px rgba(244,119,50,.28),inset 0 0 0 1.5px rgba(244,119,50,.35)}
+.huntcard::before{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:inherit;background:conic-gradient(from var(--ha,0deg),#F47732,#FFC59E,#fff,#F47732);animation:hspin 4s linear infinite;opacity:.55;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:2px}
+.huntcard::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;z-index:-1;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);animation:hshine 3.2s ease-in-out infinite}
+@property --ha{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes hspin{to{--ha:360deg}}
+@keyframes hshine{0%,55%{left:-60%}100%{left:130%}}
+.huntcard .ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.huntcard .ht b{font-size:1.05rem}.huntcard .ht small{color:#5f6368;font-size:.8rem;line-height:1.3}
+.huntcard .hgo{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#F47732;color:#fff;font-weight:800;flex:none;box-shadow:0 4px 12px rgba(244,119,50,.4)}
+.huntcard.big{padding:20px 16px}.huntcard.big .ht b{font-size:1.2rem}
+.huntcard:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){.huntcard::before,.huntcard::after{animation:none}}
+.hbar{height:6px;border-radius:9px;background:#F1E7DF;overflow:hidden;margin-top:6px}.hbar span{display:block;height:100%;background:linear-gradient(90deg,#F47732,#FF9A5C);border-radius:9px;transition:width .4s}
+.hstep{font-size:.78rem;font-weight:700;color:#9a6a4a;margin:8px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.hsay{display:flex;gap:10px;align-items:flex-start;margin:10px 0 12px}.hsay p{margin:0;background:#FFF6EF;border-radius:18px 18px 18px 6px;padding:11px 13px;line-height:1.45}
+.hgoals{display:grid;gap:8px}.hgoals button,.hpro{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1.5px solid rgba(0,0,0,.07);background:#fff;border-radius:18px;padding:13px 14px;font:inherit;color:#202124;text-align:left;cursor:pointer}
+.hgoals button.on{border-color:#F47732;background:#FFF0E6}.hgoals small,.hpro small{color:#5f6368}
+.hpro{flex-direction:row;align-items:center;gap:10px;margin-top:12px;width:100%;background:#FFFCF8}.hpro span{display:flex;flex-direction:column}
+.hlab{font-size:.8rem;font-weight:800;color:#202124;margin:16px 2px 8px;text-transform:uppercase;letter-spacing:.04em}
+.hticks{display:flex;flex-direction:column;gap:6px}.hticks button{display:flex;align-items:center;gap:10px;border:0;background:#fff;border-radius:14px;padding:10px 12px;font:inherit;text-align:left;color:#202124;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.hticks button i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #E3D6CC;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.8rem;color:#fff}
+.hticks button.on{background:#FFF0E6}.hticks button.on i{background:#F47732;border-color:#F47732}.hticks button.on span{color:#7a5a45}
+.hticks.soft button{background:#FFFCF8}
+.hcount{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px}.hcount b{font-size:1.3rem;color:#F47732}.hcount span{color:#5f6368;font-size:.85rem}
+.hquote{background:#fff;border-left:3px solid #F47732;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-style:italic}
+.hchips{display:flex;flex-wrap:wrap;gap:6px}.hchips button{border:1.5px solid rgba(0,0,0,.08);background:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-weight:600;font-size:.86rem;color:#202124;cursor:pointer}.hchips button.on{background:#202124;color:#fff;border-color:#202124}
+.hprofs{display:grid;gap:8px}.hprof{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}.hprof p{margin:3px 0 8px;color:#5f6368;font-size:.86rem}
+.hls{display:flex;flex-wrap:wrap;gap:6px}.hl{font-size:.8rem;font-weight:700;color:#B4541F;background:#FFF0E6;border-radius:999px;padding:5px 10px;text-decoration:none}
+.hstrat p{margin:0 0 8px;line-height:1.45}.hstrat p:last-child{margin:0}
+.hnav{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(transparent,var(--bg,#FFFCF8) 30%)}.hnav .btn{flex:1}
+.ftip{margin-top:6px}
 .fc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:var(--surface);border-radius:22px;padding:14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;box-shadow:var(--shadow)}
 .fc span{font-size:1.4rem}.fc b{font-size:.95rem;margin-top:6px;line-height:1.2}.fc small{font-size:.76rem;color:var(--ink-2);font-weight:600}
 .nhints{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.nhints span{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:.8rem;font-weight:650}
@@ -4110,7 +4143,7 @@ function cityTags(city) {
 }
 const NAME_HINTS = ["👪 Famille", "💛 Amis", "💼 Collègues et anciens collègues", "🏡 Voisins", "🎒 Parents de l'école", "⚽ Sport, associations", "💇 Coiffeuse, esthéticienne, commerçants", "📱 Contacts du téléphone et réseaux"];
 function findBlock() {
-  return section("Mes outils de prospection") + `<div class="fgrid">
+  return section("Mes outils de prospection") + huntCard() + `<div class="fgrid" style="margin-top:10px">
     <button class="fc" data-act="findOpen" data-w="names">${mk("list")}<b>Ma liste de noms</b><small>Les gens que vous connaissez déjà</small></button>
     <button class="fc" data-act="findOpen" data-w="tags">${mk("hash")}<b>Hashtags de ma ville</b><small>Qui publie près de chez vous</small></button>
     <button class="fc" data-act="findOpen" data-w="places">${mk("pin")}<b>Lieux pour un événement</b><small>Atelier, stand, marché</small></button>
@@ -4734,12 +4767,39 @@ function submitIntro(form) {
 }
 /* Trouver : entreprises réelles de l'annuaire public de l'État (jamais de numéro ni d'email inventé) */
 const METIERS_UI = [["coiffure", "Salons de coiffure"], ["beaute", "Instituts de beauté"], ["bienetre", "Bien-être, spa, massage"], ["sport", "Salles de sport"], ["pharmacie", "Pharmacies"], ["parapharma", "Parfumeries, cosmétiques"],
-  ["bio", "Magasins bio"], ["sante", "Kinés, paramédical"], ["mode", "Boutiques de vêtements"], ["coworking", "Coworkings"], ["asso", "Associations"], ["traiteur", "Traiteurs, événementiel"]];
+  ["bio", "Magasins bio"], ["sante", "Kinés, paramédical"], ["mode", "Boutiques de vêtements"], ["coworking", "Coworkings"], ["asso", "Associations"], ["traiteur", "Traiteurs, événementiel"],
+  ["menage", "Entreprises de ménage"], ["immo", "Agences immobilières"], ["gites", "Gîtes, locations de vacances"], ["creche", "Crèches, garde d'enfants"], ["pressing", "Pressings, laveries"], ["deco", "Décoration, maison"], ["fleur", "Fleuristes"]];
+/* Pour qui chaque type de lieu est le plus utile (catégories vendues), et l'idée d'approche. « dur » : plus difficile, dit honnêtement. */
+const METIER_FIT = {
+  coiffure: [["soin", "parfum", "bien"], "Un présentoir ou des échantillons au comptoir, contre une remise pour ses clientes."],
+  beaute: [["soin", "bien", "parfum"], "Ses clientes prennent déjà soin d'elles : proposez un atelier ou un dépôt d'échantillons."],
+  bienetre: [["bien", "soin", "parfum"], "Un atelier découverte pour sa clientèle, ou vos produits offerts en fin de séance."],
+  sport: [["bien", "soin"], "Une démo après un cours, ou un petit stand un samedi matin."],
+  pharmacie: [["bien", "soin"], "Beaucoup sont liées à leurs fournisseurs. Visez une pharmacie indépendante, pour un atelier ou une affiche.", 1],
+  parapharma: [["soin", "parfum"], "Souvent sous contrat avec des marques : proposez plutôt un événement commun.", 1],
+  bio: [["bien", "cuisine", "maison"], "Une dégustation ou un atelier en magasin, un samedi."],
+  sante: [["bien"], "Restez sur le bien-être, sans promesse de santé : une affiche ou des cartes en salle d'attente."],
+  mode: [["mode", "parfum"], "Une soirée shopping commune : vos produits et ses vêtements, ses clientes et les vôtres."],
+  coworking: [null, "Un atelier pause-déjeuner pour les personnes qui y travaillent."],
+  asso: [null, "Un atelier découverte pour ses membres, ou un stand à leur prochain événement."],
+  traiteur: [["cuisine", "parfum"], "Des cadeaux pour leurs événements, ou une démo cuisine commune."],
+  menage: [["maison"], "Des produits d'entretien pour leurs équipes, ou à recommander à leurs clients."],
+  immo: [["maison", "parfum", "cuisine"], "Un coffret de bienvenue pour les nouveaux propriétaires, fourni par vous."],
+  gites: [["maison", "parfum"], "L'entretien et l'accueil des voyageurs : un besoin qui revient à chaque séjour."],
+  creche: [["maison", "soin", "bien"], "Des produits doux pour l'entretien, et les parents à la sortie."],
+  pressing: [["maison"], "Des cartes au comptoir : leurs clients aiment le linge qui sent bon."],
+  deco: [["maison", "parfum", "cuisine"], "Vos bougies ou produits en dépôt, ou une soirée découverte commune."],
+  fleur: [["parfum", "maison"], "Un coffret fleurs et parfum pour la fête des mères ou la Saint-Valentin."]
+};
+const metierFits = k => { const f = METIER_FIT[k], c = cats().filter(x => x !== "autre"); return !!(f && f[0] && c.some(x => f[0].includes(x))); };
+const metierTip = k => { const f = METIER_FIT[k]; return f ? `${metierFits(k) ? "<b>Conseillé pour vous.</b> " : ""}${f[2] ? "<b>Plus difficile.</b> " : ""}${esc(f[1])}` : ""; };
 let findQ = { m: "beaute", where: "" }, findRes = null, findBusy = false;
 function viewFind() {
-  let h = `<p class="lede">Des commerces et lieux près de chez vous, pour proposer un partenariat, un dépôt ou un atelier. Source : l'annuaire public des entreprises (État).</p>`;
+  const mine = METIERS_UI.filter(([k]) => metierFits(k)), order = mine.concat(METIERS_UI.filter(z => !mine.includes(z)));
+  if (!findQ.picked && !findRes && mine.length) findQ.m = mine[0][0];
+  let h = huntCard(true) + `<p class="hlab" style="margin-top:18px">Commerces et lieux partenaires</p><p class="lede">Des commerces et lieux près de chez vous, pour proposer un partenariat, un dépôt ou un atelier. Source : l'annuaire public des entreprises (État).</p>`;
   if (!hasAI()) return h + `<div class="card pad"><b>Inclus dans le Pro</b><p class="meta2" style="margin:6px 0 12px">Trouvez des partenaires réels autour de vous, classés et expliqués.</p><button class="btn orange" data-act="accUpgrade">Découvrir le Pro</button></div>`;
-  h += `<div class="card pad findf"><label class="field" style="margin-top:0"><span>Quel type de lieu ?</span><select class="input" id="fM">${METIERS_UI.map(([k, l]) => `<option value="${k}" ${findQ.m === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+  h += `<div class="card pad findf"><label class="field" style="margin-top:0"><span>Quel type de lieu ?</span><select class="input" id="fM">${order.map(([k, l]) => `<option value="${k}" ${findQ.m === k ? "selected" : ""}>${l}${metierFits(k) ? " · conseillé pour vous" : ""}</option>`).join("")}</select></label><p class="hint ftip" id="fTip">${metierTip(findQ.m)}</p>
     <label class="field"><span>Code postal ou département</span><input class="input" id="fW" inputmode="numeric" maxlength="5" placeholder="ex. : 69003 ou 69" value="${esc(findQ.where)}"></label>
     <button class="btn primary" style="margin-top:12px" data-act="findGo" ${findBusy ? "disabled" : ""}>${findBusy ? "Recherche…" : "Trouver"}</button></div>`;
   if ((S.searches || []).length) h += `<div class="fchips" style="margin-top:10px">${S.searches.map((v, n) => `<button data-act="findSaved" data-n="${n}">${esc((METIERS_UI.find(z => z[0] === v.m) || ["", v.m])[1])} · ${esc(v.where)}</button>`).join("")}</div>`;
@@ -4755,6 +4815,117 @@ function viewFind() {
     if (findRes.page < findRes.pages) h += `<button class="btn soft" data-act="findMore">Voir plus</button>`;
   }
   return h;
+}
+/* ---------- Trouver plus : la prospection guidée, pas à pas (13/12) ----------
+   1. Que cherchez-vous ? 2. Recommandations 3. Liste de noms de A à Z 4. « Êtes-vous bien sûr ? » 5. Contacts tièdes
+   6. Contacts froids : les profils à chercher selon ce qu'on vend, sur les réseaux choisis, et une stratégie simple.
+   Rien n'est envoyé ni publié : des pistes, des liens et des listes. Avancement gardé dans S.hunt. */
+const HUNT_STEPS = ["goal", "reco", "names", "sure", "tiede", "froid"];
+const HUNT_FORGOT = [["f1", "la famille de votre conjoint"], ["f2", "vos anciens voisins"], ["f3", "les parents du club ou des activités de vos enfants"], ["f4", "vos anciens employeurs et clients"],
+  ["f5", "votre nounou, votre ancienne baby-sitter"], ["f6", "les mamans ou papas rencontrés à la maternité"], ["f7", "vos amis de vacances, de colonie, d'Erasmus"], ["f8", "votre médecin, votre kiné, votre pharmacienne"],
+  ["f9", "les commerçants chez qui vous êtes cliente ou client"], ["f10", "les gens de votre immeuble ou de votre rue"], ["f11", "vos contacts d'anciens réseaux (anciennes marques, groupes)"], ["f12", "les personnes à qui vous avez déjà acheté quelque chose"]];
+const HUNT_NETS = [["ig", "Instagram"], ["fb", "Facebook"], ["tt", "TikTok"], ["li", "LinkedIn"], ["gm", "Dans la vraie vie"]];
+const HUNT_HOW = [["ecrire", "J'aime écrire"], ["video", "J'ose la vidéo"], ["face", "Je préfère le face-à-face"]];
+// Profils à aller chercher, selon ce que vend la personne : [qui, pourquoi, mot-clé de recherche ({v} = ville)]
+const HUNT_PROFILES = {
+  bien: [["Les sportives et sportifs de votre coin", "Ils prennent soin de leur forme et rachètent souvent.", "salle de sport {v}"], ["Les parents fatigués", "Énergie, sommeil, vitalité : un vrai besoin au quotidien.", "maman {v}"], ["Les adeptes du naturel", "Naturopathie, yoga, alimentation saine.", "naturopathe {v}"]],
+  soin: [["Les passionnées de soin de la peau", "Elles comparent, testent et partagent leurs avis.", "skincare"], ["Les futures mariées", "Elles préparent leur peau des mois à l'avance.", "mariage {v}"], ["Les clientes d'instituts", "Habituées à prendre soin d'elles.", "institut {v}"]],
+  maison: [["Les nouveaux arrivants qui emménagent", "Tout est à racheter pour la nouvelle maison.", "nouveaux arrivants {v}"], ["Les fans d'astuces ménage et rangement", "Ils cherchent des produits qui marchent vraiment.", "astuces ménage"], ["Les hôtes Airbnb et conciergeries", "Ils nettoient et parfument souvent : besoin régulier.", "conciergerie {v}"], ["Les jeunes parents", "Une maison saine pour bébé.", "maman {v}"]],
+  cuisine: [["Les fans de recettes", "Ils aiment les bons ustensiles et les bons produits.", "recette facile"], ["Les parents qui cuisinent pour la famille", "Gain de temps, batch cooking.", "batch cooking"], ["Les associations et clubs de cuisine", "Un atelier y rencontre 10 personnes d'un coup.", "atelier cuisine {v}"]],
+  parfum: [["Les amoureux du cocooning et de la déco", "Bougies et parfums font partie de leur univers.", "déco cocooning"], ["Les personnes qui cherchent une idée cadeau", "Anniversaires, fêtes, remerciements.", "idée cadeau {v}"], ["Les hôtes et conciergeries", "Un intérieur qui sent bon pour leurs voyageurs.", "conciergerie {v}"]],
+  mode: [["Les fans de mode et de bijoux", "Elles suivent les tendances et partagent leurs looks.", "bijoux"], ["Les vide-dressings de votre ville", "Des passionnées de mode près de chez vous.", "vide dressing {v}"], ["Les futures mariées et EVJF", "Accessoires, cadeaux pour les témoins.", "evjf {v}"]],
+  autre: [["Les comptes bons plans de votre ville", "Ils rassemblent des gens près de chez vous.", "bons plans {v}"], ["Les groupes d'entraide locaux", "Un conseil utile vous fait connaître.", "entraide {v}"]]
+};
+const HUNT_PARTNER_PROFILES = [["Les parents qui cherchent un complément de revenu", "Souvent depuis la maison, avec des horaires libres.", "complément de revenu maman"], ["Les personnes en reconversion", "Elles cherchent un nouveau métier, à leur rythme.", "reconversion professionnelle"],
+  ["Les étudiantes et étudiants", "Un revenu en plus, des horaires souples.", "job étudiant {v}"], ["Les jeunes retraités actifs", "Du lien social et un complément.", "retraite active"], ["Vos clientes et clients les plus fans", "Ils aiment déjà les produits : la porte d'entrée la plus naturelle.", ""]];
+let hunt = null;
+const huntS = () => (S.hunt = S.hunt || { goal: "", warm: {}, tiede: {}, net: [], how: [], step: 0 });
+const nameListCount = () => S.prospects.filter(x => !x.example && (x.note === "Liste de noms" || x.mkt === "w")).length;
+function huntCard(big) {
+  return `<button class="huntcard${big ? " big" : ""}" data-act="huntOpen">${pep("sm", "happy", false)}<span class="ht"><b>Trouver plus</b><small>Pas à pas avec ${COACH_NAME} : recommandations, liste de noms, contacts tièdes, réseaux</small></span><span class="hgo">→</span></button>`;
+}
+function huntTicks(list, store, cls = "") {
+  return `<div class="hticks ${cls}">${list.map(([k, , l]) => `<button type="button" class="${store[k] ? "on" : ""}" data-act="huntTick" data-s="${store === huntS().warm ? "warm" : "tiede"}" data-k="${k}"><i>${store[k] ? "✓" : ""}</i><span>${esc(l)}</span></button>`).join("")}</div>`;
+}
+function huntNamesBox(ph) {
+  return `<textarea class="input" id="huntNames" rows="4" placeholder="${ph || "Un prénom par ligne"}"></textarea><button class="btn soft" style="margin-top:8px" data-act="huntNames">Ajouter à ma liste de noms</button>`;
+}
+function openHunt(step) {
+  const H = huntS();
+  if (step != null) H.step = Math.max(0, Math.min(HUNT_STEPS.length - 1, step));
+  const i = H.step, k = HUNT_STEPS[i], me = firstName(myName() || ""), city = myCity(), partner = H.goal === "partenaires", both = H.goal === "les2";
+  const say = t => `<div class="hsay">${pep("sm", "happy", false)}<p>${t}</p></div>`;
+  let b = "";
+  if (k === "goal") {
+    b = say(`${me ? esc(me) + ", on" : "On"} va remplir votre carnet, dans le bon ordre : d'abord les gens qui vous connaissent, ensuite les autres. Vous cherchez quoi ?`) +
+      `<div class="hgoals">${[["clients", "De nouveaux clients", "Des personnes qui achètent et rachètent"], ["partenaires", "De nouveaux partenaires", "Des personnes qui démarrent l'activité avec vous"], ["les2", "Les deux", "Clients d'abord, partenaires ensuite"]]
+        .map(([v, t, s]) => `<button class="${H.goal === v ? "on" : ""}" data-act="huntGoal" data-v="${v}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>
+      <button class="hpro" data-act="huntPro">${mk("pin")}<span><b>Plutôt des commerces partenaires ?</b><small>Instituts, salles de sport, conciergeries… près de chez vous</small></span></button>`;
+  } else if (k === "reco") {
+    const cand = askSuggestions().concat(S.clients.filter(c => !c.noContact && !unhappy(c) && ordersOf(c) > 0)).filter((c, n, a) => a.indexOf(c) === n).sort((a, c2) => ordersOf(c2) - ordersOf(a)).slice(0, 5);
+    const q = partner ? "Tu connais quelqu'un autour de toi qui aimerait un complément de revenu, à son rythme ?" : "Tu connais quelqu'un à qui ça ferait plaisir de découvrir ce que tu utilises ?";
+    b = say(`On commence par le plus simple : <b>les recommandations</b>. Une personne contente vous ouvre son carnet. C'est le contact le plus chaud qui existe.`) +
+      (cand.length ? `<p class="hlab">À qui demander en premier</p><div class="card list">${cand.map(c => `<div class="row"><div style="min-width:0"><b>${esc(c.name)}</b><div class="meta2">${plural(ordersOf(c), "commande", "commandes")}</div></div><button class="btn sm orange" data-act="genOpen" data-t="reco" data-id="${c.id}">Demander</button></div>`).join("")}</div>`
+        : `<p class="hint">Pas encore de cliente ou client à qui demander : pensez à une amie qui aime ce que vous faites. Vous y reviendrez après vos premières ventes.</p>`) +
+      `<p class="hlab">La phrase qui marche</p><div class="hquote">« ${esc(q)} »</div><button class="btn soft sm" data-act="huntCopy" data-t="${esc(q)}">Copier la phrase</button>
+      <p class="hint">Le bon moment : juste après un compliment, une commande ou un remerciement. Jamais au milieu d'un problème.</p>`;
+  } else if (k === "names") {
+    const done = WARM.filter(([w]) => H.warm[w]).length;
+    b = say(`Maintenant, <b>votre liste de noms</b>. Pas besoin de savoir si ces personnes vont acheter : on note tout le monde. Parcourez chaque catégorie, une par une.`) +
+      `<div class="hcount"><b class="num">${nameListCount()}</b><span>noms dans votre liste</span><b class="num">${done}/${WARM.length}</b><span>catégories parcourues</span></div>` +
+      huntTicks(WARM, H.warm) + `<p class="hlab">Les noms qui vous viennent</p>` + huntNamesBox("Julie Martin&#10;Sophie (voisine)&#10;Karim du sport");
+  } else if (k === "sure") {
+    const n = nameListCount(), left = WARM.filter(([w]) => !H.warm[w]);
+    b = say(`Votre liste est-elle vraiment faite <b>de A à Z</b> ? ${n < 50 ? `Vous avez ${plural(n, "nom", "noms")}. La plupart des gens connaissent bien plus de monde qu'ils ne le pensent.` : `Bravo, ${plural(n, "nom", "noms")} : c'est une vraie base.`} Voici ceux qu'on oublie presque toujours :`) +
+      huntTicks(HUNT_FORGOT.map(([f, l]) => [f, "", l]), H.warm, "soft") +
+      (left.length ? `<p class="hlab">Pas encore parcourues</p>` + huntTicks(left, H.warm) : "") +
+      `<p class="hlab">Ajoutez les oubliés</p>` + huntNamesBox() +
+      `<p class="hint">Astuce : faites défiler les contacts de votre téléphone, de A à Z, avec un café. 20 minutes suffisent.</p>`;
+  } else if (k === "tiede") {
+    b = say(`On passe au <b>tiède</b> : les amis d'amis, vos relations, les gens qui vous suivent sans vous connaître vraiment. Le secret : passer par quelqu'un.`) +
+      huntTicks(TIEDE.map(([t, , l]) => [t, "", l]), H.tiede) +
+      `<div class="btns" style="margin-top:10px"><button class="btn soft sm" data-act="introNew">Noter une mise en relation</button><button class="btn soft sm" data-act="huntGo" data-n="1">Revoir les recommandations</button></div>
+      <p class="hint">Une présentation par une amie vaut dix messages à des inconnus. Demandez : « Tu pourrais me présenter à … ? »</p>`;
+  } else {
+    const myCats = cats().filter(c => HUNT_PROFILES[c]), profs = (partner ? HUNT_PARTNER_PROFILES : []).concat(partner ? [] : (myCats.length ? myCats : ["autre"]).flatMap(c => HUNT_PROFILES[c]).slice(0, 5)).concat(both ? HUNT_PARTNER_PROFILES.slice(0, 2) : []);
+    const nets = H.net.length ? H.net : ["ig", "fb"], v = city || "ma ville";
+    const links = q => q ? nets.filter(n => IDEA_NET[n]).map(n => `<a class="hl" href="${esc(IDEA_NET[n][2](q.replace("{v}", city || "").trim()))}" target="_blank" rel="noopener">${esc(IDEA_NET[n][1])} ↗</a>`).join("") : `<span class="meta2">Dans vos clients : Contacts › Clients</span>`;
+    b = say(`Et le <b>contact à froid</b> ? On vous aide. Dites-moi ce qui vous va le mieux, je vous montre qui aller chercher${city ? " autour de " + esc(city) : ""}.`) +
+      `<p class="hlab">Où êtes-vous à l'aise ?</p><div class="hchips">${HUNT_NETS.map(([n, l]) => `<button class="${H.net.includes(n) ? "on" : ""}" data-act="huntNet" data-n="${n}">${l}</button>`).join("")}</div>
+      <p class="hlab">Votre style</p><div class="hchips">${HUNT_HOW.map(([n, l]) => `<button class="${H.how.includes(n) ? "on" : ""}" data-act="huntHow" data-n="${n}">${l}</button>`).join("")}</div>
+      ${city ? "" : `<label class="field"><span>Votre ville, pour des recherches près de chez vous</span><input class="input" id="findCity" placeholder="ex. : Lyon"></label>`}
+      <p class="hlab">Les profils à aller chercher${myCats.length && !partner ? " pour " + esc(myCats.map(c => UNIVERS[c] || "").filter(Boolean).join(", ")) : ""}</p>
+      <div class="hprofs">${profs.map(([t, w, q]) => `<div class="hprof"><b>${esc(t)}</b><p>${esc(w)}</p><div class="hls">${links(q)}</div></div>`).join("")}</div>
+      <p class="hlab">Votre stratégie, simple</p><div class="card pad hstrat">${huntStrategy(H, partner).map(l => `<p>${l}</p>`).join("")}</div>
+      ${hasAI() ? `<button class="btn orange" style="margin-top:12px" data-act="huntCoach">Affiner ma stratégie avec ${COACH_NAME}</button>` : ""}`;
+  }
+  const last = i === HUNT_STEPS.length - 1, canNext = k !== "goal" || H.goal;
+  openSheet(`<div class="shead"><h3>Trouver plus</h3>${closeBtn}</div>
+    <div class="hbar"><span style="width:${Math.round((i + 1) / HUNT_STEPS.length * 100)}%"></span></div><p class="hstep">Étape ${i + 1} sur ${HUNT_STEPS.length} · ${["Votre objectif", "Recommandations", "Liste de noms", "Êtes-vous sûr ?", "Contacts tièdes", "Contacts froids"][i]}</p>
+    <div class="hbody">${b}</div>
+    <div class="hnav">${i ? `<button class="btn soft" data-act="huntGo" data-n="${i - 1}">Retour</button>` : ""}<button class="btn primary" data-act="${last ? "huntDone" : "huntGo"}" data-n="${i + 1}" ${canNext ? "" : "disabled"}>${last ? "C'est parti" : k === "names" ? "Ma liste est faite" : k === "sure" ? "Oui, j'en suis sûr" : "Continuer"}</button></div>`);
+}
+function huntStrategy(H, partner) {
+  const n = H.net, how = H.how, L = [];
+  L.push(`<b>Chaque jour</b> : 3 messages à votre liste de noms. Des nouvelles d'abord, l'activité ensuite.`);
+  L.push(`<b>Chaque semaine</b> : 2 demandes de recommandation à des personnes contentes.`);
+  if (n.includes("ig")) L.push(`<b>Instagram</b> : 3 stories par semaine (coulisses, avis d'une cliente, un conseil)${how.includes("video") ? ", et 1 Reel : un conseil en 15 secondes" : ""}. Répondez à chaque réaction.`);
+  if (n.includes("fb")) L.push(`<b>Facebook</b> : rejoignez 2 groupes de votre ville. Un conseil utile par semaine, jamais de lien de vente.`);
+  if (n.includes("tt")) L.push(`<b>TikTok</b> : ${how.includes("video") ? "2 vidéos courtes par semaine, en vrai, sans montage compliqué" : "commentez les vidéos des gens de votre coin, 10 minutes par jour"}.`);
+  if (n.includes("li")) L.push(`<b>LinkedIn</b> : ${partner ? "présentez votre activité comme un vrai métier, avec vos résultats" : "parlez de votre activité à vos anciens collègues"}. Une invitation avec un mot personnel.`);
+  if (n.includes("gm") || how.includes("face")) L.push(`<b>Dans la vraie vie</b> : 1 atelier, un stand ou une démo par mois. Notez chaque prénom intéressé.`);
+  if (how.includes("ecrire")) L.push(`<b>Écrire</b> : 5 commentaires sincères par jour sur les comptes de votre ville. La conversation vient après.`);
+  if (partner) L.push(`<b>Partenaires</b> : ne parlez pas d'argent en premier. Parlez de ce que l'activité vous apporte, et invitez à une présentation.`);
+  L.push(`<b>La règle d'or</b> : la relation avant la proposition. Jamais de message copié-collé envoyé en masse.`);
+  return L;
+}
+function huntAddNames() {
+  const ta = document.getElementById("huntNames"); if (!ta) return 0;
+  const names = ta.value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 100);
+  const have = new Set(S.prospects.concat(S.clients).map(x => norm(x.name))); let n = 0;
+  for (const name of names) { if (have.has(norm(name))) continue; have.add(norm(name));
+    S.prospects.push({ id: uid(), name, phone: "", contacts: 0, status: "open", createdAt: today(), next: today(), msg: Math.floor(Math.random() * 2), where: "autre", note: "Liste de noms", mkt: "w", example: false }); n++; }
+  if (n) save(); return n;
 }
 async function findRun(page = 1) {
   const m = document.getElementById("fM"), w = document.getElementById("fW");
@@ -7535,6 +7706,20 @@ const actions = {
   installHide: () => { S.installHide = today(); save(); render(); },
   findOpen: el => isStarter() || isEss() ? proOnly("Les outils de prospection") : openFind(el.dataset.w),
   tagsCopy: async () => { const ok = await copyText(cityTags(myCity()).join(" ")); toast(ok ? "Hashtags copiés" : "Impossible de copier."); },
+  huntOpen: () => { closeSheet(); openHunt(); },
+  huntGo: el => { const H = huntS(); if (HUNT_STEPS[H.step] !== "goal") { const n = huntAddNames(); if (n) toast(`${plural(n, "nom ajouté", "noms ajoutés")} à votre liste`); } save(); openHunt(+el.dataset.n); document.querySelector(".sheet") && document.querySelector(".sheet").scrollTo(0, 0); },
+  huntGoal: el => { huntS().goal = el.dataset.v; save(); openHunt(1); },
+  huntPro: () => { closeSheet(); tab = "clients"; ctab = "find"; render(); window.scrollTo(0, 0); },
+  huntTick: el => { const st = huntS()[el.dataset.s]; st[el.dataset.k] = !st[el.dataset.k]; save(); el.classList.toggle("on", !!st[el.dataset.k]); el.querySelector("i").textContent = st[el.dataset.k] ? "✓" : ""; },
+  huntNames: () => { const n = huntAddNames(); if (!n) return toast("Écrivez au moins un prénom, un par ligne."); toast(`${plural(n, "nom ajouté", "noms ajoutés")} à votre liste`); openHunt(); },
+  huntNet: el => { const H = huntS(), n = el.dataset.n; H.net = H.net.includes(n) ? H.net.filter(x => x !== n) : H.net.concat(n); save(); openHunt(); },
+  huntHow: el => { const H = huntS(), n = el.dataset.n; H.how = H.how.includes(n) ? H.how.filter(x => x !== n) : H.how.concat(n); save(); openHunt(); },
+  huntCopy: el => copyText(el.dataset.t),
+  huntDone: () => { const H = huntS(); H.doneAt = today(); H.step = 0; save(); closeSheet(); render(); toast(`${COACH_NAME} : votre plan de prospection est prêt. On s'y tient, un petit peu chaque jour.`); },
+  huntCoach: () => { const H = huntS(); closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
+    const ta = document.getElementById("chatQ"); if (!ta) return;
+    ta.value = `Aide-moi à construire ma stratégie de prospection. Je cherche ${H.goal === "partenaires" ? "de nouveaux partenaires" : H.goal === "les2" ? "de nouveaux clients et de nouveaux partenaires" : "de nouveaux clients"}. Je vends ${cats().map(c => UNIVERS[c] || c).join(", ") || "des produits en vente directe"}${myCity() ? ", à " + myCity() : ""}. Ma liste de noms : ${nameListCount()} personnes. Je suis à l'aise sur : ${H.net.map(n => (HUNT_NETS.find(z => z[0] === n) || [, n])[1]).join(", ") || "je ne sais pas encore"}${H.how.length ? " ; mon style : " + H.how.map(n => (HUNT_HOW.find(z => z[0] === n) || [, n])[1].toLowerCase()).join(", ") : ""}. Quels profils viser, où, et quel plan simple pour les 7 prochains jours ?`;
+    ta.focus(); },
   namesAdd: () => {
     const names = document.getElementById("nameList").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 100);
     if (!names.length) return toast("Écrivez au moins un prénom.");
@@ -8368,7 +8553,8 @@ document.addEventListener("change", async ev => {
 });
 document.addEventListener("change", ev => {
   if (ev.target.id === "genWho") { gen.id = ev.target.value; gen.k = 0; openGen(); }
-  if (ev.target.id === "findCity") { S.profile = { ...(S.profile || {}), city: ev.target.value.trim() }; save(); const t = document.querySelector(".sheet h3").textContent; openFind(t.includes("Hashtags") ? "tags" : t.includes("Lieux") ? "places" : "accounts"); }
+  if (ev.target.id === "fM") { findQ.m = ev.target.value; findQ.picked = true; const t = document.getElementById("fTip"); if (t) t.innerHTML = metierTip(findQ.m); }
+  if (ev.target.id === "findCity") { S.profile = { ...(S.profile || {}), city: ev.target.value.trim() }; save(); const t = document.querySelector(".sheet h3").textContent; if (t === "Trouver plus") return openHunt(); openFind(t.includes("Hashtags") ? "tags" : t.includes("Lieux") ? "places" : "accounts"); }
   if (ev.target.id === "genProd") { gen.prod = ev.target.value.trim(); openGen(); }
 });
 document.addEventListener("change", ev => {
