@@ -1668,7 +1668,10 @@ const I = {
 const DEMO = new URLSearchParams(location.search).has("demo");
 // Visite publique (/demo) : données d'exemple en mémoire seulement, rien n'est enregistré
 const VISITE = DEMO && new URLSearchParams(location.search).get("demo") === "visite";
-const KEY = DEMO ? "recharge.demo" : "recharge.v1";
+/* 14/12 · Compte d'exemple complet, réservé au back-office (/app/?demo&grand) : ~160 prospects, 56 clients, 14 mois d'historique,
+   une équipe de 34 personnes. Tout est fictif, rien n'est enregistré (mode démo). L'accès est vérifié par le serveur (ADMIN_EMAILS). */
+const GRAND = DEMO && new URLSearchParams(location.search).has("grand");
+const KEY = GRAND ? "recharge.grand" : DEMO ? "recharge.demo" : "recharge.v1";
 // Version des CGV/CGU affichées (à changer quand les textes changent) : envoyée avec le paiement comme preuve d'acceptation
 const LEGAL_VERSION = "2026-12-15";
 if (DEMO) { try { localStorage.removeItem(KEY); } catch (e) {} document.documentElement.classList.add(VISITE ? "visite" : "demo"); }
@@ -1688,6 +1691,7 @@ function seed() {
   // Les fiches d'exemple ne servent plus qu'à la démo du site (?demo).
   if (!DEMO) { s.prospects = []; return s; }
   if (VISITE) return seedVisite(s);
+  if (GRAND) return seedGrand(s);
   const ex = [
     ["Marie Dupont", "06 00 00 00 01", "p1", 1, -32],  // fini depuis 2 jours
     ["Sophie Martin", "", "p2", 1, -30],               // se termine aujourd'hui
@@ -1746,6 +1750,63 @@ function seedVisite(s) {
   s.prospects.push(pr("Romane Petit", "chaud", "Crème visage", "A testé l'échantillon, veut commander", 1, "salon"));
   s.prospects.push(pr("Sabrina Martin", "tiede", "Thé détox", "Demande les prix", 3, "reseaux"));
   s.prospects.push(pr("Hélène Dubois", "froid", "Shampoing", "Rencontrée au marché de Noël", 10, "autre"));
+  return s;
+}
+/* Compte d'exemple complet (back-office) : données fictives, tirées au hasard mais toujours les mêmes (graine fixe) */
+function seedGrand(s) {
+  const t = today(); let g = 20261214; const rnd = () => ((g = (g * 1103515245 + 12345) % 2147483648) / 2147483648), pick = a => a[Math.floor(rnd() * a.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  s.products = [["p1", "Thé détox", 30, 25], ["p2", "Complément alimentaire", 30, 32], ["p3", "Crème visage", 45, 29], ["p4", "Shampoing", 60, 15], ["p5", "Gel aloe vera", 30, 27],
+    ["p6", "Sérum anti-âge", 60, 45], ["p7", "Huile de massage", 45, 22], ["p8", "Coffret découverte", 90, 59]].map(([id, name, days, price]) => ({ id, name, days, price }));
+  s.profile = { name: "Camille", brand: "Ma marque", cats: ["bienetre", "beaute"], done: true };
+  s.settings = { ...(s.settings || {}), myName: "Camille" };
+  const F = ["Marie", "Sophie", "Julie", "Nadia", "Laura", "Emma", "Chloé", "Inès", "Léa", "Sarah", "Camille", "Manon", "Pauline", "Océane", "Lina", "Fatou", "Amandine", "Margaux", "Isabelle", "Céline", "Nathalie", "Sandrine", "Aurélie", "Mélanie", "Élodie", "Audrey", "Karim", "Thomas", "Hugo", "Paul", "Nicolas", "Julien", "Yasmine", "Samira", "Agathe", "Clara", "Justine", "Alice", "Hélène", "Valérie", "Morgane", "Anaïs", "Jade", "Zoé", "Romane", "Sabrina", "Coralie", "Delphine", "Estelle", "Gaëlle"];
+  const L = ["Martin", "Bernard", "Dubois", "Thomas", "Robert", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefebvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel", "Girard", "André", "Mercier", "Dupont", "Lambert", "Bonnet", "François", "Martinez", "Legrand", "Garnier", "Faure", "Rousseau", "Blanc", "Guerin", "Muller", "Henry", "Perrin", "Morin", "Mathieu", "Clément", "Gauthier", "Chevalier", "Robin", "Masson", "Haddad", "Benali", "Diallo", "Lopez", "Fontaine", "Vidal"];
+  const used = new Set(), name = () => { let n; do n = pick(F) + " " + pick(L); while (used.has(n)); used.add(n); return n; };
+  const ph = i => "06 " + String(10 + (i * 37) % 89).padStart(2, "0") + " " + String((i * 53) % 100).padStart(2, "0") + " " + String((i * 71) % 100).padStart(2, "0") + " " + String((i * 13) % 100).padStart(2, "0");
+  s.clients = []; s.sales = []; s.events = []; s.prospects = [];
+  const WH = ["reunion", "salon", "marche", "reseaux", "bao", "post", "autre"], MK = ["w", "w", "t", "t", "f"];
+  /* 56 clients, arrivés sur 14 mois ; certains très fidèles, d'autres partis */
+  for (let i = 0; i < 56; i++) {
+    const start = -int(5, 420), c = { id: uid(), name: name(), phone: ph(i), example: false, createdAt: addDays(t, start), status: "direct", statusLog: [{ s: "direct", date: addDays(t, start) }] };
+    if (i > 6 && rnd() < .3) c.referredBy = s.clients[int(0, Math.min(i - 1, 20))].id;
+    s.clients.push(c);
+    const loyal = rnd(), p = pick(s.products); let d = start, k = 0;
+    while (d <= -1) {
+      const pp = rnd() < .75 ? p : pick(s.products), qty = rnd() < .2 ? 2 : 1, sl = makeSale(c.id, pp, qty, addDays(t, d), false);
+      s.sales.push(sl); k++;
+      const next = d + pp.days * qty + int(-4, 12);
+      if (next <= -1 && rnd() < (loyal > .25 ? .82 : .3)) { sl.status = "rachete"; if (rnd() < .8) { const rd = addDays(sl.end, int(-2, 3)); if (rd <= t) { sl.relancedAt = rd; s.events.push({ id: uid(), type: "relance", clientId: c.id, saleId: sl.id, product: pp.name, date: rd, example: false }); } }
+        s.events.push({ id: uid(), type: "recommande", clientId: c.id, saleId: sl.id, product: pp.name, date: addDays(t, next), amount: pp.price * qty, example: false }); d = next; }
+      else { if (sl.end < addDays(t, -40)) { sl.relancedAt = addDays(sl.end, 2); s.events.push({ id: uid(), type: "relance", clientId: c.id, saleId: sl.id, product: pp.name, date: sl.relancedAt, example: false }); sl.status = "sanssuite"; } break; }
+    }
+    if (k >= 4 && rnd() < .6) { c.status = "vip"; c.statusLog.push({ s: "vip", date: addDays(t, Math.min(-2, start + 120)) }); s.cardSeq = (s.cardSeq || 0) + 1; c.cardNo = String(s.cardSeq).padStart(4, "0"); }
+    if (rnd() < .35) { c.satLog = [{ v: rnd() < .85 ? "ok" : "ko", date: addDays(t, -int(1, 40)) }]; }
+  }
+  /* bouche-à-oreille et avis */
+  for (let i = 0; i < 26; i++) s.events.push({ id: uid(), type: "bouche", clientId: pick(s.clients).id, saleId: "g-b" + i, product: "", date: addDays(t, -int(0, 200)), example: false });
+  /* ~160 prospects sur 6 mois : 7 étapes, chaud / tiède / froid, sources variées ; une partie devenus clients */
+  const ST = ["qualifier", "qualifier", "contacte", "contacte", "echange", "echange", "rdv", "propose"], HT = ["chaud", "tiede", "tiede", "froid"];
+  const INT = s.products.map(p => p.name).concat(["Devenir conseillère", "Revenu complémentaire", "Coffret cadeau"]);
+  for (let i = 0; i < 162; i++) {
+    const ago = int(0, 180), heat = pick(HT), where = pick(WH), conv = rnd() < .22 && ago > 6;
+    const x = { id: uid(), name: name(), phone: rnd() < .8 ? ph(100 + i) : "", interest: pick(INT), contacts: int(0, 4), status: "open", stage: pick(ST), createdAt: addDays(t, -ago),
+      next: addDays(t, int(-3, 14)), msg: int(0, 2), example: false, kind: rnd() < .12 ? "partenaire" : "client", heat, every: ({ chaud: 3, tiede: 7, froid: 30 })[heat], where, mkt: pick(MK), note: "" };
+    if (where === "bao" && s.clients.length) x.referredBy = pick(s.clients).id;
+    if (where === "post") x.src = "post";
+    if (conv) { const c = pick(s.clients); x.status = "client"; x.stage = "converti"; x.clientId = c.id; x.convertedAt = addDays(t, -int(1, ago)); s.events.push({ id: uid(), type: "pclient", prospectId: x.id, clientId: c.id, product: x.interest, amount: 30, date: x.convertedAt, example: false }); }
+    else if (rnd() < .08) { x.status = "lost"; x.stage = "perdu"; }
+    s.prospects.push(x);
+  }
+  /* partenaires pro, recommandations, tâches */
+  s.contacts = [["Institut Belle Peau", "Institut de beauté", "partenaire"], ["Salle Forme+", "Salle de sport", "rdv"], ["Pharmacie du Centre", "Pharmacie", "acontacter"], ["Coiffure Mèche d'Or", "Coiffeur", "echange"],
+    ["Naturo Équilibre", "Naturopathe", "partenaire"], ["Crèche Les Petits Pas", "Crèche (parents)", "acontacter"], ["CSE Logistique Sud", "Comité d'entreprise", "rdv"], ["Fleurs & Co", "Fleuriste", "echange"]]
+    .map(([n, a, st], i) => ({ id: uid(), kind: "pro", createdAt: addDays(t, -int(5, 120)), name: n, activity: a, status: st, nextWhat: st === "acontacter" ? "Proposer un partenariat" : "Faire le point", next: addDays(t, int(0, 10)) }));
+  const IS = ["aproposer", "demandee", "acceptee", "presentee", "rdv", "discussion"];
+  s.intros = Array.from({ length: 9 }, (_, i) => ({ id: uid(), type: i % 3 ? "reco" : "directe", status: IS[i % IS.length], from: pick(s.clients).name, to: name(), next: addDays(t, int(0, 7)), nextWhat: "Faire le lien", createdAt: addDays(t, -int(1, 30)) }));
+  s.tasks = [{ id: uid(), text: "Préparer les échantillons pour la réunion", date: t, createdAt: t }, { id: uid(), text: "Point avec Sophie (équipe)", date: t, hour: "18:00", createdAt: t }, { id: uid(), text: "Appeler l'institut Belle Peau", date: addDays(t, 2), createdAt: t }];
+  /* plan du jour tenu presque tous les jours, et l'usage du coach */
+  s.dayLog = {}; s.coachLog = {};
+  for (let d = 1; d <= 120; d++) { const tot = int(5, 11), done = rnd() < .8 ? tot : int(1, tot - 1); s.dayLog[addDays(t, -d)] = [done, tot]; if (rnd() < .5) s.coachLog[addDays(t, -d)] = [int(1, 4), int(0, 2)]; }
   return s;
 }
 function makeSale(clientId, p, qty, date, example) {
@@ -2227,6 +2288,7 @@ let spiderTeam = null;
    Rien n'est réel ni enregistré ; les actions qui passent par le serveur sont bloquées (teamDemo). */
 let teamDemo = false;
 function demoTeamData() {
+  if (GRAND) return grandTeamData();
   const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   const st = o => ({ rap: 0, r7: 3, dev7: 4, hot7: 1, hot: 1, warm: 2, cold: 1, cl: 12, v: 2, ca: 80, nc: 1, np: 1, rec: 0, list: 10, dayDone: 0, dayTot: 6, streak: 0, full7: 3, satOk: 0, satKo: 0, ai7: 0, aiP7: 0, last: d(0), yFull: true, tod: { done: 0, tot: 6, dev: 0, hot: 0, rel: 0, nc: 0, rec: 0 }, ...o });
   return { demo: true, owner: true, name: "Les Étoiles (exemple)", members: [
@@ -2240,6 +2302,31 @@ function demoTeamData() {
     { email: "h@x", name: "Yasmine", up: "c@x", joined: d(25), stats: st({ last: d(3), full7: 1 }) },
     { email: "i@x", name: "Chloé", up: "c@x", joined: d(12), stats: st({ dayDone: 1, full7: 2 }) },
     { email: "j@x", name: "Inès", up: "a@x", joined: d(8), stats: st({ dayDone: 2, full7: 3 }) } ] };
+}
+/* L'équipe du compte d'exemple : 34 personnes sur 3 niveaux, des actifs, des personnes à accompagner, des partenaires sans Recharge */
+function grandTeamData() {
+  let g = 77; const rnd = () => ((g = (g * 1103515245 + 12345) % 2147483648) / 2147483648), int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const st = lvl => { const act = lvl === "ok" ? 1 : lvl === "mid" ? .5 : .1, tot = int(5, 9), done = lvl === "ok" ? Math.round(tot * (0.5 + rnd() * .5)) : 0;
+    const ca = Math.round(int(120, 900) * act + 40), v = Math.max(1, Math.round(ca / 32));
+    return { rap: Math.round(ca * .35), r7: Math.round(int(3, 14) * act), dev7: Math.round(int(4, 25) * act), hot7: Math.round(int(0, 4) * act), hot: int(0, 5), warm: int(1, 9), cold: int(1, 8), cl: int(6, 48), v, ca, nc: Math.round(int(0, 4) * act), np: int(0, 5), rec: Math.round(int(0, 3) * act), list: int(10, 80),
+      dayDone: done, dayTot: tot, streak: Math.round(int(0, 21) * act), full7: Math.round(7 * act), satOk: int(0, 4), satKo: rnd() < .2 ? 1 : 0, ai7: Math.round(int(0, 12) * act), aiP7: Math.round(int(0, 5) * act),
+      per: (() => { const o = {}; for (const n of [7, 30, 90]) { const one = k => { const f = n / 7 * k; return [Math.round(int(4, 12) * f * act), Math.round(int(5, 18) * f * act), Math.round(int(1, 5) * f * act + 1), Math.round(int(40, 160) * f * act + 20), Math.round(int(1, 4) * f * act), Math.round(int(0, 2) * f * act), Math.min(n, Math.round(n * act * (.6 + rnd() * .4))), Math.min(n, Math.round(n * (act * .8 + .15)))]; }; o[n] = one(1).concat(one(.85 + rnd() * .3)); } return o; })(),
+      last: d(lvl === "bad" ? int(23, 45) : lvl === "mid" ? int(8, 19) : rnd() < .75 ? 0 : 1), yFull: act > .6,
+      tod: lvl === "ok" ? { done, tot, dev: int(0, 5), hot: int(0, 2), rel: int(0, 4), nc: int(0, 2), rec: rnd() < .2 ? 1 : 0 } : { done: 0, tot, dev: 0, hot: 0, rel: 0, nc: 0, rec: 0 } }; };
+  const L = (n => n)(["ok", "ok", "ok", "mid", "ok", "mid", "bad", "ok", "mid", "ok"]);
+  const M = [{ email: "moi@x", owner: true, me: true, name: "Camille", stats: st("ok") }];
+  const add = (name, up, joined) => { const e = name.toLowerCase().replace(/[^a-z]/g, "") + "@x"; M.push({ email: e, name, up, joined: d(joined), stats: st(L[M.length % L.length]) }); return e; };
+  const sophie = add("Sophie", "moi@x", 320), julie = add("Julie", "moi@x", 290), karim = add("Karim", "moi@x", 250), nadia = add("Nadia", "moi@x", 200), lea = add("Léa", "moi@x", 60);
+  [["Emma", 180], ["Lina", 150], ["Yasmine", 120], ["Chloé", 90], ["Manon", 40]].forEach(([n, j]) => add(n, sophie, j));
+  const emma = M.find(x => x.name === "Emma").email; [["Zoé", 70], ["Jade", 50], ["Anaïs", 30], ["Clara", 12]].forEach(([n, j]) => add(n, emma, j));
+  [["Inès", 200], ["Sarah", 170], ["Pauline", 140], ["Océane", 100], ["Morgane", 45], ["Agathe", 20]].forEach(([n, j]) => add(n, julie, j));
+  const ines = M.find(x => x.name === "Inès").email; [["Romane", 80], ["Coralie", 55], ["Estelle", 25], ["Gaëlle", 9]].forEach(([n, j]) => add(n, ines, j));
+  [["Hugo", 160], ["Samira", 110], ["Thomas", 70], ["Delphine", 35]].forEach(([n, j]) => add(n, karim, j));
+  [["Aurélie", 130], ["Mélanie", 60]].forEach(([n, j]) => add(n, nadia, j));
+  M.push({ email: "spot1@x", name: "Valérie", up: "moi@x", spot: true, manual: { month: d(0).slice(0, 7), ca: 340, v: 9, nc: 2, rec: 1 }, stats: null });
+  M.push({ email: "spot2@x", name: "Justine", up: julie, spot: true, manual: { month: d(0).slice(0, 7), ca: 180, v: 5, nc: 1, rec: 0 }, stats: null });
+  return { demo: true, owner: true, name: "Les Étoiles (exemple)", members: M, gains: { month: 186 } };
 }
 const demoBar = () => `<div class="card pad" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px dashed rgba(244,119,50,.5)"><span class="small"><b>Équipe d'exemple</b> · rien n'est réel ni enregistré</span>${DEMO ? "" : `<button class="btn sm soft" data-act="teamDemoOff">Quitter l'exemple</button>`}</div>`;
 function spiderGroups(members) {
@@ -3187,7 +3274,7 @@ if (MOVE_IN) {
 }
 S = VISITE ? null : load();
 let needCities = false;
-if (!S) { S = seed(); if (DEMO && !VISITE) addDemoHistory(S); needCities = true; save(); }
+if (!S) { S = seed(); if (DEMO && !VISITE && !GRAND) addDemoHistory(S); needCities = true; save(); }
 function moveBanner() {
   let moved = null; try { moved = localStorage.getItem("recharge.moved"); } catch (e) {}
   const real = S.clients.some(c => !c.example);
@@ -4081,6 +4168,7 @@ function sourcesHTML(P) {
 let query = "";
 const app = document.getElementById("app");
 if (VISITE) document.getElementById("vbar").hidden = false;
+if (GRAND) { const vb = document.getElementById("vbar"); vb.innerHTML = "<span><b>Compte d'exemple</b> · tout est fictif, rien n'est enregistré</span>"; vb.hidden = false; document.documentElement.classList.add("visite"); }
 
 /* Sans compte, pas d'appli : on se connecte ou on crée son compte (gratuit, sans carte). Les données déjà sur le téléphone sont gardées. */
 const gated = () => !DEMO && !session;
@@ -5243,7 +5331,7 @@ const SET_INDEX = ["Mon profil", "Mon plan du jour", "Coach IA", "Mes relances",
 let setPage = false;   // false = le Menu (tuiles) ; true = la page Réglages
 function viewSettings() {
   const MODS = [["🛍️", "Clients", "goto", "clients", "clients"], ["👋", "Prospects", "goto", "clients", "prospects"], ["📸", "Importer", "openImport", "", ""], ["📊", "Résultats", "goto", "results", ""]]
-    .concat(DEMO ? [] : [["👥", "Mon équipe", "teamOpen", "", ""]]);
+    .concat(DEMO && !GRAND ? [] : [["👥", "Mon équipe", "teamOpen", "", ""]]);
   const GROW = [["💳", "Fidélité", "goto", "settings", "Carte fidélité"], ["📣", "Promo", "newPromo", "", ""], ["🌱", "Développer", "goto", "dev", ""], ["🎁", "Recommander", "openParrain", "", ""]];
   /* Plus de fonctionnalités : le coach les propose dans le plan au bon moment, on peut aussi les gérer ici */
   const MORE = [["🗓️", "Bilan du mois", "openBilan", "", ""], ["🗺️", "Carte", "goto", "map", ""], ["✨", "Revoir le guide", "spotStart", "", ""],
@@ -9153,6 +9241,14 @@ if (!DEMO && new URLSearchParams(location.search).has("exemple-equipe")) {
   history.replaceState(null, "", location.pathname);
   if (session) api("GET", "admin/me").then(() => actions.teamDemoOn()).catch(() => toast("L'équipe d'exemple est réservée au back-office."));
   else toast("Connectez-vous d'abord avec l'adresse du back-office.");
+}
+/* 14/12 · Compte d'exemple complet (back-office) : vérifié par le serveur, sinon retour à la démo simple */
+if (GRAND) {
+  teamDemo = true; spiderTeam = null;
+  const sess = readLS(SESSION_KEY);
+  (sess && sess.token ? fetch(new URL("../api/admin/me", location.href), { headers: { Authorization: "Bearer " + sess.token } }).then(r => r.ok) : Promise.resolve(false))
+    .catch(() => false).then(ok => { if (!ok) { try { localStorage.removeItem(KEY); } catch (e) {} location.replace("/app/?demo"); } });
+  setTimeout(() => render(), 50);
 }
 if (teamNotice) setTimeout(() => toast(teamNotice), 300);
 let obSkipFlag = false; try { obSkipFlag = localStorage.getItem("recharge.ob") === "skip"; } catch (e) {}
