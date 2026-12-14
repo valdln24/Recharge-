@@ -2012,9 +2012,10 @@ function pwAfter() { if (!pwFlow) return; pwFlow = false; if (!S.profile) setTim
 const CODE_KEY = "recharge.code";
 let privInfo = null;
 const privTier = () => privInfo && privInfo.team ? "equipe" : "pro";
-const privPrice = () => (privInfo && (privInfo.team ? upTier === "equipe" : true) ? privInfo[upPeriod === "year" ? "year" : "month"] : null) || netPrice();
-/* Prix du réseau (fixé au back-office, ex. 4,90 €/mois) : vaut pour chaque personne qui paie sa part avec un lien de ce réseau */
-const netPrice = () => upTier === "equipe" && upTeam.special ? upTeam.special[upPeriod === "year" ? "year" : "month"] || null : null;
+const privOnly = () => privInfo && (privInfo.team ? upTier === "equipe" : true) ? privInfo[upPeriod === "year" ? "year" : "month"] || null : null;
+const privPrice = () => privOnly() || netPriceK(upTier);
+/* Prix du réseau (back-office, ex. 4,90 €/mois) : tout le réseau, en Pro comme en Équipe, et les personnes recommandées par le réseau */
+const netPriceK = k => { if (k !== "pro" && k !== "equipe") return null; const sp = k === "equipe" && upTeam.special ? upTeam.special : offersInfo && offersInfo.net; return sp ? sp[upPeriod === "year" ? "year" : "month"] || null : null; };
 async function loadPriv(code, quiet) {
   try { privInfo = await api("GET", "code?c=" + encodeURIComponent(code)); writeLS(CODE_KEY, privInfo.code); return true; }
   catch (e) { privInfo = null; writeLS(CODE_KEY, null); if (!quiet) toast(e.message || "Ce code n'est pas valable."); return false; }
@@ -2022,7 +2023,7 @@ async function loadPriv(code, quiet) {
 async function openUpgrade(tier) {
   if (tier) upTier = tier;
   if (!BILLING_OK && !API_OK) return toast("Le paiement en ligne arrive très bientôt.");
-  if (!offersInfo && API_OK) { try { offersInfo = await api("GET", "offers"); } catch (e) { offersInfo = {}; } }
+  if (API_OK && !DEMO) { try { offersInfo = await api("GET", "offers" + (readRef() ? "?r=" + readRef() : "")); } catch (e) { offersInfo = offersInfo || {}; } }
   if (!PRICING) await pricingReady;
   if (!PRICING) return toast("Les offres ne se chargent pas. Vérifiez votre connexion.");
   if (!OFFERS[upTier]) upTier = "pro";   // l'ancienne offre Starter n'est plus proposée
@@ -2031,13 +2032,13 @@ async function openUpgrade(tier) {
   if (privInfo && privInfo.team && upTier === "equipe") upTeam = { ...upTeam, mode: "join", code: privInfo.team.code };   // code bêta rattaché à une équipe : on la rejoint
   const pp = privPrice();
   const founder = fkFor(upTier) && !pp, F = PRICING.founder, per = upPeriod === "year" ? "/an" : "/mois";
-  const card = k => { const fk = fkFor(k) && !(pp && k === upTier), o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k, badge = PRICING.tiers[k] && PRICING.tiers[k].badge;
-    if (pp && k === upTier) { pr.total = pp; }
+  const card = k => { const kp = k === upTier ? pp : netPriceK(k), fk = fkFor(k) && !kp, o = OFFERS[k], pr = offerPrice(k, fk), on = upTier === k, badge = PRICING.tiers[k] && PRICING.tiers[k].badge;
+    if (kp) { pr.total = kp; }
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
       <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : ""}${fk ? `<i class="ofsp">Tarif fondateur</i>` : ""}<span class="ofdot"></span></span>
       <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
-      <small>${pp && k === upTier ? `${privInfo && privInfo.code ? `Prix privé (code ${esc(privInfo.code)})` : "Prix de votre réseau"} : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
-      ${k === "equipe" && !fk && !(pp && k === upTier) && founderNow() && o.fm && !(offersInfo && offersInfo.teamFounderLeft === 0) ? `<small class="ofpitch"><b>${eur(upPeriod === "year" ? o.fy : o.fm)}${per} par personne</b> pour les équipes fondatrices (les 20 premières) : le code de votre équipe le confirme.</small>` : ""}
+      <small>${kp ? `${privOnly() && k === upTier ? `Prix privé (code ${esc(privInfo.code)})` : "Prix de votre réseau"} : ${eur(kp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
+      ${k === "equipe" && !fk && !kp && founderNow() && o.fm && !(offersInfo && offersInfo.teamFounderLeft === 0) ? `<small class="ofpitch"><b>${eur(upPeriod === "year" ? o.fy : o.fm)}${per} par personne</b> pour les équipes fondatrices (les 20 premières) : le code de votre équipe le confirme.</small>` : ""}
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
   const team = upTier !== "equipe" || privInfo && privInfo.team ? "" : `<div class="ofteam">
       <p class="hint" style="margin:0">Avec le lien de votre responsable : ${INVITE_GIFT() ? "<b>1 mois offert</b>, puis " : ""}le prix Équipe, le plus bas, sans engagement.</p>
@@ -2137,6 +2138,12 @@ async function joinTeam(code) {
   if (!session) return pay();   // le paiement crée le compte avec l'email donné à Stripe
   try { const r = await api("POST", "team/join", { code, ref: readRef() });
     if (r.pay) return pay();
+    if (r.same) { closeSheet(); return toast(`Vous êtes déjà dans l'équipe « ${r.name} »`); }
+    if (r.move) return openSheet(`<div class="shead"><h3>Passer sous ${esc(r.up)} ?</h3>${closeBtn}</div>
+      <p class="lede" style="margin-top:8px">Vous êtes déjà dans le réseau « ${esc(r.name)} ». Ce lien est celui de <b>${esc(r.up)}</b> : vous pouvez vous ranger directement sous elle, si c'est votre vraie upline.</p>
+      <ul class="perks"><li>Tout ce qui est sous vous vous suit</li><li>Vous gardez votre abonnement et votre prix</li><li>Vos clients restent à vous, personne ne les voit</li></ul>
+      <button class="btn primary" style="margin-top:12px" data-act="teamMoveOk" data-c="${esc(code)}">Oui, passer sous ${esc(r.up)}</button>
+      <button class="btn soft" style="margin-top:8px" data-act="close">Non, je reste où je suis</button>`);
     if (r.merge) return openSheet(`<div class="shead"><h3>Rejoindre « ${esc(r.name)} »</h3>${closeBtn}</div>
       <p class="lede" style="margin-top:8px">On vous propose de rejoindre le réseau <b>« ${esc(r.name)} »</b> avec toute votre équipe « ${esc(r.mine)} » (${r.count} personne${r.count > 1 ? "s" : ""}).</p>
       <ul class="perks"><li>Votre équipe reste entière, sous vous</li><li>Chacun garde son abonnement et son prix</li><li>Rien ne change dans votre équipe : elle se range simplement sous ce réseau</li><li>Les chiffres d'activité de chacun sont visibles par les responsables au-dessus, les clients jamais</li></ul>
@@ -8617,6 +8624,7 @@ const actions = {
     c = c.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!c) return toast("Collez le lien ou le code reçu.");
     saveRef(ref);
     joinTeam(c); },
+  teamMoveOk: async el => { try { const r = await api("POST", "team/join", { code: el.dataset.c, ref: readRef(), move: true }); closeSheet(); teamAt = 0; teamData = undefined; spiderTeam = null; render(); toast(`C'est fait : vous êtes sous ${r.up}`); } catch (e) { toast(e.message); } },
   teamMergeOk: async el => { try { const r = await api("POST", "team/join", { code: el.dataset.c, ref: readRef(), merge: true }); closeSheet(); render(); toast(`Votre équipe a rejoint « ${r.name} »`); setTimeout(() => openTeam(), 400); } catch (e) { toast(e.message); } },
   upPro: () => openUpgrade("pro"),
   upJoin: () => { readUpTeam(); if (!upTeam.code) { toast("Tapez le code de votre équipe."); return document.getElementById("upTeamCode").focus(); } joinTeam(upTeam.code); },
@@ -8639,7 +8647,7 @@ const actions = {
     }
     if (!BILLING_OK) return toast("Le paiement en ligne s'ouvre très bientôt. Votre choix est noté : revenez ici dans quelques jours.");
     el.disabled = true; el.textContent = "Ouverture du paiement sécurisé…"; if (pwFlow) rcTrack("paywall_paiement");
-    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: session ? undefined : readRef(), code: privPrice() ? privInfo.code : undefined, addons: [...upAddons] }); location.href = r.url; }
+    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: readRef(), code: privOnly() ? privInfo.code : undefined, addons: [...upAddons] }); location.href = r.url; }
     catch (e) { toast(e.message); el.disabled = false; el.textContent = upGoLabel(); }
   },
   upCode: async () => { readUpTeam(); const c = prompt("Votre code privé :", ""); if (!c || !c.trim()) return; if (await loadPriv(c.trim())) { toast("Code appliqué ✅"); openUpgrade(privTier()); } },

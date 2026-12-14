@@ -127,7 +127,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/handover" && m === "GET") return handoverList(request, env);
   if (p === "/api/handover/ack" && m === "POST") return handoverAck(request, env);
   if (p === "/api/billing/checkout" && m === "POST") return billingCheckout(request, env, url);
-  if (p === "/api/offers" && m === "GET") return offers(env);
+  if (p === "/api/offers" && m === "GET") return offers(request, env, url);
   if (p === "/api/code" && m === "GET") { const c = await privateCode(env, url.searchParams.get("c")); if (!c) throw new HttpError(404, "Ce code n'est pas valable.");
     let team = null;
     if (c.team_id) { const t = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(c.team_id).first();
@@ -598,6 +598,7 @@ async function billingCheckout(request, env, url) {
     special = { month: pc.price_month || null, year: pc.price_year || null }; privCode = pc.code;
   }
   if (u && u.team_id && tier !== "equipe") throw new HttpError(400, "Vous faites partie d'une équipe : choisissez l'offre Équipe pour payer votre part.");
+  if (!special && (tier === "pro" || tier === "equipe")) { try { special = await netPriceFor(env, u, body.ref); } catch (e) { special = null; } }   // prix du réseau : Pro ou Équipe, même prix
   // Prix fondateur : Pro = 100 premiers abonnés ; Équipe = membres des 20 premières équipes (teams.founder) ; Essentiel : jamais. Jusqu'au 31 janvier inclus.
   let founder = false;
   if (!special && founderDateOk()) {
@@ -638,10 +639,28 @@ async function founderLeft(env) {
   try { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE founder = 1 AND plan != 'free' AND COALESCE(tier, '') != 'equipe'").first(); return Math.max(0, FOUNDER_SLOTS - ((r && r.n) || 0)); }
   catch { return 0; }
 }
-async function offers(env) {
+/* Prix du réseau (back-office) : vaut pour tout le réseau (équipes rattachées comprises), en Pro comme en Équipe,
+   et pour les personnes recommandées par quelqu'un du réseau (lien ?r=, marraine, bénéficiaire de la recommandation). */
+async function teamNetPrice(env, teamId) {
+  if (!teamId) return null;
+  let t = await env.DB.prepare("SELECT price_month, price_year, merged_into FROM teams WHERE id = ?").bind(teamId).first().catch(() => null);
+  for (let i = 0; t && t.merged_into && i < 5; i++) t = await env.DB.prepare("SELECT price_month, price_year, merged_into FROM teams WHERE id = ?").bind(t.merged_into).first().catch(() => null);
+  return t && (t.price_month || t.price_year) ? { month: t.price_month || null, year: t.price_year || null } : null;
+}
+async function netPriceFor(env, u, ref) {
+  if (u && u.team_id) return teamNetPrice(env, u.team_id);
+  const ids = [];
+  if (cleanRef(ref).length >= 4) { const r = await env.DB.prepare("SELECT id FROM users WHERE ref_code = ?").bind(cleanRef(ref)).first().catch(() => null); if (r) ids.push(r.id); }
+  if (u) { const r = await env.DB.prepare("SELECT referred_by, rec_by FROM users WHERE id = ?").bind(u.id).first().catch(() => null); if (r) ids.push(r.referred_by, r.rec_by); }
+  for (const id of ids.filter(Boolean)) { const x = await env.DB.prepare("SELECT team_id FROM users WHERE id = ?").bind(id).first().catch(() => null); const sp = x && await teamNetPrice(env, x.team_id); if (sp) return sp; }
+  return null;
+}
+async function offers(request, env, url) {
+  const u = await optionalUser(request, env);
+  let net = null; try { net = await netPriceFor(env, u, url.searchParams.get("r")); } catch (e) { net = null; }
   const left = await founderLeft(env);
   const tl = await env.DB.prepare("SELECT COUNT(*) AS n FROM teams WHERE founder = 1").first().catch(() => null), teamSlots = PRICING.founder.teamSlots || 0;
-  return json({ teamFounderLeft: Math.max(0, teamSlots - ((tl && tl.n) || 0)), teamFounderTotal: teamSlots, founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY });
+  return json({ teamFounderLeft: Math.max(0, teamSlots - ((tl && tl.n) || 0)), teamFounderTotal: teamSlots, founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY, net });
 }
 /* ---------- Équipe ----------
    La tête de réseau crée l'équipe (son nom) en payant sa part, et reçoit un code à partager.
@@ -1203,7 +1222,18 @@ async function teamJoin(request, env) {
   let t = code ? await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE code = ?").bind(code).first() : null;
   if (!t) throw new HttpError(404, "Ce lien d'équipe n'est pas valable. Demandez-le à nouveau à la personne qui vous l'a envoyé.");
   if (t.merged_into) t = (await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;   // équipe rattachée : on rejoint le réseau du dessus
-  if (u.team_id === t.id) return json({ ok: true, name: t.name });
+  if (u.team_id === t.id) {
+    /* Même réseau : la personne passe sous celle dont c'est le lien, si elle le confirme (pas de boucle) */
+    const refM = cleanRef(body.ref).length >= 4 ? await env.DB.prepare("SELECT id, team_id, display_name, email FROM users WHERE ref_code = ?").bind(cleanRef(body.ref)).first() : null;
+    const me = await env.DB.prepare("SELECT referred_by FROM users WHERE id = ?").bind(u.id).first();
+    if (!refM || refM.id === u.id || refM.team_id !== t.id || t.owner_id === u.id || (me && me.referred_by === refM.id)) return json({ ok: true, name: t.name, same: true });
+    let x = refM, n = 0;
+    while (x && n++ < 60) { const up = await env.DB.prepare("SELECT id, referred_by FROM users WHERE id = ?").bind(x.id).first(); if (!up || !up.referred_by) break; if (up.referred_by === u.id) throw new HttpError(400, `${refM.display_name || refM.email.split("@")[0]} est déjà sous vous : impossible de passer sous elle.`); x = { id: up.referred_by }; }
+    const upName = refM.display_name || refM.email.split("@")[0];
+    if (body.move !== true) return json({ ok: false, move: true, name: t.name, up: upName });
+    await env.DB.prepare("UPDATE users SET referred_by = ?, arrival_ok = NULL WHERE id = ?").bind(refM.id, u.id).run();
+    return json({ ok: true, name: t.name, moved: true, up: upName });
+  }
   /* Placement : sous la personne dont c'est le lien (si elle est dans ce réseau), sinon sous la tête de réseau */
   const refU = cleanRef(body.ref).length >= 4 ? await env.DB.prepare("SELECT id, team_id FROM users WHERE ref_code = ?").bind(cleanRef(body.ref)).first() : null;
   const upId = refU && refU.id !== u.id && (refU.team_id === t.id || refU.id === t.owner_id) ? refU.id : t.owner_id;
