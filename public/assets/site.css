@@ -956,3 +956,14 @@ h2{letter-spacing:-.035em}
 .sfab .pepf .pe{transform-origin:32px 29px;animation:pfBlink 4s infinite}@keyframes pfBlink{0%,93%,100%{transform:none}96%{transform:scaleY(.1)}}
 .lk-coach .navpep{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:6px;animation:pfBob 2.8s ease-in-out infinite}.lk-coach .navpep svg{width:100%;height:100%;overflow:visible}
 @media (prefers-reduced-motion:reduce){.sfab .pepf,.sfab .pepf .pe,.lk-coach .navpep{animation:none}}
+/* 15/12 · bas des pages : les 3 offres, prix lus dans /pricing.json */
+.final .fprices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:780px;margin:18px auto 6px;text-align:left}
+.final .fprices a{display:block;padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.75);border:1px solid rgba(32,33,36,.08);color:inherit;text-decoration:none;box-shadow:0 10px 30px -18px rgba(120,50,10,.35)}
+.final .fprices a.hot{border-color:#F47732;box-shadow:0 14px 36px -18px rgba(244,119,50,.6)}
+.final .fprices small{display:block;font-weight:800;font-size:.8rem;color:#F47732;text-transform:uppercase;letter-spacing:.06em}
+.final .fprices b{font-size:1.5rem;letter-spacing:-.02em}
+.final .fprices span{display:block;font-size:.82rem;color:var(--ink-3);margin-top:2px}
+.final .fprices i{font-style:normal}.final .fprices i b{font-size:inherit;color:#F47732}
+.final .fprices i span{display:inline;margin:0;font-size:inherit}
+@media (max-width:700px){.final .fprices{grid-template-columns:1fr}}
+.final .fprices{color:#fff}.final .fprices a{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}.final .fprices span{color:rgba(255,255,255,.7)}.final .fprices b[hidden]{display:none}

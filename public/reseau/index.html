@@ -29,7 +29,7 @@
 <link rel="icon" href="/favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Crect%20width='200'%20height='200'%20rx='46'%20fill='%23F7F5F2'/%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23F59A4A'/%3E%3Cstop%20offset='.5'%20stop-color='%23DB6578'/%3E%3Cstop%20offset='1'%20stop-color='%237C7CF2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20transform='translate(-2%20-2)'%3E%3Cpath%20d='M122.4%2066.9A44%2044%200%201%201%2081.4%2065.1'%20fill='none'%20stroke='url(%23g)'%20stroke-width='17'/%3E%3Cpath%20d='M66.5%2047.5L101%2052.5L80.5%2080Z'%20fill='%237B83F6'%20stroke='%237B83F6'%20stroke-width='3'%20stroke-linejoin='round'/%3E%3Cpath%20d='M109%2076L84%20111H99L91%20136L118%2099H103Z'%20fill='%23111111'%20stroke='%23111111'%20stroke-width='3'%20stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="/assets/site.css?v=26">
+<link rel="stylesheet" href="/assets/site.css?v=27">
 <link rel="stylesheet" href="/assets/motion.css?v=2">
 
 </head>
@@ -108,7 +108,13 @@
   </div>
 </div></section>
 
-<section class="block" style="padding-top:0"><div class="wrap"><div class="reveal" style="max-width:420px;margin:0 auto"><div class="pcard tcard"><span class="ribbon">Réseau accompagné</span>
+<!-- 15/12 · prix réel du réseau = l'offre Équipe (pricing.json) ; l'ancienne carte « Réseau accompagné » sans prix est gardée, cachée -->
+<section class="block" style="padding-top:0"><div class="wrap"><div class="reveal" style="max-width:420px;margin:0 auto"><div class="pcard tcard"><span class="ribbon">Offre Équipe, pour tout le réseau</span>
+  <div class="tprice"><b data-prix="equipe.month">14,90 €</b><span>/ mois par personne</span></div>
+  <div class="mt">Tout le Pro pour chaque partenaire. Recharge active votre réseau et vous donne votre lien ; chaque personne rejoint avec ce lien et paie sa propre part. À l'année : <span data-prix="equipe.year">149 €</span> par personne.<span data-fondateur> Prix fondateur : <span data-prix="equipe.founderMonth">7,90 €</span>/mois par personne. <span data-prix="founder.teamLabel"></span>.</span> Vous touchez 25 % de chaque abonnement de vos recommandations directes. Sans engagement.</div>
+  <a class="btn orange" style="margin-top:14px" href="mailto:bonjour@getrecharge.fr?subject=R%C3%A9seau%20accompagn%C3%A9">Faire activer mon réseau<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div></div></div></section>
+<section class="block" style="padding-top:0" hidden><div class="wrap"><div class="reveal" style="max-width:420px;margin:0 auto"><div class="pcard tcard"><span class="ribbon">Réseau accompagné</span>
   <div class="tprice"><b style="font-size:1.3rem">[À COMPLÉTER : prix]</b><span>/ mois</span></div>
   <div class="mt">Pour les têtes de réseau à partir de [À COMPLÉTER : nombre] partenaires. [À COMPLÉTER : abonnements des partenaires inclus dans le prix, ou chacun paie sa part]. Sans engagement : [À COMPLÉTER : durée minimale éventuelle].</div>
   <a class="btn orange" style="margin-top:14px" href="mailto:bonjour@getrecharge.fr?subject=R%C3%A9seau%20accompagn%C3%A9">Parler de mon réseau<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>

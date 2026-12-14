@@ -28,7 +28,7 @@
 <link rel="icon" href="/favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Crect%20width='200'%20height='200'%20rx='46'%20fill='%23F7F5F2'/%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23F59A4A'/%3E%3Cstop%20offset='.5'%20stop-color='%23DB6578'/%3E%3Cstop%20offset='1'%20stop-color='%237C7CF2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20transform='translate(-2%20-2)'%3E%3Cpath%20d='M122.4%2066.9A44%2044%200%201%201%2081.4%2065.1'%20fill='none'%20stroke='url(%23g)'%20stroke-width='17'/%3E%3Cpath%20d='M66.5%2047.5L101%2052.5L80.5%2080Z'%20fill='%237B83F6'%20stroke='%237B83F6'%20stroke-width='3'%20stroke-linejoin='round'/%3E%3Cpath%20d='M109%2076L84%20111H99L91%20136L118%2099H103Z'%20fill='%23111111'%20stroke='%23111111'%20stroke-width='3'%20stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="/assets/site.css?v=26">
+<link rel="stylesheet" href="/assets/site.css?v=27">
 <link rel="stylesheet" href="/assets/motion.css?v=2">
 
 <style>
@@ -209,6 +209,7 @@ body{background:var(--bg)}
 @media (max-width:520px){.rstats{grid-template-columns:1fr 1fr}.rstats .rs.hl{grid-column:1/-1}.rsave .btn{width:100%}}
 @media (max-width:360px){.aopts{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}}
+.oalt{font-size:.86rem;color:#6b6b6b;text-align:center;margin:14px auto 0;max-width:520px}
 </style>
 </head>
 <body>
@@ -226,12 +227,13 @@ body{background:var(--bg)}
   fetch("/api/offers").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && typeof j.founderOpen === "boolean") FOPEN = j.founderOpen; }).catch(function () {});
   var E = function (c) { c = +c || 0; return (c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €"; };
   var T = function (k) { return PR ? PR.tiers[k] : { month: 0, year: 0, founderMonth: 0, founderYear: 0, minSeats: 5 }; };
-  var PRICE = function (k, mo) { var t = T(k); return FOPEN ? (mo ? t.founderMonth : t.founderYear) : (mo ? t.month : t.year); };
+  var PRICE = function (k, mo) { var t = T(k); return FOPEN && k !== "equipe" ? (mo ? t.founderMonth : t.founderYear) : (mo ? t.month : t.year); };   // Équipe : prix fondateur seulement pour les équipes fondatrices (le code de l'équipe le confirme)
   var NORMAL = function (k, mo) { var t = T(k); return mo ? t.month : t.year; };
   var PRO_AN = function () { return PRICE("pro", false) / 100 || 1; };   // prix du Pro à l'année, en euros (ratio « X fois son prix »)
   var TRIAL = function () { return PR ? PR.trialDays : 7; };
   /* « Prix fondateur : X. Prix normal ensuite : Y. » (jamais de prix barré) */
   var LINE = function (k, mo) { var pp = k === "equipe" ? " par personne" : "", u = mo ? "/mois" : "/an";
+    if (k === "equipe") return "Chacun paie sa part, avec le lien de votre responsable." + (FOPEN && PR ? " " + E(mo ? T(k).founderMonth : T(k).founderYear) + u + pp + " pour les " + (PR.founder.teamSlots || 20) + " premières équipes (prix fondateur)." : "");
     return FOPEN ? "Prix fondateur : " + E(PRICE(k, mo)) + u + pp + ". Prix normal ensuite : " + E(NORMAL(k, mo)) + u + pp + "." + (PR ? " " + PR.founder.label + "." : "") : (mo ? "Sans engagement." : "Facturé une fois par an."); };
   var CLIENTS = [["1 à 10", 6], ["10 à 25", 18], ["25 à 50", 38], ["50 à 100", 75], ["100 et plus", 130]];
   // Durée moyenne d'un produit avant d'être racheté, et panier moyen : des hypothèses prudentes, affichées dans les résultats
@@ -467,7 +469,7 @@ body{background:var(--bg)}
       '<h1 class="rh">Débloquez votre plan' + esc(m ? ", " + m + "," : "") + ' et allez chercher <em>~' + fmt(a.totalAn) + " €</em> par an.</h1>" +
       '<p class="rsub">Votre plan complet s’ouvre dès qu’il est débloqué. Ensuite, chaque matin, Recharge vous dit qui relancer, avec le message prêt.</p>' +
       // 5 filleuls ou plus : l'offre Équipe passe en premier (chacun paie sa part, prix réduit pour tout le réseau)
-      '<div class="offer"><div class="ok" id="oK">' + (TEAM ? "Recharge Équipe · à l’année" : "Recharge Pro · à l’année") + (FOPEN ? " · prix fondateur" : "") + '</div><div class="pr"><b id="oP">' + E(PRICE(TEAM ? "equipe" : "pro", false)) + '</b><span id="oU">' + (TEAM ? "par personne et par an" : "pour l’année") + '</span></div><p class="pm" id="oM">' + (LINE(TEAM ? "equipe" : "pro", false) + (TEAM ? " Dès " + T("equipe").minSeats + " personnes : chacun paie sa part." : "")) + '</p>' +
+      '<div class="offer"><div class="ok" id="oK">' + (TEAM ? "Recharge Équipe · à l’année" : "Recharge Pro · à l’année") + (FOPEN ? " · prix fondateur" : "") + '</div><div class="pr"><b id="oP">' + E(PRICE(TEAM ? "equipe" : "pro", false)) + '</b><span id="oU">' + (TEAM ? "par personne et par an" : "pour l’année") + '</span></div><p class="pm" id="oM">' + (LINE(TEAM ? "equipe" : "pro", false) ) + '</p>' +
       '<label class="omon"><input type="checkbox" id="oMon"> Je préfère payer au mois <span>' + (E(PRICE(TEAM ? "equipe" : "pro", true)) + (TEAM ? " par mois et par personne" : " par mois") + ", sans engagement") + '</span></label><ul>' + (TEAM ? LI("Tout Recharge Pro pour vous et chaque membre de votre réseau") + LI("Votre code d’équipe et vos invitations prêtes, avec le tableau de bord de votre réseau") : "") +
       (TEAM ? "" : LI("Votre plan complet : marchés chaud, tiède et froid, plus de 250 idées")) + LI(a.dorm > 1 ? "Vos " + a.dorm + " clients endormis, avec un message prêt pour chacun" : "Votre client endormi, avec un message prêt") +
       LI("Chaque relance au bon moment, selon la durée de chaque produit") + LI("Le coach illimité, la carte fidélité et les recommandations") +
@@ -476,6 +478,7 @@ body{background:var(--bg)}
       " Paiement sécurisé par Stripe, et vous résiliez en ligne en 3 clics quand vous voulez.</small></div>" +
       '<div class="otry"><h3>Plutôt au mois ?</h3><p>Commencez avec vos vrais clients, sans engagement. Objectif de la première semaine : <b>' + q7 + " relances</b>, <b>~" + c7 + " commande" + (c7 > 1 ? "s" : "") + "</b>, <b>~" + fmt(e7) + " €</b> de ventes (estimation).</p>" +
       '<a class="btn dark" id="rcTry" href="/app/?from=analyse&mois=1' + (TEAM ? "&equipe=1" : "") + '#abonnement">' + "Je commence au mois" + ARROW + "</a><small>Sans engagement. Résiliable en ligne en 3 clics, à tout moment.</small></div>" +
+      (PR ? '<p class="oalt">' + (TEAM ? "Seul ou seule : Pro " + E(PRICE("pro", true)) + "/mois" + (FOPEN ? " (prix fondateur)" : "") : "En équipe : " + E(T("equipe").month) + "/mois par personne" + (FOPEN ? ", " + E(T("equipe").founderMonth) + " pour les " + (PR.founder.teamSlots || 20) + " premières équipes" : "") + ", avec le lien de votre responsable") + " · Sans IA : Essentiel " + E(T("essentiel").month) + "/mois. Prix TTC.</p>" : "") +
       '<button type="button" class="again" data-a="back2">← Revoir mon plan</button>');
     /* Au mois : même offre, prix mensuel ; l'appli ouvre directement le choix « au mois » (?mois=1) */
     document.getElementById("oMon").addEventListener("change", function () {
@@ -483,7 +486,7 @@ body{background:var(--bg)}
       var N = TEAM ? "Recharge Équipe" : "Recharge Pro";
       set("oK", N + (mo ? " · au mois" : " · à l’année") + (FOPEN ? " · prix fondateur" : ""));
       set("oP", E(PRICE(TEAM ? "equipe" : "pro", mo))); set("oU", TEAM ? (mo ? "par mois et par personne" : "par personne et par an") : (mo ? "par mois" : "pour l’année"));
-      set("oM", LINE(TEAM ? "equipe" : "pro", mo) + (TEAM ? " Dès " + T("equipe").minSeats + " personnes : chacun paie sa part." : ""));
+      set("oM", LINE(TEAM ? "equipe" : "pro", mo));
       set("oS", "Sans engagement : " + E(PRICE(TEAM ? "equipe" : "pro", mo)) + (TEAM ? (mo ? " par mois et par personne." : " par personne pour l’année.") : (mo ? " par mois." : " pour l’année.")));
       ["rcGo", "rcTry"].forEach(function (id) { document.getElementById(id).href = "/app/?from=analyse" + (mo ? "&mois=1" : "") + (TEAM ? "&equipe=1" : "") + "#abonnement"; });
       track(mo ? "analyse_choix_mois" : "analyse_choix_annee");
