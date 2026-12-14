@@ -264,7 +264,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
       var keep = $("cTeam").value; $("cTeam").innerHTML = "<option value=''>Offre Pro seule (sans équipe)</option>" + t.filter(function (x) { return !x.merged_into; }).map(function (x) { return "<option value='" + esc(x.code) + "'>Équipe " + esc(x.name) + "</option>"; }).join(""); $("cTeam").value = keep;
       $("tt").innerHTML = t.length ? t.map(function (x) {
         return "<tr><td><b>" + esc(x.name) + "</b></td><td><code>" + esc(x.code) + "</code></td><td>" + esc(x.owner || "–") + "</td><td>" + n(x.active) + " / " + n(x.members) + "</td><td>" + d(x.created_at) +
-          "</td><td>" + (x.merged_into ? "<span class='muted'>Rattachée à " + esc(x.parent_name || "un réseau") + "</span> " : "<button class='lk' data-m='" + esc(x.code) + "'>Membres</button> <button class='lk' data-at='" + esc(x.code) + "' data-an='" + esc(x.name) + "'>Rattacher à un réseau</button> ") + " <button class='lk' data-l='" + esc(x.link) + "'>Copier le lien</button> " + (x.price_month || x.price_year ? "<button class='lk' data-p='" + esc(x.code) + "'>Prix spécial : " + (x.price_month ? (x.price_month / 100).toFixed(2).replace(".", ",") + " €/mois" : "") + (x.price_year ? " · " + (x.price_year / 100).toFixed(2).replace(".", ",") + " €/an" : "") + "</button>" : "") + "</td></tr>";
+          "</td><td>" + (x.merged_into ? "<span class='muted'>Rattachée à " + esc(x.parent_name || "un réseau") + "</span> " : "<button class='lk' data-m='" + esc(x.code) + "'>Membres</button> <button class='lk' data-at='" + esc(x.code) + "' data-an='" + esc(x.name) + "'>Rattacher à un réseau</button> ") + " <button class='lk' data-l='" + esc(x.link) + "'>Copier le lien</button> " + (x.merged_into ? "" : "<button class='lk' data-p='" + esc(x.code) + "'>" + (x.price_month || x.price_year ? "Prix du réseau : " + (x.price_month ? (x.price_month / 100).toFixed(2).replace(".", ",") + " €/mois" : "") + (x.price_year ? " · " + (x.price_year / 100).toFixed(2).replace(".", ",") + " €/an" : "") : "Prix du réseau : normal") + "</button>") + "</td></tr>";
       }).join("") : "<tr><td colspan='6' class='muted'>Aucune équipe pour l'instant.</td></tr>";
     }).catch(function (x) { $("tMsg").className = "err"; $("tMsg").textContent = x.message; });
   }
@@ -344,7 +344,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     var mb = e.target.closest("[data-m]"); if (mb) { members(mb.dataset.m); setTimeout(function () { $("tm").scrollIntoView({ behavior: "smooth" }); }, 300); return; }
     var pb = e.target.closest("[data-p]");
     if (pb) {
-      var mo = prompt("Prix spécial par personne, par mois, en euros TTC (vide = prix normal) :", ""); if (mo === null) return;
+      var mo = prompt("Prix pour tout le réseau, par personne et par mois, en euros TTC (ex. 4,90 ; vide = prix normal).\nS'applique à chaque personne qui paie sa part avec un lien de ce réseau, équipes rattachées comprises. Les abonnements déjà en cours ne changent pas.", ""); if (mo === null) return;
       var an = prompt("Prix spécial par personne, par an, en euros TTC (vide = pas d'offre à l'année spéciale) :", ""); if (an === null) return;
       api("POST", "admin/team-price", { code: pb.dataset.p, month: mo, year: an, confirm: true }).then(teams).catch(function (x) { alert(x.message); });
       return;

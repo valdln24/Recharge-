@@ -2012,7 +2012,9 @@ function pwAfter() { if (!pwFlow) return; pwFlow = false; if (!S.profile) setTim
 const CODE_KEY = "recharge.code";
 let privInfo = null;
 const privTier = () => privInfo && privInfo.team ? "equipe" : "pro";
-const privPrice = () => privInfo && (privInfo.team ? upTier === "equipe" : true) ? privInfo[upPeriod === "year" ? "year" : "month"] : null;
+const privPrice = () => (privInfo && (privInfo.team ? upTier === "equipe" : true) ? privInfo[upPeriod === "year" ? "year" : "month"] : null) || netPrice();
+/* Prix du réseau (fixé au back-office, ex. 4,90 €/mois) : vaut pour chaque personne qui paie sa part avec un lien de ce réseau */
+const netPrice = () => upTier === "equipe" && upTeam.special ? upTeam.special[upPeriod === "year" ? "year" : "month"] || null : null;
 async function loadPriv(code, quiet) {
   try { privInfo = await api("GET", "code?c=" + encodeURIComponent(code)); writeLS(CODE_KEY, privInfo.code); return true; }
   catch (e) { privInfo = null; writeLS(CODE_KEY, null); if (!quiet) toast(e.message || "Ce code n'est pas valable."); return false; }
@@ -2034,8 +2036,8 @@ async function openUpgrade(tier) {
     return `<button type="button" class="ofr ${on ? "on" : ""} t-${k}" data-act="upTier" data-t="${k}" aria-pressed="${on}">
       <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : ""}${fk ? `<i class="ofsp">Tarif fondateur</i>` : ""}<span class="ofdot"></span></span>
       <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
-      <small>${pp && k === upTier ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
-      ${k === "equipe" && !fk && founderNow() && o.fm && !(offersInfo && offersInfo.teamFounderLeft === 0) ? `<small class="ofpitch"><b>${eur(upPeriod === "year" ? o.fy : o.fm)}${per} par personne</b> pour les équipes fondatrices (les 20 premières) : le code de votre équipe le confirme.</small>` : ""}
+      <small>${pp && k === upTier ? `${privInfo && privInfo.code ? `Prix privé (code ${esc(privInfo.code)})` : "Prix de votre réseau"} : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
+      ${k === "equipe" && !fk && !(pp && k === upTier) && founderNow() && o.fm && !(offersInfo && offersInfo.teamFounderLeft === 0) ? `<small class="ofpitch"><b>${eur(upPeriod === "year" ? o.fy : o.fm)}${per} par personne</b> pour les équipes fondatrices (les 20 premières) : le code de votre équipe le confirme.</small>` : ""}
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
   const team = upTier !== "equipe" || privInfo && privInfo.team ? "" : `<div class="ofteam">
       <p class="hint" style="margin:0">Avec le lien de votre responsable : ${INVITE_GIFT() ? "<b>1 mois offert</b>, puis " : ""}le prix Équipe, le plus bas, sans engagement.</p>
@@ -2110,10 +2112,10 @@ function proOnly(what) { toast(`${what} : avec l'offre Pro.`); setTimeout(() => 
    Le paiement passe par upGo (offre Équipe, code déjà rempli). */
 async function openJoinSheet(code) {
   let name = "";
-  try { const pk = await api("GET", "team/peek?c=" + encodeURIComponent(code)); name = pk.name; upTeam = { ...upTeam, mode: "join", code, founder: !!pk.founder }; } catch (e) { toast(e.message); return; }
+  try { const pk = await api("GET", "team/peek?c=" + encodeURIComponent(code)); name = pk.name; upTeam = { ...upTeam, mode: "join", code, founder: !!pk.founder, special: pk.special || null }; } catch (e) { toast(e.message); return; }
   if (!offersInfo && API_OK) { try { offersInfo = await api("GET", "offers"); } catch (e) { offersInfo = {}; } }
   if (!PRICING) await pricingReady;
-  const o = OFFERS.equipe || OFFERS.pro, fk = fkFor("equipe"), m = fk ? o.fm : o.m;
+  const o = OFFERS.equipe || OFFERS.pro, sp = upTeam.special && upTeam.special.month, fk = !sp && fkFor("equipe"), m = sp || (fk ? o.fm : o.m);
   const gift = INVITE_GIFT() && !(session && session.billing);   // déjà abonné un jour : pas de mois offert (le serveur fait pareil) ; 15/12 : plus de mois offert
   upPeriod = "month";
   openSheet(`<div class="shead"><span class="k">Invitation</span>${closeBtn}</div>
@@ -8643,7 +8645,8 @@ const actions = {
   upCode: async () => { readUpTeam(); const c = prompt("Votre code privé :", ""); if (!c || !c.trim()) return; if (await loadPriv(c.trim())) { toast("Code appliqué ✅"); openUpgrade(privTier()); } },
   upCodeOff: () => { privInfo = null; writeLS(CODE_KEY, null); openUpgrade(); },
   teamOpen: () => openTeam(),
-  teamPay: el => { closeSheet(); upTier = "equipe"; upTeam = { ...upTeam, mode: "join", code: el.dataset.c }; openUpgrade(); },
+  teamPay: async el => { closeSheet(); upTier = "equipe"; upTeam = { ...upTeam, mode: "join", code: el.dataset.c, special: null };
+    try { const pk = await api("GET", "team/peek?c=" + encodeURIComponent(el.dataset.c)); upTeam.founder = !!pk.founder; upTeam.special = pk.special || null; } catch (e) {} openUpgrade(); },
   teamLeave: async () => { const own = spiderTeam && spiderTeam.ownSub; if (!confirm(own ? "Quitter l'équipe ? Votre abonnement continue, rien ne change pour vous." : "Quitter l'équipe ? Votre part s'arrête aussi : vous ne payez plus rien et vous repassez en version gratuite.")) return; try { await api("POST", "team/leave", { confirm: true }); session = own ? { ...session, team: false } : { ...session, team: false, plan: "free", paid: false }; writeLS(SESSION_KEY, session); closeSheet(); render(); toast("Vous avez quitté l'équipe."); } catch (e) { toast(e.message); } },
   teamRemove: async el => { if (!confirm(`Retirer ${el.dataset.e} de l'équipe ? Sa part s'arrête aussi.`)) return; try { await api("POST", "team/remove", { email: el.dataset.e, confirm: true }); openTeam(); toast("Membre retiré : sa part est arrêtée."); } catch (e) { toast(e.message); } },
   accManage: () => {

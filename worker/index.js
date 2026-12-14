@@ -1233,10 +1233,10 @@ async function teamJoin(request, env) {
 /* Lien d'équipe ouvert par une nouvelle personne : seulement le nom de l'équipe, pour l'écran d'invitation (rien d'autre) */
 async function teamPeek(env, url) {
   const code = String(url.searchParams.get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-  let t = code.length >= 4 ? await env.DB.prepare("SELECT name, merged_into, founder FROM teams WHERE code = ?").bind(code).first() : null;
-  if (t && t.merged_into) t = (await env.DB.prepare("SELECT name, merged_into, founder FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;
+  let t = code.length >= 4 ? await env.DB.prepare("SELECT name, merged_into, founder, price_month, price_year FROM teams WHERE code = ?").bind(code).first() : null;
+  if (t && t.merged_into) t = (await env.DB.prepare("SELECT name, merged_into, founder, price_month, price_year FROM teams WHERE id = ?").bind(t.merged_into).first()) || t;
   if (!t) throw new HttpError(404, "Ce lien d'équipe n'est pas valable. Demandez-le à nouveau à la personne qui vous l'a envoyé.");
-  return json({ name: t.name, founder: !!t.founder && founderDateOk() });   // prix fondateur Équipe : 20 premières équipes
+  return json({ name: t.name, founder: !!t.founder && founderDateOk(), special: t.price_month || t.price_year ? { month: t.price_month || null, year: t.price_year || null } : null });   // prix du réseau (back-office)   // prix fondateur Équipe : 20 premières équipes
 }
 /* Créer son équipe quand on paie déjà (Pro, accès offert…) : même prix, rien à payer en plus (prix unique depuis le 10/12/2026) */
 /* Depuis le 12/12, une équipe est activée par Recharge (back-office › Équipes). Création par la personne coupée, gardée pour plus tard. */
