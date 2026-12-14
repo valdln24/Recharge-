@@ -1436,7 +1436,7 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 /* Pépite */
 .pep{display:inline-block;flex:none;line-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pep svg{width:100%;height:100%;overflow:visible}
-.pep.xs{width:24px;height:24px}.pep.sm{width:42px;height:42px}.pep.big{width:132px;height:132px;display:block;margin:4px auto 18px;filter:drop-shadow(0 22px 30px rgba(244,119,50,.35))}
+.pep.xs{width:24px;height:24px}.micbtn.pepmic{padding-left:6px}.micbtn.pepmic .pep{width:28px;height:28px}.pephead{display:flex;align-items:center;gap:10px}.pephead .pep{width:34px;height:34px}.pep.sm{width:42px;height:42px}.pep.big{width:132px;height:132px;display:block;margin:4px auto 18px;filter:drop-shadow(0 22px 30px rgba(244,119,50,.35))}
 .pep .pb{transform-origin:32px 54px;animation:pepB 4.2s ease-in-out infinite}
 .pep .pe{transform-origin:32px 29px;animation:pepE 5s infinite}
 .pep.m-think .pb{animation:pepT 1.4s ease-in-out infinite}
@@ -2285,6 +2285,8 @@ function pep(size = "sm", mood = "idle", tap = true) {
     <circle cx="20" cy="36" r="3" fill="#FF7A59" opacity=".35"/><circle cx="44" cy="36" r="3" fill="#FF7A59" opacity=".35"/>
     ${eyes}${mood === "happy" ? `<path d="M28 37q4 4 8 0" stroke="#3A1A08" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : mood === "think" ? `<circle cx="32" cy="38" r="1.6" fill="#3A1A08"/>` : `<path d="M29 37q3 2 6 0" stroke="#3A1A08" stroke-width="2" fill="none" stroke-linecap="round"/>`}</g></svg></span>`;
 }
+/* 15/12 · Pépite dans « Dicter » : le bouton du haut est Pépite ; on lui dit une vente, un prospect, un rappel, « ouvre mes prospects » ou une question */
+document.querySelectorAll(".micbtn").forEach(b => { b.innerHTML = pep("xs", "idle", false) + "<span>Dicter</span>"; b.setAttribute("aria-label", "Dicter à Pépite : une vente, un prospect, un rappel, une question"); b.classList.add("pepmic"); });
 function pepLine() {
   const L = [], left = typeof planLeft === "number" ? planLeft : 0;
   if (left) L.push(`Encore ${plural(left, "action", "actions")} aujourd'hui. On commence par la première ? Le message est prêt.`);
@@ -5952,7 +5954,7 @@ function openInstalledWelcome() {
 const SPOT = [
   ["#app .enter > *:first-child", "Votre plan du jour", "Chaque matin, Recharge vous dit qui relancer : les clients dont le produit arrive à sa fin. Juste en dessous, chaque relance a son message déjà écrit, à envoyer sur WhatsApp en un appui."],
   ["#fab", "Ajouter une vente", "Un client a commandé ? Appuyez sur +. S'il est nouveau, sa fiche se crée toute seule, et Recharge calcule quand le relancer."],
-  [".micbtn", "Ou dites-le", "« Julie a pris 2 thés détox hier » : Recharge comprend et remplit tout. Réappuyez sur le micro quand vous avez fini de parler."],
+  [".micbtn", "Ou dites-le à Pépite", "« Julie a pris 2 thés détox hier », « Rappelle-moi d'appeler Karim jeudi », « Ouvre mes prospects » : Pépite comprend et range tout. Réappuyez sur le micro quand vous avez fini de parler."],
   ['nav.tabs .tab[data-tab="clients"]', "Vos contacts", "Clients, prospects, partenaires et recommandations, au même endroit. Touchez un nom : vous voyez tout ce qu'il a acheté, quand son produit sera fini et vos relances. C'est aussi là que vous offrez la carte fidélité et que vous demandez des recommandations."],
   ['nav.tabs .tab[data-tab="team"]', "Votre équipe", "Votre place dans le réseau, l'organigramme, l'activité du jour de vos partenaires. Le Menu est en haut à droite."],
   ['nav.tabs .tab[data-tab="coach"]', "Votre coach", "Un client hésite ou ne répond pas ? Collez sa réponse : le coach vous propose quoi lui dire. Il vous aide aussi à trouver de nouveaux clients, en commençant par ceux qui vous connaissent."],
@@ -7150,11 +7152,47 @@ function parseSaisieSeg(part, gdate) {
   if (!name && !items.length) return null;
   return { name, c: known && known.c || null, pr: known && known.p || null, items, date };
 }
+/* Pépite : aller quelque part (« ouvre mes prospects ») */
+const PEP_GO = [["trouver plus", "hunt", "Trouver plus"], ["prospect", "prospects", "Mes prospects"], ["partenaire", "pros", "Mes partenaires pro"], ["reco", "recos", "Mes recommandations"], ["trouver", "find", "Trouver"],
+  ["client", "clients", "Mes clients"], ["contact", "clients", "Mes contacts"], ["equipe", "team", "Mon équipe"], ["resultat", "results", "Mes résultats"], ["chiffre", "results", "Mes résultats"], ["indicateur", "results", "Mes résultats"],
+  ["coach", "coach", "Pépite"], ["pepite", "coach", "Pépite"], ["aujourd", "today", "Aujourd'hui"], ["plan", "today", "Le plan du jour"], ["reglage", "settings", "Réglages"], ["menu", "settings", "Le menu"]];
+function pepGoParse(n) {
+  if (!/^(ouvre|ouvrir|va |aller|vas |montre|affiche|emmene|je veux voir|voir )/.test(n)) return null;
+  const f = PEP_GO.find(([k]) => n.includes(k)); return f ? { to: f[1], label: f[2] } : null;
+}
+function pepGo(go) {
+  closeSheet();
+  if (go.to === "hunt") return openHunt();
+  if (["prospects", "pros", "recos", "find", "clients"].includes(go.to)) { tab = "clients"; ctab = go.to; }
+  else if (go.to === "team") tab = (typeof inTeam === "function" && inTeam()) ? "team" : "settings";
+  else tab = go.to;
+  render(); window.scrollTo(0, 0);
+}
+/* Pépite : « rappelle-moi d'appeler Karim jeudi » → une tâche datée, affichée dans Aujourd'hui le bon jour */
+const PEP_DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+function pepRemindParse(raw, n) {
+  if (!/^(rappelle|rappel|pense a|penser a|n oublie|noublie|a faire|tache|note de|je dois|il faut que je|faut que je)/.test(n)) return null;
+  let date = today(), m;
+  if (/apres ?demain/.test(n)) date = addDays(today(), 2);
+  else if (/\bdemain\b/.test(n)) date = addDays(today(), 1);
+  else if ((m = n.match(/dans (\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|dix) (jour|semaine|mois)/))) { const k = NUMW[m[1]] || +m[1] || 1; date = addDays(today(), k * (m[2] === "semaine" ? 7 : m[2] === "mois" ? 30 : 1)); }
+  else if ((m = n.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/))) { const d = new Date(today() + "T12:00:00"), want = PEP_DAYS.indexOf(m[1]); let k = (want - d.getDay() + 7) % 7; if (!k) k = 7; date = addDays(today(), k); }
+  else { const fd = parseDateFR(raw); if (fd && fd >= today()) date = fd; }
+  let text = raw.replace(/^\s*(rappelle[- ]?moi|rappel|pense à|penser à|n'?oublie pas|à faire|tâche|note|je dois|il faut que je|faut que je)\s*:?\s*(de |d'|qu'il faut |que je dois )?/i, "")
+    .replace(/\s*\b(après-demain|apres demain|demain|aujourd'hui|(ce |le )?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( prochain)?|dans \S+ (jours?|semaines?|mois))\b/gi, "").trim();
+  if (!text) return null;
+  text = text[0].toUpperCase() + text.slice(1);
+  const who = S.clients.concat(S.prospects || []).find(x => x.name && norm(text).includes(norm(firstName(x.name))));
+  return { text, date, who: who ? who.id : "" };
+}
 function parseSaisie(text) {
   const raw = (text || "").trim(), n = norm(raw);
   if (!raw) return { kind: "sale", segs: [] };
+  const go = pepGoParse(n); if (go) return { kind: "go", go };
+  const rp = pepRemindParse(raw, n); if (rp) return { kind: "rappel", ...rp };
   if (/^promo/.test(n)) return { kind: "promo" };
   if (/\bprospect\b|rencontr|interess/.test(n) && !/\b(pris|achete|commande)\b/.test(n)) return { kind: "prospect" };
+  if (/\?\s*$/.test(raw) || /^(comment|pourquoi|quoi|que |qu est|quel|quelle|est ce|aide|conseille|ecris|redige|propose|prepare|trouve moi|dis moi)/.test(n)) return { kind: "ask" };
   const gdate = saisieDate(n, today());
   // une nouvelle cliente commence aussi après une virgule quand le morceau suivant commence par un client connu
   const firsts = new Set(saisieClients().map(x => norm(firstName(x.name))).concat(saisieClients().map(x => norm(x.name))));
@@ -7175,6 +7213,12 @@ function saisieEnd(seg, it) {
 function saisiePreview(text) {
   const box = document.getElementById("saisiePrev"), go = document.getElementById("saisieSave"); if (!box) return;
   const r = parseSaisie(text);
+  if (r.kind === "rappel") {
+    box.innerHTML = `<div class="sx"><div class="sx-h"><span class="grow"><b>Rappel : ${esc(r.text)}</b><small>${r.date === today() ? "aujourd'hui" : esc(fmtLong(r.date))} · dans « À faire aujourd'hui » le jour venu</small></span></div></div>`;
+    go.textContent = "Noter le rappel"; go.disabled = false; go.dataset.k = r.kind; return;
+  }
+  if (r.kind === "go") { box.innerHTML = `<p class="hint" style="margin:0">Pépite ouvre : <b>${esc(r.go.label)}</b></p>`; go.textContent = "Y aller"; go.disabled = false; go.dataset.k = r.kind; return; }
+  if (r.kind === "ask") { box.innerHTML = `<p class="hint" style="margin:0">${hasAI() ? "C'est une question : Pépite vous répond." : "C'est une question pour Pépite : les réponses du coach sont dans l'offre Pro."}</p>`; go.textContent = hasAI() ? "Demander à Pépite" : "Voir l'offre Pro"; go.disabled = false; go.dataset.k = r.kind; return; }
   if (r.kind !== "sale") {
     box.innerHTML = `<p class="hint" style="margin:0">${r.kind === "promo" ? "📣 C'est une promo : appuyez sur « Continuer »." : "👋 C'est une rencontre : appuyez sur « Continuer » pour créer le prospect."}</p>`;
     go.textContent = "Continuer"; go.disabled = false; go.dataset.k = r.kind; return;
@@ -7190,13 +7234,13 @@ function saisiePreview(text) {
   go.disabled = !ok.length; go.textContent = nv > 1 ? `Enregistrer les ${nv} ventes` : "Enregistrer la vente";
 }
 function openVoice() {
-  openSheet(`<div class="shead"><h3>Saisie en une phrase ✨</h3>${closeBtn}</div>
-    <p class="lede" style="margin-top:8px">Dites ou écrivez la vente comme vous la raconteriez. Recharge s'occupe du reste.</p>
-    <div class="sx-ex">${["Julie a pris 2 thés détox hier", "Karim : une crème visage et un shampoing", "Marie un gel ; puis Inès deux crèmes"].map(t => `<button type="button" data-act="saisieEx">${esc(t)}</button>`).join("")}</div>
-    <div class="sx-in"><textarea class="input" id="voiceText" rows="3" placeholder="ex. : Julie a pris 2 thés détox hier" aria-label="La vente, en une phrase"></textarea>
+  openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>Dites-le à ${COACH_NAME}</span></h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">Une vente, une rencontre, un rappel, une page à ouvrir ou une question : parlez comme d'habitude, ${COACH_NAME} range tout au bon endroit.</p>
+    <div class="sx-ex">${["Julie a pris 2 thés détox hier", "Rappelle-moi d'appeler Karim jeudi", "J'ai rencontré Léa au marché, intéressée par la crème", "Ouvre mes prospects", "Je lui écris quoi pour relancer sans déranger ?"].map(t => `<button type="button" data-act="saisieEx">${esc(t)}</button>`).join("")}</div>
+    <div class="sx-in"><textarea class="input" id="voiceText" rows="3" placeholder="ex. : Julie a pris 2 thés détox hier" aria-label="Ce que vous voulez dire à Pépite"></textarea>
       ${SR ? `<button class="sx-mic" data-act="voiceStart" id="voiceGo" aria-label="Dicter"><svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg></button>` : ""}</div>
     ${SR ? "" : `<p class="hint" style="margin:6px 0 0">Astuce : le micro 🎙️ de votre clavier marche très bien.</p>`}
-    <div class="sx-prev" id="saisiePrev"><p class="hint" style="margin:0">Ce que Recharge comprend s'affiche ici, pendant que vous parlez.</p></div>
+    <div class="sx-prev" id="saisiePrev"><p class="hint" style="margin:0">Ce que ${COACH_NAME} comprend s'affiche ici, pendant que vous parlez.</p></div>
     <button class="btn orange" id="saisieSave" style="margin-top:12px" data-act="saisieSave" disabled>Enregistrer</button>
     <button class="linkbtn" data-act="saisieForm">Remplir le formulaire classique</button>`);
   const ta = document.getElementById("voiceText");
@@ -7278,6 +7322,16 @@ function parseVoice(text) {
 }
 function runVoice(text) {
   if (!text.trim()) return toast("Dites ou écrivez ce que vous voulez noter.");
+  const pr = parseSaisie(text);
+  if (pr.kind === "go") return pepGo(pr.go);
+  if (pr.kind === "rappel") { const snap = snapshot(); addTask(pr.text, pr.date, pr.who); save(); closeSheet(); render(); return toast(`Noté. ${COACH_NAME} vous le rappelle ${pr.date === today() ? "aujourd'hui" : fmtLong(pr.date)}.`, snap); }
+  if (pr.kind === "ask") {
+    closeSheet();
+    if (!hasAI()) return openUpgrade && openUpgrade("pro");
+    tab = "coach"; render(); window.scrollTo(0, 0);
+    const ta = document.getElementById("chatQ"); if (ta) { ta.value = text.trim(); if (typeof sendChat === "function") sendChat(); }
+    return;
+  }
   const v = parseVoice(text);
   if (v.kind === "promo") { openPromoForm(); setTimeout(() => { const e = document.getElementById("prText"); if (e) e.value = v.text; }, 30); return; }
   if (v.kind === "prospect") { openProspectForm(null, { name: v.name, where: v.where, interest: v.interest, city: v.city }); return; }

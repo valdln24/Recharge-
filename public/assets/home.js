@@ -121,15 +121,19 @@
   function frame() {
     tick = false;
     var r = film.getBoundingClientRect(), h = innerHeight, run = r.height - h;
-    var enter = Math.max(0, Math.min(1, (h - r.top) / h));          // 0 → 1 pendant que la section arrive
-    var p = Math.max(0, Math.min(.9999, -r.top / run));            // 0 → 1 pendant que la scène est fixée
-    var e = 1 - Math.pow(1 - enter, 3);
-    tilt.style.setProperty("--fop", (0.15 + e * 0.85).toFixed(3));
-    tilt.style.setProperty("--fsc", (0.72 + e * 0.28).toFixed(3));
-    tilt.style.setProperty("--frx", ((1 - e) * 28 + Math.sin(p * Math.PI * 2) * 3).toFixed(2) + "deg");
-    tilt.style.setProperty("--fry", ((p - .5) * 22).toFixed(2) + "deg");
-    tilt.style.setProperty("--fty", ((1 - e) * 120).toFixed(1) + "px");
-    show(Math.min(N - 1, Math.floor(p * N)));
+    // t : 0 quand la section arrive en bas de l'écran, 1 après 15 % de la scène fixée (gros plan → téléphone posé)
+    var t = Math.max(0, Math.min(1, (h - r.top) / (h + run * .15)));
+    var p = Math.max(0, Math.min(.9999, -r.top / run));
+    var e = 1 - Math.pow(1 - t, 3), q = Math.max(0, Math.min(.9999, (p - .12) / .88));
+    tilt.style.setProperty("--fop", Math.min(1, .2 + t * 1.6).toFixed(3));
+    tilt.style.setProperty("--fsc", (2.1 - e * 1.1).toFixed(3));                         // gros plan puis recul
+    tilt.style.setProperty("--fty", ((1 - e) * 26).toFixed(1) + "vh");
+    tilt.style.setProperty("--frx", ((1 - e) * 22 + Math.sin(q * Math.PI * 2) * 2.5).toFixed(2) + "deg");
+    tilt.style.setProperty("--fry", ((1 - e) * -18 + (q - .5) * 16).toFixed(2) + "deg");
+    tilt.style.setProperty("--frz", ((1 - e) * 8).toFixed(2) + "deg");
+    tilt.style.setProperty("--fsw", (-60 + ((q * N) % 1) * 120).toFixed(1) + "%");     // le reflet glisse à chaque écran
+    film.style.setProperty("--fgl", e.toFixed(3));
+    show(Math.min(N - 1, Math.floor(q * N)));
   }
   function on() { if (!tick) { tick = true; requestAnimationFrame(frame); } }
   addEventListener("scroll", on, { passive: true }); addEventListener("resize", on); frame();
@@ -200,4 +204,18 @@
   var s = document.getElementById("steps7"); if (!s || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var it = s.querySelectorAll("span"), k = 0;
   setInterval(function () { it[k].classList.remove("on"); k = (k + 1) % it.length; it[k].classList.add("on"); }, 1600);
+})();
+
+/* 15/12 · Assistant vocal Pépite : les phrases arrivent une par une (dite, puis rangée), puis la conversation recommence */
+(function () {
+  var feed = document.getElementById("voFeed"); if (!feed || !document.documentElement.classList.contains("mv")) return;
+  var items = feed.children, st = document.getElementById("voState"), i = 0, run = false;
+  function step() {
+    if (i >= items.length) { setTimeout(function () { for (var k = 0; k < items.length; k++) items[k].classList.remove("in"); i = 0; setTimeout(step, 600); }, 2600); return; }
+    var it = items[i]; it.classList.add("in");
+    if (st) st.textContent = it.classList.contains("vo-say") ? "Je vous écoute…" : "C'est noté.";
+    i++; setTimeout(step, it.classList.contains("vo-say") ? 900 : 1500);
+  }
+  var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting && !run) { run = true; step(); io.disconnect(); } }, { threshold: .3 });
+  io.observe(feed);
 })();
