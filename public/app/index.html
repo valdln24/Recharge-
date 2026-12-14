@@ -1421,11 +1421,11 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .cht{position:relative;text-align:left;padding:16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:2px;min-height:150px;cursor:pointer;color:var(--ink);font:inherit;
   box-shadow:0 10px 24px -16px rgba(60,30,10,.25);transition:transform .2s ease}
 .cht:active{transform:scale(.97)}
-.chi{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--cc,#F47732);background:color-mix(in srgb,var(--cc,#F47732) 13%,transparent);margin-bottom:8px}.chi svg{width:20px;height:20px}
+.chic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--cc,#F47732);background:color-mix(in srgb,var(--cc,#F47732) 13%,transparent);margin-bottom:8px}.chic svg{width:20px;height:20px}
 .cht b{font-size:1rem}.cht strong{font-size:1.7rem;letter-spacing:-.03em;line-height:1.1}.cht small{color:var(--ink-3);font-size:.78rem;line-height:1.3}
 .cht em{position:absolute;top:14px;right:12px;font-style:normal;font-size:.68rem;font-weight:800;padding:4px 8px;border-radius:99px;color:#fff;background:var(--cc)}
 .chfind{width:100%;margin-top:10px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;border:1px dashed rgba(244,119,50,.45);background:rgba(244,119,50,.05);text-align:left;cursor:pointer;color:var(--ink);font:inherit}
-.chfind .chi{margin:0}.chfind>span:nth-child(2){flex:1;display:flex;flex-direction:column}.chfind small{color:var(--ink-3);font-size:.8rem}.chfind .go{font-size:1.6rem;color:#F47732}
+.chfind .chic{margin:0}.chfind>span:nth-child(2){flex:1;display:flex;flex-direction:column}.chfind small{color:var(--ink-3);font-size:.8rem}.chfind .go{font-size:1.6rem;color:#F47732}
 .chback{border:0;background:none;color:#F47732;font-weight:750;font-size:.9rem;padding:4px 0;cursor:pointer}
 .cseg::-webkit-scrollbar{display:none}
 html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.embed ::-webkit-scrollbar{display:none}html.embed body{scrollbar-width:none}
@@ -1794,6 +1794,7 @@ const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u
 const hasRealData = d => !!d && ((d.clients || []).some(c => !c.example) || (d.prospects || []).some(x => !x.example));
 
 async function api(method, path, body) {
+  if (teamDemo && /^team\//.test(path) && method !== "GET") throw new Error("Équipe d'exemple : rien n'est enregistré.");
   const headers = { "Content-Type": "application/json" };
   if (session && session.token) headers.Authorization = "Bearer " + session.token;
   let r;
@@ -2221,6 +2222,25 @@ async function teamPulse() {
 }
 /* Vue araignée de la tête de réseau : le réseau au centre, une bulle par groupe ; un appui ouvre les partenaires du groupe */
 let spiderTeam = null;
+/* 15/12 · Équipe d'exemple : pour voir le cockpit d'équipe sans avoir d'équipe (démo du site, ou bouton « Voir une équipe d'exemple »).
+   Rien n'est réel ni enregistré ; les actions qui passent par le serveur sont bloquées (teamDemo). */
+let teamDemo = false;
+function demoTeamData() {
+  const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const st = o => ({ rap: 0, r7: 3, dev7: 4, hot7: 1, hot: 1, warm: 2, cold: 1, cl: 12, v: 2, ca: 80, nc: 1, np: 1, rec: 0, list: 10, dayDone: 0, dayTot: 6, streak: 0, full7: 3, satOk: 0, satKo: 0, ai7: 0, aiP7: 0, last: d(0), yFull: true, tod: { done: 0, tot: 6, dev: 0, hot: 0, rel: 0, nc: 0, rec: 0 }, ...o });
+  return { demo: true, owner: true, name: "Les Étoiles (exemple)", members: [
+    { email: "moi@x", owner: true, me: true, name: "Moi", stats: st({ dayDone: 6, tod: { done: 6, tot: 6, dev: 2, hot: 1, rel: 3, nc: 1, rec: 0 } }) },
+    { email: "a@x", name: "Sophie", up: "moi@x", joined: d(90), stats: st({ dayDone: 4, ca: 240, v: 4, tod: { done: 4, tot: 8, dev: 1, hot: 0, rel: 3, nc: 0, rec: 1 } }) },
+    { email: "b@x", name: "Karim", up: "moi@x", joined: d(60), stats: st({ last: d(16), full7: 0, tod: { done: 0, tot: 0 } }) },
+    { email: "c@x", name: "Julie", up: "moi@x", joined: d(120), stats: st({ dayDone: 7, dayTot: 7, full7: 7, ca: 310, v: 5, tod: { done: 7, tot: 7, dev: 3, hot: 2, rel: 2, nc: 2, rec: 0 } }) },
+    { email: "e@x", name: "Nadia", up: "moi@x", joined: d(200), stats: st({ dayDone: 2, full7: 5 }) },
+    { email: "f@x", name: "Emma", up: "c@x", joined: d(40), stats: st({ dayDone: 3, full7: 4, tod: { done: 3, tot: 6, dev: 1, hot: 0, rel: 2, nc: 0, rec: 0 } }) },
+    { email: "g@x", name: "Lina", up: "c@x", joined: d(30), stats: st({ dayDone: 5, dayTot: 5, full7: 6 }) },
+    { email: "h@x", name: "Yasmine", up: "c@x", joined: d(25), stats: st({ last: d(3), full7: 1 }) },
+    { email: "i@x", name: "Chloé", up: "c@x", joined: d(12), stats: st({ dayDone: 1, full7: 2 }) },
+    { email: "j@x", name: "Inès", up: "a@x", joined: d(8), stats: st({ dayDone: 2, full7: 3 }) } ] };
+}
+const demoBar = () => `<div class="card pad" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px dashed rgba(244,119,50,.5)"><span class="small"><b>Équipe d'exemple</b> · rien n'est réel ni enregistré</span>${DEMO ? "" : `<button class="btn sm soft" data-act="teamDemoOff">Quitter l'exemple</button>`}</div>`;
 function spiderGroups(members) {
   const G = new Map();
   (members || []).forEach(x => { if (x.owner) return; const k = x.top || x.email; if (!G.has(k)) G.set(k, { k, name: x.topName || tmName(k), list: [] }); G.get(k).list.push(x); });
@@ -2471,7 +2491,7 @@ function openFollow(e) {
     ${N.length ? `<div class="card list" style="margin-top:10px">${N.slice(0, 20).map((n, i) => `<div class="row" style="align-items:flex-start"><span style="min-width:0"><small>${esc(fmtLong(n.d))}</small><br>${esc(n.t)}</span><button class="x" data-act="fuNoteDel" data-e="${esc(e)}" data-i="${N.length - 1 - i}" aria-label="Effacer la note">${I.x}</button></div>`).join("")}</div>` : ""}
     <p class="tc-note">Vos notes et vos rendez-vous restent dans vos données, comme vos clients : ${esc(nm)} ne les voit pas, et ils n'apparaissent dans aucun chiffre d'équipe.</p>`);
 }
-function fuSet(e, patch) { S.follow = S.follow || {}; S.follow[e] = { ...(S.follow[e] || {}), name: tmName(e), ...patch }; save(); }
+function fuSet(e, patch) { if (teamDemo) return toast("Équipe d'exemple : rien n'est enregistré."); S.follow = S.follow || {}; S.follow[e] = { ...(S.follow[e] || {}), name: tmName(e), ...patch }; save(); }
 /* Dans le plan du jour : les points d'équipe prévus aujourd'hui (ou en retard) */
 function followToday() {
   if (DEMO || !S.follow) return "";
@@ -2491,12 +2511,13 @@ function setTeam(t) {
   if (t && !t.owner && !t.sub) t.sub = [{ email: (session && session.email) || "moi", me: true, name: t.myName, group: t.group }];   // partenaire sans personne dessous : son organigramme, c'est sa place
 }
 function teamRefresh() {
-  if (teamBusy || !session) return; teamBusy = true;
+  if (teamBusy || !session || teamDemo) return; teamBusy = true;
   api("GET", "team").then(r => { setTeam(r.team); if (tab === "team") render(); })
     .catch(e => { teamAt = Date.now(); if (teamData === undefined) { teamData = { err: e.message }; if (tab === "team") render(); } })
     .finally(() => { teamBusy = false; });
 }
 function viewTeam() {
+  if (DEMO || teamDemo) { if (!spiderTeam || !spiderTeam.demo) { spiderTeam = demoTeamData(); tmNamesSet(spiderTeam); tcView.e = null; } return demoBar() + tcRender(true); }
   if (teamData === undefined || Date.now() - teamAt > 60000) teamRefresh();
   if (teamData === undefined) return `<h1 class="title">Mon équipe</h1><div class="tc-hero" style="min-height:150px"><small>Chargement</small><h2>…</h2></div>`;
   if (teamData && teamData.err) return `<h1 class="title">Mon équipe</h1><p class="lede">${esc(teamData.err)}</p><button class="btn soft" data-act="teamOpen">Réessayer</button>`;
@@ -4084,8 +4105,8 @@ function render() {
   if (gated()) { app.innerHTML = viewGate(); return; }
   if (DEMO_ONLY) { tab = "coach"; document.body.classList.add("only-coach"); }
   document.body.dataset.view = tab;   // pour adapter la mise en page (coach plein écran sur tablette). Surtout pas data-tab : le clic global le prendrait pour un bouton d'onglet
-  { document.body.classList.toggle("has-team", inTeam());   // rubriques : Équipe seulement pour une personne dans une équipe (pas en Pro ni en Essentiel seuls)
-    if (tab === "team" && !inTeam()) tab = "today"; }
+  { document.body.classList.toggle("has-team", inTeam() || teamDemo);   // rubriques : Équipe seulement pour une personne dans une équipe (ou l'équipe d'exemple du back-office, ?exemple-equipe)
+    if (tab === "team" && !inTeam() && !teamDemo) tab = "today"; }
   document.querySelectorAll("nav.tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   const n = planLeft != null ? planLeft : Math.min(MAX_TODAY, todayList().length);   // le même nombre que « actions dans votre plan du jour »
   document.getElementById("tabDot").innerHTML = n ? `<span class="dot num">${n}</span>` : "";
@@ -5070,7 +5091,7 @@ function contactsHub() {
   const month = t.slice(0, 7), newM = S.clients.filter(c => (c.createdAt || "").startsWith(month)).length + S.prospects.filter(x => (x.createdAt || x.date || "").startsWith(month)).length;
   const seg = [["clients", nC], ["prospects", openP.length], ["pros", pros.length], ["recos", nReco]];
   const bar = total ? `<div class="chb">${seg.filter(z => z[1]).map(([k, n]) => `<i class="c-${k}" style="flex:${n}"></i>`).join("")}</div>` : "";
-  const tile = (k, l, n, d, sig) => `<button class="cht c-${k}" data-act="ctab" data-c="${k}"><span class="chi">${CH_ICO[k]}</span><b>${l}</b><strong class="num">${n}</strong><small>${d}</small>${sig ? `<em>${sig}</em>` : ""}</button>`;
+  const tile = (k, l, n, d, sig) => `<button class="cht c-${k}" data-act="ctab" data-c="${k}"><span class="chic">${CH_ICO[k]}</span><b>${l}</b><strong class="num">${n}</strong><small>${d}</small>${sig ? `<em>${sig}</em>` : ""}</button>`;
   let h = `<div class="chd"><div><h1 class="title">Contacts</h1><p class="lede">Toute votre activité relationnelle au même endroit.</p></div><button class="chsearch" data-act="ctab" data-c="clients" aria-label="Rechercher un contact">${CH_ICO.find}</button></div>`;
   h += `<div class="chp"><span class="k">Votre portefeuille</span><strong class="num">${plural(total, "contact", "contacts")}</strong><p>Clients, prospects et relations professionnelles.${newM ? ` <b>+${newM} ce mois-ci</b>` : ""}</p>${bar}</div>`;
   h += `<div class="chg">
@@ -5079,7 +5100,7 @@ function contactsHub() {
     ${tile("pros", "Partenaires", pros.length, "Apporteurs et collaborations", proDue ? plural(proDue, "à suivre aujourd'hui", "à suivre aujourd'hui") : "")}
     ${tile("recos", "Réseau", nReco, "Relations et recommandations", nReco ? plural(nReco, "en cours", "en cours") : "")}
   </div>`;
-  h += `<button class="chfind" data-act="ctab" data-c="find"><span class="chi">${CH_ICO.find}</span><span><b>Trouver de nouveaux contacts</b><small>Commerces près de chez vous, liste de noms, réseaux</small></span><span class="go">›</span></button>`;
+  h += `<button class="chfind" data-act="ctab" data-c="find"><span class="chic">${CH_ICO.find}</span><span><b>Trouver de nouveaux contacts</b><small>Commerces près de chez vous, liste de noms, réseaux</small></span><span class="go">›</span></button>`;
   if (!total) h += `<p class="hint" style="text-align:center;margin-top:14px">Commencez par une vente ou un prospect : le bouton + en bas, ou « Dicter » à Pépite.</p>`;
   return h;
 }
@@ -8202,6 +8223,8 @@ const actions = {
   invMail: () => openInviteMail(),
   invGo: async () => { const v = (document.getElementById("invMails") || {}).value || ""; if (!v.trim()) return toast("Tapez au moins une adresse email.");
     try { await api("POST", "team/invite", { emails: v, fromName: myName() || "" }); closeSheet(); toast("Invitations envoyées."); } catch (e) { toast(e.message); } },
+  teamDemoOn: () => { teamDemo = true; spiderTeam = null; tcView.e = null; tcView.tab = "today"; tab = "team"; closeSheet(); render(); window.scrollTo(0, 0); },
+  teamDemoOff: () => { teamDemo = false; spiderTeam = teamData || null; tcView.e = null; tab = "today"; render(); window.scrollTo(0, 0); },
   teamPasteGo: () => { const v = (document.getElementById("teamPaste") || {}).value || ""; let c = v.trim(), ref = "";
     try { const u = new URL(c, location.origin); if (u.searchParams.get("rejoindre")) { c = u.searchParams.get("rejoindre"); ref = u.searchParams.get("parrain") || ""; } } catch (e) {}
     c = c.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!c) return toast("Collez le lien ou le code reçu.");
@@ -8885,18 +8908,14 @@ if (DEMO && new URLSearchParams(location.search).get("s") === "team") setTimeout
   const h = [...document.querySelectorAll(".section h2")].find(x => x.textContent.startsWith("Mon équipe"));
   if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 110);
 }, 150);
-/* 15/12 · démo « Équipe » des pages du site : le cockpit d'équipe avec une équipe d'exemple (rien n'est enregistré) */
-if (DEMO && new URLSearchParams(location.search).get("s") === "tc") setTimeout(() => {
-  const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-  const st = o => ({ rap: 0, r7: 3, dev7: 4, hot7: 1, hot: 1, warm: 2, cold: 1, cl: 12, v: 2, ca: 80, nc: 1, np: 1, rec: 0, list: 10, dayDone: 0, dayTot: 6, streak: 0, full7: 3, satOk: 0, satKo: 0, ai7: 0, aiP7: 0, last: d(0), yFull: true, tod: { done: 0, tot: 6, dev: 0, hot: 0, rel: 0, nc: 0, rec: 0 }, ...o });
-  spiderTeam = { owner: true, name: "Les Étoiles", members: [
-    { email: "moi@x", owner: true, me: true, name: "Moi", stats: st({ dayDone: 6, tod: { done: 6, tot: 6, dev: 2, hot: 1, rel: 3, nc: 1, rec: 0 } }) },
-    { email: "a@x", name: "Sophie", up: "moi@x", joined: d(90), stats: st({ dayDone: 4, ca: 240, v: 4, tod: { done: 4, tot: 8, dev: 1, hot: 0, rel: 3, nc: 0, rec: 1 } }) },
-    { email: "b@x", name: "Karim", up: "moi@x", joined: d(60), stats: st({ last: d(16), full7: 0, tod: { done: 0, tot: 0 } }) },
-    { email: "c@x", name: "Julie", up: "moi@x", joined: d(120), stats: st({ dayDone: 7, dayTot: 7, full7: 7, ca: 310, v: 5, tod: { done: 7, tot: 7, dev: 3, hot: 2, rel: 2, nc: 2, rec: 0 } }) },
-    { email: "e@x", name: "Nadia", up: "moi@x", joined: d(200), stats: st({ dayDone: 2, full7: 5 }) } ] };
-  try { tmNamesSet(spiderTeam); tcView.e = null; tcView.tab = "today"; tcRender(); } catch (e) {}
-}, 200);
+/* 15/12 · démo « Équipe » des pages du site : le cockpit d'équipe avec l'équipe d'exemple (rien n'est enregistré) */
+if (DEMO && new URLSearchParams(location.search).get("s") === "tc") setTimeout(() => { try { spiderTeam = demoTeamData(); tmNamesSet(spiderTeam); tcView.e = null; tcView.tab = "today"; tcRender(); } catch (e) {} }, 200);
+/* 15/12 · Équipe d'exemple, réservée au back-office : /app/?exemple-equipe, vérifié par le serveur (ADMIN_EMAILS) */
+if (!DEMO && new URLSearchParams(location.search).has("exemple-equipe")) {
+  history.replaceState(null, "", location.pathname);
+  if (session) api("GET", "admin/me").then(() => actions.teamDemoOn()).catch(() => toast("L'équipe d'exemple est réservée au back-office."));
+  else toast("Connectez-vous d'abord avec l'adresse du back-office.");
+}
 if (teamNotice) setTimeout(() => toast(teamNotice), 300);
 let obSkipFlag = false; try { obSkipFlag = localStorage.getItem("recharge.ob") === "skip"; } catch (e) {}
 const loginParam = DEMO ? null : new URLSearchParams(location.search).get("login");
