@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/site.css?v=24">
 <link rel="stylesheet" href="/assets/motion.css?v=1">
 
-<link rel="stylesheet" href="/assets/home.css?v=21">
+<link rel="stylesheet" href="/assets/home.css?v=22">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://getrecharge.fr/#org", "name": "Recharge", "url": "https://getrecharge.fr/", "logo": "https://getrecharge.fr/apple-touch-icon.png"}, {"@type": "WebSite", "@id": "https://getrecharge.fr/#site", "url": "https://getrecharge.fr/", "name": "Recharge", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}}, {"@type": "SoftwareApplication", "name": "Recharge", "url": "https://getrecharge.fr/app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web (téléphone, ordinateur)", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}, "description": "Appli pour les vendeuses et vendeurs en vente directe : calcule quand chaque client arrive au bout de son produit et prépare le message de relance WhatsApp."}]}</script>
 </head>
 <body class="home">
@@ -76,7 +76,8 @@
       <div class="anote"><span>Gratuit</span><span>Sans compte</span><span>Toutes marques</span></div>
     </div>
     <p class="alt rv d3">Déjà un compte ? <a href="/app/#connexion">Se connecter</a></p>
-    <div class="h3stage">
+    <!-- 15/12 : téléphone du haut caché, le film (#film) juste en dessous le remplace. Retirer « hidden » pour le remettre. -->
+    <div class="h3stage" hidden>
       <div class="phone" id="phone"><div class="screen" id="screen"><div class="island"></div>
         <div class="capshow" aria-label="Captures de l'appli Recharge"><img src="/img/captures/today.webp" width="600" height="1194" alt="Aujourd'hui : Pépite dit qui relancer d'abord" class="on" decoding="async"><img src="/img/captures/contacts.webp" width="600" height="1194" alt="Contacts : clients, prospects, partenaires" loading="lazy" decoding="async"><img src="/img/captures/coach.webp" width="600" height="1194" alt="Pépite propose le message et l'action" loading="lazy" decoding="async"><img src="/img/captures/equipe.webp" width="600" height="1194" alt="Équipe : qui accompagner aujourd'hui" loading="lazy" decoding="async"><div class="capdots"><i class="on"></i><i></i><i></i><i></i></div></div>
         <iframe id="demo" data-src="/app/?demo" title="Démonstration de l'application Recharge" loading="eager"></iframe></div></div>
@@ -387,6 +388,6 @@
 <script src="/assets/site.js?v=22" defer></script>
 <script src="/assets/motion.js?v=2" defer></script>
 <script src="/assets/prix.js?v=2"></script>
-<script src="/assets/home.js?v=11" defer></script>
+<script src="/assets/home.js?v=12" defer></script>
 </body>
 </html>

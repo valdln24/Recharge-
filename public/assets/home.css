@@ -473,3 +473,6 @@ html:not(.mv) .vo-intro{display:none}html:not(.mv) .vo-copy,html:not(.mv) .vo-de
 html:not(.mv) .vco{position:relative;display:none}html:not(.mv) .vco.on{display:flex}html:not(.mv) .vo-copy{height:auto}
 html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1;transform:none;margin-bottom:12px}html:not(.mv) .vo-done{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.vo-pep,.vo-psh,.vo-eyes,.vo-wave i{animation:none!important}}
+
+/* 15/12 · haut de page sans téléphone : le film arrive juste dessous */
+.h3:has(.h3stage[hidden]){padding-bottom:clamp(60px,9vw,110px)}

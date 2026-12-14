@@ -2458,6 +2458,7 @@ function openFollow(e) {
     <label class="field"><span>L'objectif</span><input class="input" id="fuGoal" maxlength="120" placeholder="ex. : lancer sa liste de noms, préparer sa première soirée" value="${esc(f.goal || "")}"></label>
     <button class="btn primary" style="margin-top:12px" data-act="fuSave" data-e="${esc(e)}">Enregistrer le rendez-vous</button>
     ${f.at ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><a class="btn soft" href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener">${I.wa} Lui proposer</a><button class="btn soft" data-act="fuDone" data-e="${esc(e)}">C'est fait</button></div>` : ""}
+    ${f.at ? calBtn(`Point avec ${nm}`, f.at, f.hour, f.goal ? "Objectif : " + f.goal : "") : ""}
     <button class="btn orange" style="margin-top:8px" data-act="fuPrep" data-e="${esc(e)}">Préparer ce rendez-vous avec le coach</button>
     <div class="tc-h">Mes notes</div>
     <textarea class="input" id="fuNote" rows="2" maxlength="400" placeholder="Ce qu'on s'est dit, ce qu'elle ou il veut essayer…" style="min-height:70px"></textarea>
@@ -5719,6 +5720,7 @@ function openProspectForm(id, opts = {}) {
     </form>
     ${x && x.status === "open" ? `<button class="btn orange" style="margin-top:8px" data-act="pConvert" data-id="${x.id}">${I.bag} A acheté</button>
       <button class="btn soft" style="margin-top:8px" data-act="pLost" data-id="${x.id}">Pas intéressé</button>` : ""}
+    ${x && x.status === "open" && x.next ? calBtn(`Relancer ${x.name}`, x.next < today() ? today() : x.next, "", x.interest ? "Intérêt : " + x.interest : "", "Ajouter la relance à mon agenda") : ""}
     ${x ? `<button class="btn outline" style="margin-top:8px" data-act="askRef" data-id="${x.id}">Demander des contacts à ${esc(firstName(x.name))}</button>` : ""}
     ${x && x.status === "lost" ? `<button class="btn soft" style="margin-top:8px" data-act="pReopen" data-id="${x.id}">Remettre en suivi</button>` : ""}
     ${x && x.status === "client" && x.clientId && client(x.clientId) ? `<button class="btn soft" style="margin-top:8px" data-act="fiche" data-id="${x.clientId}">Voir sa fiche client</button>` : ""}
@@ -6465,11 +6467,44 @@ function runCoachAct(m, a) {
   addTask(a.note, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); return "Ajouté";
 }
 /* Les tâches datées (proposées par Pépite ou notées à la main) dans « Aujourd'hui » */
+/* 15/12 · Agenda : ajouter un rappel, une relance ou un rendez-vous à Google Agenda (lien) ou à Apple Calendrier / Outlook (fichier .ics).
+   Rien n'est envoyé à Recharge ni à Google : le lien ouvre l'agenda de la personne, le fichier est créé dans le téléphone. */
+let calEv = null;
+const calD = d => d.replace(/-/g, "");
+function calTimes(ev) {
+  if (!ev.hour) { const end = addDays(ev.date, 1); return { all: true, a: calD(ev.date), b: calD(end) }; }
+  const [h, m] = ev.hour.split(":").map(Number), t = new Date(ev.date + "T00:00:00"); t.setHours(h, m || 0); const e = new Date(t.getTime() + 45 * 60000);
+  const f = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  return { all: false, a: f(t), b: f(e) };
+}
+function calGoogle(ev) { const t = calTimes(ev); return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title)}&dates=${t.a}/${t.b}&details=${encodeURIComponent((ev.notes ? ev.notes + "\n\n" : "") + "Noté dans Recharge")}`; }
+function calIcs(ev) {
+  const t = calTimes(ev), x = v => String(v || "").replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Recharge//FR", "BEGIN:VEVENT", `UID:${uid()}@getrecharge.fr`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    t.all ? `DTSTART;VALUE=DATE:${t.a}` : `DTSTART:${t.a}`, t.all ? `DTEND;VALUE=DATE:${t.b}` : `DTEND:${t.b}`, `SUMMARY:${x(ev.title)}`, `DESCRIPTION:${x((ev.notes ? ev.notes + "\n" : "") + "Noté dans Recharge")}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(ev.title)}`, t.all ? "TRIGGER:PT9H" : "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+}
+function openCal(ev, lede) {
+  calEv = ev;
+  openSheet(`<div class="shead"><h3>Ajouter à mon agenda</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">${lede || ""}<b>${esc(ev.title)}</b> · ${esc(fmtLong(ev.date))}${ev.hour ? " à " + esc(ev.hour) : ""}</p>
+    <a class="btn primary" style="margin-top:12px" href="${esc(calGoogle(ev))}" target="_blank" rel="noopener" data-act="calDone">Google Agenda</a>
+    <button class="btn soft" style="margin-top:8px" data-act="calIcs">Apple Calendrier, Outlook ou autre</button>
+    <p class="hint" style="margin-top:10px">Recharge vous le rappelle aussi dans « Aujourd'hui » le jour venu. Rien n'est envoyé à Recharge : l'événement va directement dans votre agenda.</p>
+    <button class="linkbtn" data-act="close">Plus tard</button>`);
+}
+function calDownload() {
+  if (!calEv) return;
+  const blob = new Blob([calIcs(calEv)], { type: "text/calendar;charset=utf-8" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = "recharge-" + calEv.date + ".ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  closeSheet(); toast("Ouvrez le fichier pour l'ajouter à votre agenda");
+}
+const calBtn = (title, date, hour, notes, label) => `<button class="btn soft" style="margin-top:8px" data-act="cal" data-t="${esc(title)}" data-d="${esc(date)}" data-h="${esc(hour || "")}" data-n="${esc(notes || "")}">${label || "Ajouter à mon agenda"}</button>`;
 function tasksHTML() {
   const L = (S.tasks || []).filter(t => !t.done && t.date <= today()).sort((a, b) => a.date.localeCompare(b.date));
   if (!L.length) return "";
   return section("À faire aujourd'hui", L.length) + `<div class="card list">${L.slice(0, 8).map(t => `<div class="row"><div style="min-width:0"><b style="font-weight:600">${esc(t.text)}</b><div class="meta2">${t.date < today() ? "prévu le " + fmt(t.date) : "aujourd'hui"}</div></div>
-    <div class="btns">${t.who && person(t.who) ? `<button class="btn sm soft" data-act="${client(t.who) ? "fiche" : "pfiche"}" data-id="${t.who}">Ouvrir</button>` : ""}<button class="btn sm orange" data-act="taskDone" data-id="${t.id}">Fait</button></div></div>`).join("")}</div>`;
+    <div class="btns">${t.who && person(t.who) ? `<button class="btn sm soft" data-act="${client(t.who) ? "fiche" : "pfiche"}" data-id="${t.who}">Ouvrir</button>` : ""}<button class="btn sm soft" data-act="cal" data-t="${esc(t.text)}" data-d="${esc(t.date < today() ? today() : t.date)}" data-h="${esc(t.hour || "")}" aria-label="Ajouter à mon agenda">Agenda</button><button class="btn sm orange" data-act="taskDone" data-id="${t.id}">Fait</button></div></div>`).join("")}</div>`;
 }
 function chatRes(r, i) { return chatRes0(r, i) + fbRow(i); }
 /* Résultats de la recherche locale : chaque « • Nom — … : pourquoi » devient une carte ; les comptes @… et liens deviennent cliquables */
@@ -7263,10 +7298,12 @@ function pepRemindParse(raw, n) {
   else { const fd = parseDateFR(raw); if (fd && fd >= today()) date = fd; }
   let text = raw.replace(/^\s*(rappelle[- ]?moi|rappel|pense à|penser à|n'?oublie pas|à faire|tâche|note|je dois|il faut que je|faut que je)\s*:?\s*(de |d'|qu'il faut |que je dois )?/i, "")
     .replace(/\s*\b(après-demain|apres demain|demain|aujourd'hui|(ce |le )?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( prochain)?|dans \S+ (jours?|semaines?|mois))\b/gi, "").trim();
+  const hm = text.match(/\s*(?:à|a|vers)?\s*\b(\d{1,2})\s*h\s*(\d{2})?\b/i); let hour = "";
+  if (hm && +hm[1] < 24) { hour = `${pad(+hm[1])}:${hm[2] || "00"}`; text = text.replace(hm[0], "").trim(); }
   if (!text) return null;
   text = text[0].toUpperCase() + text.slice(1);
   const who = S.clients.concat(S.prospects || []).find(x => x.name && norm(text).includes(norm(firstName(x.name))));
-  return { text, date, who: who ? who.id : "" };
+  return { text, date, hour, who: who ? who.id : "" };
 }
 function parseSaisie(text) {
   const raw = (text || "").trim(), n = norm(raw);
@@ -7297,7 +7334,7 @@ function saisiePreview(text) {
   const box = document.getElementById("saisiePrev"), go = document.getElementById("saisieSave"); if (!box) return;
   const r = parseSaisie(text);
   if (r.kind === "rappel") {
-    box.innerHTML = `<div class="sx"><div class="sx-h"><span class="grow"><b>Rappel : ${esc(r.text)}</b><small>${r.date === today() ? "aujourd'hui" : esc(fmtLong(r.date))} · dans « À faire aujourd'hui » le jour venu</small></span></div></div>`;
+    box.innerHTML = `<div class="sx"><div class="sx-h"><span class="grow"><b>Rappel : ${esc(r.text)}</b><small>${r.date === today() ? "aujourd'hui" : esc(fmtLong(r.date))}${r.hour ? " à " + esc(r.hour) : ""} · dans « À faire aujourd'hui » le jour venu</small></span></div></div>`;
     go.textContent = "Noter le rappel"; go.disabled = false; go.dataset.k = r.kind; return;
   }
   if (r.kind === "go") { box.innerHTML = `<p class="hint" style="margin:0">Pépite ouvre : <b>${esc(r.go.label)}</b></p>`; go.textContent = "Y aller"; go.disabled = false; go.dataset.k = r.kind; return; }
@@ -7407,7 +7444,7 @@ function runVoice(text) {
   if (!text.trim()) return toast("Dites ou écrivez ce que vous voulez noter.");
   const pr = parseSaisie(text);
   if (pr.kind === "go") return pepGo(pr.go);
-  if (pr.kind === "rappel") { const snap = snapshot(); addTask(pr.text, pr.date, pr.who); save(); closeSheet(); render(); return toast(`Noté. ${COACH_NAME} vous le rappelle ${pr.date === today() ? "aujourd'hui" : fmtLong(pr.date)}.`, snap); }
+  if (pr.kind === "rappel") { addTask(pr.text, pr.date, pr.who); if (pr.hour) S.tasks[S.tasks.length - 1].hour = pr.hour; save(); closeSheet(); render(); return openCal({ title: pr.text, date: pr.date, hour: pr.hour }, `C'est noté : ${COACH_NAME} vous le rappelle ${pr.date === today() ? "aujourd'hui" : "le " + fmtLong(pr.date)}. Vous pouvez aussi l'ajouter à votre agenda.<br>`); }
   if (pr.kind === "ask") {
     closeSheet();
     if (!hasAI()) return openUpgrade && openUpgrade("pro");
@@ -8569,6 +8606,9 @@ const actions = {
   introArchive: el => { const i = (S.intros || []).find(z => z.id === el.dataset.id); if (!i) return; const snap = snapshot(); i.archived = today(); save(); closeSheet(); render(); toast("Mise en relation retirée", snap); },
   tcPer: el => { tcPer = +el.dataset.d; if (tab === "team") { const y = scrollY; render(); window.scrollTo(0, y); return; } const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0; tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2) s2.scrollTop = y; },
   coachAct: el => { const m = chat[+el.dataset.i], a = m && m.res && m.res.actions && m.res.actions[+el.dataset.j]; if (!a) return; const r = runCoachAct(m, a); if (r) { a.done = r; render(); } },
+  cal: el => openCal({ title: el.dataset.t, date: el.dataset.d || today(), hour: el.dataset.h || "", notes: el.dataset.n || "" }),
+  calIcs: () => calDownload(),
+  calDone: () => setTimeout(closeSheet, 300),
   taskDone: el => { const t = (S.tasks || []).find(z => z.id === el.dataset.id); if (!t) return; const snap = snapshot(); t.done = today(); save(); render(); toast("Bravo, c'est fait", snap); },
   pView: el => { pView = el.dataset.v; render(); },
   findSaved: el => { const v = (S.searches || [])[+el.dataset.n]; if (!v) return; findQ = { m: v.m, where: v.where }; render(); findRun(1); },

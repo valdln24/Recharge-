@@ -90,6 +90,7 @@
 
 /* Téléphone de l'accueil : la démo en direct seulement sur ordinateur ; sur mobile, de vraies captures qui défilent (plus fluide) */
 (function () {
+  if (document.querySelector(".h3stage[hidden]")) return;   // caché depuis le 15/12 : rien à charger
   var fr = document.getElementById("demo"), show = document.querySelector(".capshow");
   if (fr && fr.dataset.src && matchMedia("(min-width: 760px)").matches) fr.src = fr.dataset.src;
   if (!show) return;
