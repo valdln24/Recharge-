@@ -164,7 +164,7 @@ export async function refreshPlan(env, db, u) {
 }
 
 /* Prix Ambassadeur, sans limite de durée (réduction Stripe « forever ») : Pro 9,90 €/mois ou 99 €/an (pricing.json ambassadorMonth/Year) ;
-   Équipe : le prix fondateur Équipe. Une personne au prix fondateur garde le plus bas des deux (8,90 €), à vie. */
+   Équipe : le prix fondateur Équipe. Une personne au prix fondateur garde le plus bas des deux, à vie. */
 export async function ambassadorCoupon(env, tier, period, founder) {
   const t = TIERS[tier]; if (!t) return null;
   const y = period === "year", fp = t[y ? "founderYear" : "founderMonth"], ap = t[y ? "ambassadorYear" : "ambassadorMonth"] || fp;

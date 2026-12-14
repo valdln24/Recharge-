@@ -1,6 +1,6 @@
 {
   "_lisezmoi": "SOURCE UNIQUE des offres et des prix de Recharge (montants TTC, en centimes). Le serveur (worker/billing.js), l'appli, les pages du site (assets/prix.js) et le coach lisent ce fichier. Ne jamais écrire un prix ailleurs.",
-  "version": "2026-12-12",
+  "version": "2026-12-15",
   "currency": "EUR",
   "trialDays": 0,
   "free": {
@@ -36,8 +36,8 @@
       "name": "Pro",
       "month": 1990,
       "year": 19900,
-      "founderMonth": 890,
-      "founderYear": 8900,
+      "founderMonth": 1290,
+      "founderYear": 12900,
       "pitch": "Pour développer son activité.",
       "cta": "Passer au Pro",
       "perks": [
@@ -52,8 +52,8 @@
       "name": "Équipe",
       "month": 1490,
       "year": 14900,
-      "founderMonth": 790,
-      "founderYear": 7900,
+      "founderMonth": 990,
+      "founderYear": 9900,
       "perPerson": true,
       "viaLink": true,
       "badge": "Le plus choisi",
