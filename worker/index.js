@@ -12,7 +12,7 @@ import { Store, storeDb } from "./store.js";
 import { sameKey } from "./util.js";
 import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
-import { teamMinCheck, toNormalPrice } from "./teammin.js";
+import { teamMinCheck, toNormalPrice, switchPart } from "./teammin.js";
 import { leadFreeCheck, directPayers, LEAD_FREE_AT } from "./leadfree.js";
 import { adminRoute, isAdmin } from "./admin.js";
 import { prospectSearch, METIERS } from "./prospect-search.js";
@@ -582,7 +582,7 @@ async function billingCheckout(request, env, url) {
     if (u && u.team_id && u.team_id !== t.id) throw new HttpError(409, "Vous faites déjà partie d'une autre équipe.");
     if (u && t.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe : partagez ce code avec vos filleuls.");
     teamName = t.name;
-  } else if (tier === "equipe") throw new HttpError(400, "L'offre Équipe se prend uniquement avec le lien d'équipe de votre responsable.");   // grille du 12/12/2026
+  } else if (tier === "equipe" && !(TEAM_SELF_CREATE && teamName.length >= 2)) throw new HttpError(400, "Donnez un nom à votre équipe, ou rejoignez celle de votre responsable avec son lien.");
   // Code privé (back-office) : prix réservé, offre Pro seule ; le prix d'équipe passe avant
   let privCode = "";
   if (body.code) {
@@ -1270,7 +1270,13 @@ async function teamPeek(env, url) {
 }
 /* Créer son équipe quand on paie déjà (Pro, accès offert…) : même prix, rien à payer en plus (prix unique depuis le 10/12/2026) */
 /* Depuis le 12/12, une équipe est activée par Recharge (back-office › Équipes). Création par la personne coupée, gardée pour plus tard. */
-const TEAM_SELF_CREATE = false;
+const TEAM_SELF_CREATE = true;   // 14/12 : chacun peut créer son équipe (30 jours pour réunir 5 personnes qui paient, règle des 5 : teammin.js)
+/* Nouvelle équipe : elle garde le prix du réseau de la personne (recommandée par un réseau à prix spécial), sinon prix normal */
+async function inheritNetPrice(env, userId, teamId) {
+  try { const sp = await netPriceFor(env, { id: userId, team_id: null }, null);
+    if (sp) await env.DB.prepare("UPDATE teams SET price_month = ?, price_year = ? WHERE id = ? AND price_month IS NULL AND price_year IS NULL").bind(sp.month, sp.year, teamId).run();
+    return sp; } catch (e) { return null; }
+}
 async function teamCreateFree(request, env, url) {
   const u = await auth(request, env), body = await readJson(request);
   if (!TEAM_SELF_CREATE) throw new HttpError(403, "Les équipes sont activées par Recharge. Appuyez sur « Je suis responsable d'équipe » : on vous recontacte vite.");
@@ -1279,8 +1285,17 @@ async function teamCreateFree(request, env, url) {
   const name = String(body.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
   if (name.length < 2) throw new HttpError(400, "Donnez un nom à votre équipe.");
   const id = await createTeam(env, u.id, name);
+  const sp = await inheritNetPrice(env, u.id, id);
+  /* Abonnement Pro au prix normal (ou fondateur) : il passe au tarif Équipe à la prochaine échéance, sans prorata.
+     Prix du réseau, code privé, accès offert : rien ne change. */
+  let price = null;
+  if (!sp && u.stripe_sub && env.STRIPE_SECRET_KEY && u.plan === "pro") {
+    try { const r = await switchPart(env, u, "pro", "equipe");
+      if (r) { price = r; await stripeApi(env, "POST", `subscriptions/${u.stripe_sub}`, { metadata: { tier: "equipe", team_name: name } }); await env.DB.prepare("UPDATE users SET plan = 'equipe' WHERE id = ?").bind(u.id).run(); }
+    } catch (e) { console.error("équipe créée : passage au tarif Équipe", e && e.message); }
+  }
   const t = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(id).first();
-  return json({ ok: true, name: t.name, code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}` });
+  return json({ ok: true, name: t.name, code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}`, price, net: sp, min: TIERS.equipe.minSeats || 5 });
 }
 /* Quitter ou être retiré : la part de ce membre s'arrête aussi, pour qu'il ne paie plus rien */
 async function teamLeave(request, env) {
@@ -1347,7 +1362,7 @@ async function billingConfirm(request, env) {
       teamId = t.merged_into; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(teamId, user.id).run();
       if (t.owner_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL").bind(t.owner_id, user.id).run();
     } else if (t) { teamId = t.id; await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, user.id).run(); await attachTeamOwner(env, user.id, t.id); }
-  } else if (c.tier === "equipe" && TEAM_SELF_CREATE) { teamId = await createTeam(env, user.id, c.teamName); newTeam = true; }
+  } else if (c.tier === "equipe" && TEAM_SELF_CREATE) { teamId = await createTeam(env, user.id, c.teamName); newTeam = true; await inheritNetPrice(env, user.id, teamId); }
   // Code privé rattaché à un groupe : la personne arrive sous le bon responsable (ex. Team Aura)
   if (c.privateCode && teamId) { try { const pc = await env.DB.prepare("SELECT team_id, under_id FROM private_codes WHERE code = ?").bind(c.privateCode).first();
     if (pc && pc.team_id === teamId && pc.under_id && pc.under_id !== user.id) await env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ?").bind(pc.under_id, user.id).run(); } catch (e) { console.error("code groupe", e && e.message); } }

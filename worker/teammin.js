@@ -39,7 +39,7 @@ export async function product(env, tier) {
 }
 
 /* Passer une part d'un prix à l'autre (equipe → pro, ou pro → equipe), à la prochaine échéance. Renvoie le nouveau montant, ou null si la part n'est pas concernée. */
-async function switchPart(env, u, from, to) {
+export async function switchPart(env, u, from, to) {
   const sub = await stripe(env, "GET", `subscriptions/${u.stripe_sub}`);
   if (!["active", "trialing", "past_due"].includes(sub.status)) return null;
   const it = sub.items && sub.items.data && sub.items.data[0], pr = it && it.price, iv = pr && pr.recurring && pr.recurring.interval === "year" ? "year" : "month";

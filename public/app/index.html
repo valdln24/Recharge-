@@ -2027,7 +2027,7 @@ async function openUpgrade(tier) {
   if (!PRICING) await pricingReady;
   if (!PRICING) return toast("Les offres ne se chargent pas. Vérifiez votre connexion.");
   if (!OFFERS[upTier]) upTier = "pro";   // l'ancienne offre Starter n'est plus proposée
-  if (upTier === "equipe" && !(privInfo && privInfo.team)) upTeam = { ...upTeam, mode: "join" };   // Équipe : proposée à tous, payée avec le code de son équipe (14/12)
+  if (upTier === "equipe" && !(privInfo && privInfo.team) && upTeam.mode !== "create") upTeam = { ...upTeam, mode: "join" };   // Équipe : proposée à tous, payée avec le code de son équipe (14/12)
   if (!privInfo && API_OK && !DEMO && readLS(CODE_KEY)) { if (await loadPriv(readLS(CODE_KEY), true) && privInfo.team) upTier = "equipe"; }
   if (privInfo && privInfo.team && upTier === "equipe") upTeam = { ...upTeam, mode: "join", code: privInfo.team.code };   // code bêta rattaché à une équipe : on la rejoint
   const pp = privPrice();
@@ -2040,11 +2040,14 @@ async function openUpgrade(tier) {
       <small>${kp ? `${privOnly() && k === upTier ? `Prix privé (code ${esc(privInfo.code)})` : "Prix de votre réseau"} : ${eur(kp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
       ${k === "equipe" && !fk && !kp && founderNow() && o.fm && !(offersInfo && offersInfo.teamFounderLeft === 0) ? `<small class="ofpitch"><b>${eur(upPeriod === "year" ? o.fy : o.fm)}${per} par personne</b> pour les équipes fondatrices (les 20 premières) : le code de votre équipe le confirme.</small>` : ""}
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
+  const mk = upTeam.mode === "create";
   const team = upTier !== "equipe" || privInfo && privInfo.team ? "" : `<div class="ofteam">
-      <p class="hint" style="margin:0">Avec le lien de votre responsable : ${INVITE_GIFT() ? "<b>1 mois offert</b>, puis " : ""}le prix Équipe, le plus bas, sans engagement.</p>
+      <div class="tc-seg" style="margin:0 0 10px"><button type="button" class="${mk ? "" : "on"}" data-act="upTeamMode" data-m="join">Rejoindre une équipe</button><button type="button" class="${mk ? "on" : ""}" data-act="upTeamMode" data-m="create">Créer mon équipe</button></div>
+      ${mk ? `<label class="field"><span>Nom de votre équipe</span><input class="input" id="upTeamName" value="${esc(upTeam.name)}" placeholder="ex. : Les Étoiles" maxlength="60"></label>
+      <p class="hint" style="margin:8px 0 0">Vous recevez votre lien d'équipe : chaque personne qui s'inscrit avec arrive sous vous. Vous avez <b>30 jours pour réunir 5 personnes qui paient</b>, vous comprise. Sinon, les parts Équipe passent au prix Pro jusqu'à ce que l'équipe atteigne 5 ; le tarif Équipe revient alors tout seul.${session && session.paid ? " Déjà abonné : rien à payer maintenant, votre abonnement passe au tarif Équipe à la prochaine échéance (un prix réservé, un code ou un accès offert ne change pas)." : ""}</p>`
+      : `<p class="hint" style="margin:0">Avec le lien de votre responsable : ${INVITE_GIFT() ? "<b>1 mois offert</b>, puis " : ""}le prix Équipe, le plus bas, sans engagement.</p>
       <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>
-      <p class="hint" style="margin:8px 0 0">Pas encore de code ? Demandez le lien à votre responsable d'équipe.</p>
-      <button type="button" class="btn soft sm" style="margin-top:8px;white-space:normal;height:auto;line-height:1.25;padding:10px 14px" data-act="teamAsk">Je suis responsable : faire activer mon équipe</button></div>`;
+      <p class="hint" style="margin:8px 0 0">Pas encore de code ? Demandez le lien à votre responsable d'équipe, ou créez votre équipe.</p>`}</div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
   const nC = S.clients.filter(c => !c.example).length, nP = (S.prospects || []).filter(x => !x.example).length;
   const ready = pwFlow && nC + nP ? `<p class="lede" style="margin-top:8px">Votre espace est prêt : <b>${plural(nC, "client", "clients")}</b>${nP ? ` et <b>${plural(nP, "prospect", "prospects")}</b>` : ""}. Passez au Pro pour que Recharge vous prévienne au bon moment, avec le message prêt.</p>` : "";
@@ -2086,7 +2089,8 @@ function upGoLabel() {
   const pp = privPrice(), o = OFFERS[upTier], fk = fkFor(upTier) && !pp;
   if (!join && firstEuro(upTier)) return `${base} · 1 € le 1er mois`;
   const total = (pp || (o ? (upPeriod === "year" ? (fk ? o.fy : o.y) : (fk ? o.fm : o.m)) : 0)) + [...upAddons].reduce((t, k) => t + (((PRICING.addons || {})[k] || {}).price || 0), 0);
-  if (session && session.paid && upTier === "equipe") return join ? "Rejoindre l'équipe" : "Je suis responsable d'équipe";
+  if (session && session.paid && upTier === "equipe") return join ? "Rejoindre l'équipe" : "Créer mon équipe";
+  if (upTier === "equipe" && !join) return `Créer mon équipe${total ? ` · ${eur(total)}` : ""}`;
   return total && !(!session && readRef()) && !join ? `${base} · ${eur(total)}` : base;
 }
 /* Ancien choix du nombre de places (offre Équipe payée par une seule personne) : caché, plus utilisé */
@@ -7525,9 +7529,9 @@ function pepRemindParse(raw, n) {
 const HELP = [
   { k: /reglage|parametre|mon compte|mon profil/, t: "Les réglages", s: () => ["Touchez « Menu » (en haut à droite, ou dans la barre du bas).", "Puis « Réglages » : profil, compte, relances, ton des messages, rappels…"], b: "Ouvrir les réglages", go: () => { closeSheet(); tab = "settings"; setPage = true; render(); window.scrollTo(0, 0); } },
   { k: /(creer|cree|monter|lancer|demarrer|ouvrir|activer|faire) (une |mon |ma |un )?(equipe|reseau)|responsable d equipe|tete de reseau/, t: "Créer votre équipe", s: () => inTeam()
-      ? ["Vous êtes déjà dans une équipe.", "Toute personne qui s'inscrit avec votre lien d'équipe arrive sous vous : vous devenez responsable de votre propre équipe.", "Votre lien : onglet Équipe › Gérer › Inviter. Ou dites-moi « J'ai un partenaire qui s'appelle … »."]
-      : ["Les équipes sont activées par Recharge.", "Appuyez sur « Je suis responsable d'équipe » : on vous recontacte vite.", "Ensuite, vous recevez votre lien d'équipe : chaque personne qui rejoint par ce lien est rangée sous vous."],
-    b: () => inTeam() ? "Ouvrir mon équipe" : "Je suis responsable d'équipe", go: () => { closeSheet(); inTeam() ? openTeam() : actions.teamAsk(); } },
+      ? ["Vous êtes déjà dans une équipe.", "Toute personne qui s'inscrit avec votre lien d'équipe arrive sous vous : vous devenez responsable de votre propre équipe.", "Votre lien : en haut de l'onglet Équipe, « Mon lien d'équipe ». Ou dites-moi « J'ai un partenaire qui s'appelle … »."]
+      : ["Appuyez sur « Créer mon équipe » et donnez-lui un nom.", "Vous recevez tout de suite votre lien : chaque personne qui s'inscrit avec arrive sous vous.", "30 jours pour réunir 5 personnes qui paient, vous comprise. Déjà au Pro : votre abonnement passe au tarif Équipe à la prochaine échéance."],
+    b: () => inTeam() ? "Ouvrir mon équipe" : "Créer mon équipe", go: () => { closeSheet(); inTeam() ? openTeam() : actions.teamAsk(); } },
   { k: /(passe|passer|bascule|basculer|change|changer|mettre) (en |a |au |vers |sur )?(l |mon |ma )?(compte |offre |abonnement |formule )?equipe|offre equipe|abonnement equipe|compte equipe|rejoindre (une |mon |l |son )?equipe|code (de l |d )?equipe|lien d equipe/, t: "Passer en compte Équipe", s: () => [
       "Demandez le lien ou le code de l'équipe à votre responsable.", "Ouvrez son lien : un seul écran, vous rejoignez l'équipe. Ou Menu › Choisir mon offre › Équipe, puis tapez le code.",
       `Prix : ${eur(PRICING.tiers.equipe.month)} par mois et par personne${PRICING.tiers.equipe.founderMonth ? ` (${eur(PRICING.tiers.equipe.founderMonth)} pour les équipes fondatrices)` : ""}, sans engagement. Vos clients restent à vous.`],
@@ -8545,7 +8549,7 @@ const actions = {
   upAddon: el => { readUpTeam(); if (el.checked) upAddons.add(el.dataset.k); else upAddons.delete(el.dataset.k); openUpgrade(); },
   upTier: el => { readUpTeam(); upTier = el.dataset.t; openUpgrade(); },
   upTeamMode: el => { readUpTeam(); upTeam.mode = el.dataset.m; openUpgrade(); },
-  upTeamOpen: () => { upTier = "equipe"; openUpgrade(); },
+  upTeamOpen: () => { upTier = "equipe"; upTeam = { ...upTeam, mode: "create" }; openUpgrade(); },
   tmKudo: async el => { try { await api("POST", "team/bravo", { email: el.dataset.e, text: el.dataset.t, fromName: myName() || "" }); toast("Bravo envoyé : il s'affichera à sa prochaine ouverture de Recharge."); } catch (e) { toast(e.message); } },
   chalNew: () => openChalNew(),
   chMode: el => { chKeep(); chalDraft.mode = el.dataset.v; openChalNew(); },
@@ -8632,7 +8636,6 @@ const actions = {
     readUpTeam();
     const joining = upTier === "equipe" && upTeam.mode === "join";
     if (joining && !upTeam.code) { toast("Tapez le code de votre équipe."); return document.getElementById("upTeamCode").focus(); }
-    if (upTier === "equipe" && !joining) return actions.teamAsk();   // une équipe est activée par Recharge : on envoie la demande
     if (upTier === "equipe" && upTeam.mode !== "join" && upTeam.name.length < 2) { toast("Donnez un nom à votre équipe."); return document.getElementById("upTeamName").focus(); }
     const cgvBox = document.getElementById("upCgv");
     if (cgvBox && !cgvBox.checked) { toast("Cochez la case pour accepter les conditions de vente."); cgvBox.focus(); return; }
@@ -8641,7 +8644,8 @@ const actions = {
       try { if (joining) return await joinTeam(upTeam.code);
         const r = await api("POST", "team/create", { name: upTeam.name });
         if (r.pay) { el.disabled = false; return toast("Votre abonnement n'est pas actif : reprenez-le d'abord."); }
-        session = { ...session, team: true }; writeLS(SESSION_KEY, session); teamData = undefined; closeSheet(); tab = "team"; render(); toast(`Équipe « ${r.name} » créée ✅ Partagez votre lien depuis « Gérer ».`); }
+        session = { ...session, team: true, ...(r.price ? { plan: "equipe" } : {}) }; writeLS(SESSION_KEY, session); teamData = undefined; upTeam = { ...upTeam, mode: "join" }; closeSheet(); tab = "team"; render();
+        toast(`Équipe « ${r.name} » créée ✅ Votre lien est en haut de l'onglet Équipe.${r.price ? ` Tarif Équipe (${eur(r.price.amount)}) à la prochaine échéance.` : ""}`); }
       catch (e) { toast(e.message); el.disabled = false; }
       return;
     }
@@ -8861,7 +8865,8 @@ const actions = {
   openRecommend: () => { openRecommend(); },
   recIbanEdit: () => { const b = document.getElementById("recIbanF"); if (!b) return; b.hidden = false; b.innerHTML = `<label class="field"><span>IBAN</span><input class="input" id="recIban" autocomplete="off" placeholder="FR76 …"></label><label class="field"><span>Titulaire du compte</span><input class="input" id="recIbanN" autocomplete="name"></label><button class="btn primary" style="margin-top:8px" data-act="recIbanSave">Enregistrer</button><p class="hint">Gardé chiffré, utilisé seulement pour vous verser vos gains.</p>`; },
   recIbanSave: async () => { try { await api("POST", "rec/iban", { iban: (document.getElementById("recIban") || {}).value, name: (document.getElementById("recIbanN") || {}).value }); toast("IBAN enregistré."); openRecommend(); } catch (e) { toast(e.message); } },
-  teamAsk: async () => { if (!session) return openAccountForm && openAccountForm("login"); try { await api("POST", "team/lead-request", {}); toast("Demande envoyée : on vous recontacte pour activer votre équipe."); } catch (e) { toast(e.message); } },
+  upTeamMode: el => { readUpTeam(); upTeam = { ...upTeam, mode: el.dataset.m }; openUpgrade(); },
+  teamAsk: async () => { if (session) { upTier = "equipe"; upTeam = { ...upTeam, mode: "create" }; return openUpgrade(); } if (!session) return openAccountForm && openAccountForm("login"); try { await api("POST", "team/lead-request", {}); toast("Demande envoyée : on vous recontacte pour activer votre équipe."); } catch (e) { toast(e.message); } },
   parrainCopy: async el => { rcTrack("parrainage_partage"); const ok = await copyText(el.dataset.l); toast(ok ? "Lien copié : collez-le dans votre message." : "Impossible de copier : sélectionnez le lien à la main."); },
   tourGo: el => openTour(+el.dataset.i),
   spotNext: () => { spotI++; if (spotI >= SPOT.length) return endSpot(true); showSpot(); },
