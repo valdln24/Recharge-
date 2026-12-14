@@ -508,3 +508,5 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
 .fin3 .fprices i span{display:inline;margin:0;font-size:inherit;opacity:1}
 .fin3 > p a{color:inherit;font-weight:700}
 @media (max-width:700px){.fin3 .fprices{grid-template-columns:1fr}}
+/* 15/12 · mobile : post-it, carnet et notification flottante du film masqués (ils couvraient l'écran) */
+@media (max-width:760px){.ba-mess .bm-post,.ba-mess .bm-book,.bm-post,.bm-book,#film .fchip{display:none!important}}
