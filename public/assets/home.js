@@ -99,3 +99,105 @@
   show.addEventListener("click", function () { go(k + 1); start(); });
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) start();
 })();
+
+/* 14/12 · Le film : le téléphone reste à l'écran pendant qu'on défile ; il arrive en profondeur, s'incline doucement,
+   et les écrans se remplacent en profondeur (l'ancien recule, le nouveau arrive), au lieu de s'empiler. */
+(function () {
+  var film = document.getElementById("film"); if (!film) return;
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var tilt = film.querySelector(".fp-tilt"), shots = film.querySelectorAll(".fs"), copy = film.querySelectorAll(".fco"),
+    chips = film.querySelectorAll(".fchip"), dots = film.querySelectorAll(".film-dots i"), N = shots.length, cur = 0, tick = false;
+  function show(n) {
+    if (n === cur) return;
+    for (var j = 0; j < N; j++) {
+      shots[j].classList.toggle("on", j === n); shots[j].classList.toggle("gone", j < n);
+      copy[j] && copy[j].classList.toggle("on", j === n); chips[j] && chips[j].classList.toggle("on", j === n); dots[j] && dots[j].classList.toggle("on", j === n);
+    }
+    cur = n;
+  }
+  if (reduce || !document.documentElement.classList.contains("mv")) {   // sans animation : un appui change d'écran
+    film.querySelector(".phone").addEventListener("click", function () { show((cur + 1) % N); }); return;
+  }
+  function frame() {
+    tick = false;
+    var r = film.getBoundingClientRect(), h = innerHeight, run = r.height - h;
+    var enter = Math.max(0, Math.min(1, (h - r.top) / h));          // 0 → 1 pendant que la section arrive
+    var p = Math.max(0, Math.min(.9999, -r.top / run));            // 0 → 1 pendant que la scène est fixée
+    var e = 1 - Math.pow(1 - enter, 3);
+    tilt.style.setProperty("--fop", (0.15 + e * 0.85).toFixed(3));
+    tilt.style.setProperty("--fsc", (0.72 + e * 0.28).toFixed(3));
+    tilt.style.setProperty("--frx", ((1 - e) * 28 + Math.sin(p * Math.PI * 2) * 3).toFixed(2) + "deg");
+    tilt.style.setProperty("--fry", ((p - .5) * 22).toFixed(2) + "deg");
+    tilt.style.setProperty("--fty", ((1 - e) * 120).toFixed(1) + "px");
+    show(Math.min(N - 1, Math.floor(p * N)));
+  }
+  function on() { if (!tick) { tick = true; requestAnimationFrame(frame); } }
+  addEventListener("scroll", on, { passive: true }); addEventListener("resize", on); frame();
+  dots.forEach(function (d, j) { d.style.cursor = "pointer"; d.addEventListener("click", function () { var r = film.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + (r.height - innerHeight) * (j + .5) / N, behavior: "smooth" }); }); });
+})();
+
+/* Avant / après : on fait glisser la poignée (souris, doigt ou flèches du clavier) ; un petit aller-retour montre qu'on peut le faire */
+(function () {
+  var ba = document.getElementById("ba"); if (!ba) return;
+  var h = ba.querySelector(".ba-h"), drag = false, touched = false;
+  function set(x) { x = Math.max(4, Math.min(96, x)); ba.style.setProperty("--x", x + "%"); h.setAttribute("aria-valuenow", Math.round(x)); }
+  function at(ev) { var r = ba.getBoundingClientRect(); set((ev.clientX - r.left) / r.width * 100); }
+  ba.addEventListener("pointerdown", function (ev) { drag = true; touched = true; ba.setPointerCapture(ev.pointerId); at(ev); });
+  ba.addEventListener("pointermove", function (ev) { if (drag) at(ev); });
+  ba.addEventListener("pointerup", function () { drag = false; }); ba.addEventListener("pointercancel", function () { drag = false; });
+  h.addEventListener("keydown", function (ev) { var v = +h.getAttribute("aria-valuenow"); if (ev.key === "ArrowLeft") { set(v - 5); ev.preventDefault(); } if (ev.key === "ArrowRight") { set(v + 5); ev.preventDefault(); } touched = true; });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  var io = new IntersectionObserver(function (en) {
+    if (!en[0].isIntersecting) return; io.disconnect();
+    var t0 = performance.now();
+    (function f(t) { if (touched) return; var k = (t - t0) / 2200; if (k > 1) return set(50); set(50 + Math.sin(k * Math.PI * 2) * 30); requestAnimationFrame(f); })(t0);
+  }, { threshold: .6 });
+  io.observe(ba);
+})();
+
+/* Pépite : ses phrases défilent, ses yeux suivent la souris */
+(function () {
+  var bub = document.getElementById("ppBub"); if (!bub) return;
+  var L = ["Commencez par Marie : son thé détox est fini depuis 2 jours.", "Léa hésite ? Je vous propose la réponse.", "Karim n'a rien fait depuis 15 jours : un petit message ?", "Votre liste de noms, on la fait ensemble ?", "Julie est ravie : c'est le moment de lui demander une recommandation."], k = 0;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(function () {
+    bub.classList.add("out"); setTimeout(function () { k = (k + 1) % L.length; bub.textContent = L[k]; bub.classList.remove("out"); }, 350);
+  }, 3600);
+  var eyes = document.querySelector(".pp-eyes"), svg = document.querySelector(".pp-svg");
+  if (eyes && svg && matchMedia("(pointer: fine)").matches) addEventListener("mousemove", function (e) {
+    var r = svg.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1;
+    eyes.style.translate = (dx / d * 2).toFixed(2) + "px " + (dy / d * 2).toFixed(2) + "px";
+  }, { passive: true });
+})();
+
+/* Ce que Recharge peut rapporter : clients × rachats par an × panier × part rattrapée (hypothèse choisie). Prix de Recharge lu dans /pricing.json. */
+(function () {
+  var N = document.getElementById("cN"); if (!N) return;
+  var B = document.getElementById("cB"), R = document.getElementById("cR"), P = document.getElementById("cP"), out = document.getElementById("cOut"), shown = 0, year = 0;
+  var fmt = function (n) { return Math.round(n).toLocaleString("fr-FR"); };
+  fetch("/pricing.json").then(function (r) { return r.json(); }).then(function (d) {
+    var t = d.tiers && d.tiers.pro, open = d.founder && Date.now() <= new Date(d.founder.until + "T23:59:59").getTime();
+    year = t ? (open && t.founderYear ? t.founderYear : t.year) / 100 : 0; calc();
+  }).catch(function () {});
+  function pick(box) { box.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; box.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); calc(); }); }
+  pick(R); pick(P);
+  function val(box) { return +box.querySelector(".on").dataset.v; }
+  function calc() {
+    var n = +N.value, b = +B.value, r = val(R), p = val(P), v = Math.round(n * r * b * p / 100 / 10) * 10;
+    [N, B].forEach(function (el) { el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min) * 100) + "%"); });
+    document.getElementById("cvN").textContent = n; document.getElementById("cvB").textContent = b + " €";
+    document.getElementById("cMo").textContent = fmt(v / 12) + " €";
+    document.getElementById("cF").textContent = n + " clients × " + r + " rachats par an × " + b + " € × " + p + " %";
+    document.getElementById("cX").innerHTML = year && v ? "soit environ <b>" + (v / year).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " fois</b> le prix de Recharge à l'année" : "";
+    var c = n <= 10 ? 0 : n <= 25 ? 1 : n <= 50 ? 2 : n <= 100 ? 3 : 4; document.getElementById("cGo").href = "/analyse/?c=" + c;
+    var from = shown, t0 = performance.now(); shown = v;
+    (function f(t) { var k = Math.min(1, (t - t0) / 600); out.textContent = fmt(from + (v - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+  N.addEventListener("input", calc); B.addEventListener("input", calc); calc();
+})();
+
+/* Bento « Trouver plus » : les étapes s'allument l'une après l'autre */
+(function () {
+  var s = document.getElementById("steps7"); if (!s || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var it = s.querySelectorAll("span"), k = 0;
+  setInterval(function () { it[k].classList.remove("on"); k = (k + 1) % it.length; it[k].classList.add("on"); }, 1600);
+})();

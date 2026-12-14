@@ -36,7 +36,7 @@
   }
 
   /* 1 et 3. Sections qui arrivent en douceur + parallaxe, en un seul calcul par image */
-  var secs = Array.prototype.slice.call(document.querySelectorAll("main > section, body > section")).filter(function (s, i) { return i > 0 && !s.hidden && !s.querySelector(".mcta, .sfab, .pbanner"); });
+  var secs = Array.prototype.slice.call(document.querySelectorAll("main > section, body > section")).filter(function (s, i) { return i > 0 && !s.hidden && !s.hasAttribute("data-nomv") && !s.querySelector(".mcta, .sfab, .pbanner"); });
   secs.forEach(function (s) { s.classList.add("mv-sec"); });
   var par = Array.prototype.slice.call(document.querySelectorAll("[data-par], .blob, .ab-ph img, .capg figure:nth-child(odd)"));
   var ticking = false;

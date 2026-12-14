@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/site.css?v=24">
 <link rel="stylesheet" href="/assets/motion.css?v=1">
 
-<link rel="stylesheet" href="/assets/home.css?v=14">
+<link rel="stylesheet" href="/assets/home.css?v=17">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://getrecharge.fr/#org", "name": "Recharge", "url": "https://getrecharge.fr/", "logo": "https://getrecharge.fr/apple-touch-icon.png"}, {"@type": "WebSite", "@id": "https://getrecharge.fr/#site", "url": "https://getrecharge.fr/", "name": "Recharge", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}}, {"@type": "SoftwareApplication", "name": "Recharge", "url": "https://getrecharge.fr/app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web (téléphone, ordinateur)", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}, "description": "Appli pour les vendeuses et vendeurs en vente directe : calcule quand chaque client arrive au bout de son produit et prépare le message de relance WhatsApp."}]}</script>
 </head>
 <body class="home">
@@ -109,9 +109,101 @@
   <p class="bw-n">Vous vendez une ou plusieurs marques ? Ajoutez vos produits, leur durée et vos prix : Recharge s’adapte. C’est un outil indépendant, sans lien avec les marques.</p></div>
 </section>
 
+<!-- ---------- Le film : le téléphone reste, les écrans arrivent en profondeur (14/12) ---------- -->
+<section class="film" id="film" data-nomv aria-label="Recharge en 4 écrans">
+  <div class="film-stage">
+    <div class="film-copy">
+      <div class="fco on"><span class="k">1 · Aujourd'hui</span><h2>Chaque matin, Pépite vous dit par qui commencer.</h2><p>Les clients à recontacter, dans le bon ordre, avec la raison. Vous n'avez plus rien à retenir.</p></div>
+      <div class="fco"><span class="k">2 · Contacts</span><h2>Tous vos contacts, enfin rangés.</h2><p>Clients, prospects par étape, partenaires, recommandations. Chacun au bon endroit, chacun relancé au bon moment.</p></div>
+      <div class="fco"><span class="k">3 · Pépite</span><h2>Le message est prêt. Vous l'envoyez.</h2><p>À votre ton, avec le prénom. Une cliente hésite ? Pépite vous propose la réponse, et l'action en un appui.</p></div>
+      <div class="fco"><span class="k">4 · Équipe</span><h2>Votre équipe, en direct.</h2><p>Qui avance, qui a besoin d'un coup de main, et pourquoi. Sans jamais voir les clients des autres.</p></div>
+    </div>
+    <div class="film-phone"><div class="fp-tilt">
+      <div class="phone"><div class="screen"><div class="island"></div>
+        <img class="fs on" src="/img/captures/today.webp" width="600" height="1194" alt="Écran Aujourd'hui de Recharge" decoding="async">
+        <img class="fs" src="/img/captures/contacts.webp" width="600" height="1194" alt="Écran Contacts de Recharge" loading="lazy" decoding="async">
+        <img class="fs" src="/img/captures/coach.webp" width="600" height="1194" alt="Pépite, le coach de Recharge" loading="lazy" decoding="async">
+        <img class="fs" src="/img/captures/equipe.webp" width="600" height="1194" alt="Écran Équipe de Recharge" loading="lazy" decoding="async">
+      </div></div>
+      <div class="fchip c0 on"><b>Marie</b><small>à relancer aujourd'hui</small></div>
+      <div class="fchip c1"><b>Prospect → cliente</b><small>Léa a commandé</small></div>
+      <div class="fchip c2"><b>Envoyer sur WhatsApp</b><small>message prêt</small></div>
+      <div class="fchip c3"><b>2 / 5 plans terminés</b><small>en direct</small></div>
+    </div></div>
+    <div class="film-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+    <p class="film-note">Captures de l'appli avec des données d'exemple.</p>
+  </div>
+</section>
+
+<!-- ---------- Avant / après : à faire glisser ---------- -->
+<section class="s3" id="avant-apres"><div class="wrap">
+  <div class="hd rv"><span class="k">Avant, après</span><h2>Votre activité, avant et après Recharge.</h2><p>Faites glisser pour voir la différence.</p></div>
+  <div class="ba rv" id="ba" style="--x:50%">
+    <div class="ba-l ba-before">
+      <span class="ba-tag">Avant</span>
+      <div class="ba-notes">
+        <div class="note n1"><b>Carnet</b><s>Julie · gel aloe · fini ?</s><span>Karim crème… quand déjà ?</span></div>
+        <div class="note n2"><b>Notes du téléphone</b><span>relancer Sophie (dimanche ?)</span><span>commande Inès ??</span></div>
+        <div class="note n3"><b>Captures d'écran</b><span>47 captures non triées</span></div>
+        <div class="note n4"><b>Dans ma tête</b><span>« Je lui écris quoi ? »</span><span>« Je vais la déranger… »</span></div>
+      </div>
+      <ul class="ba-list"><li>Des clientes qui rachètent ailleurs</li><li>Des relances oubliées</li><li>Des recommandations jamais demandées</li></ul>
+    </div>
+    <div class="ba-l ba-after">
+      <span class="ba-tag">Avec Recharge</span>
+      <div class="ba-shot"><img src="/img/captures/today.webp" width="600" height="1194" alt="Le plan du jour dans Recharge" loading="lazy" decoding="async"></div>
+      <ul class="ba-list ok"><li>Le bon client, le bon jour</li><li>Le message prêt, à votre ton</li><li>Les recommandations au bon moment</li></ul>
+    </div>
+    <div class="ba-h" role="slider" tabindex="0" aria-label="Comparer avant et après" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
+  </div>
+</div></section>
+
+<!-- ---------- Pépite ---------- -->
+<section class="s3 pepsec" id="pepite"><div class="wrap">
+  <div class="pp-grid">
+    <div class="pp-char rv" aria-hidden="true">
+      <div class="pp-bub" id="ppBub">Commencez par Marie : son thé détox est fini depuis 2 jours.</div>
+      <svg class="pp-svg" viewBox="0 0 64 64"><defs><radialGradient id="pgH" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFD9BD"/><stop offset=".45" stop-color="#F7924F"/><stop offset="1" stop-color="#D9581A"/></radialGradient></defs><path d="M32 8c9 0 17 4 21 12 4 7 3 16-1 23-5 8-13 11-21 11S16 51 12 44C7 36 7 27 11 19c4-7 12-11 21-11z" fill="url(#pgH)"/><path d="M20 17c3-3 7-4 11-4" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round" fill="none"/><g class="pp-eyes"><ellipse cx="26" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><ellipse cx="38" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/></g><path d="M28 37q4 4 8 0" stroke="#3A1A08" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <div class="pp-shadow"></div>
+    </div>
+    <div class="pp-tx">
+      <span class="k rv">Votre coach</span>
+      <h2 class="rv d1">Voici Pépite.</h2>
+      <p class="rv d2">Une petite pépite orange qui connaît la vente directe, vos clients et votre rythme. Elle ne vend pas à votre place : elle vous dit quoi faire, et vous fait gagner le temps de chercher.</p>
+      <div class="pp-cards">
+        <div class="rv d2"><b>Elle parle en premier</b><span>Chaque matin : qui recontacter d'abord, et pourquoi.</span></div>
+        <div class="rv d3"><b>Elle prépare le message</b><span>Avec le prénom, à votre ton. Vous relisez, vous envoyez.</span></div>
+        <div class="rv d3"><b>Elle agit en un appui</b><span>Un rappel, une étape, un rendez-vous : c'est noté.</span></div>
+      </div>
+      <a class="btn orange rv d3" href="/app/?demo&amp;tab=coach&amp;only=coach">Parler à Pépite<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</div></section>
+
+<!-- ---------- Ce que Recharge peut vous rapporter : estimation réglable, hypothèses visibles ---------- -->
+<section class="s3" id="rapporte" style="padding-top:0"><div class="wrap">
+  <div class="hd rv"><span class="k">En euros</span><h2>Ce que Recharge peut vous rapporter.</h2><p>Réglez avec vos chiffres. Le calcul est affiché : rien de caché, rien de garanti.</p></div>
+  <div class="calc rv">
+    <div class="calc-in">
+      <label><span>Clients qui vous achètent</span><b id="cvN">30</b><input type="range" id="cN" min="5" max="150" step="5" value="30"></label>
+      <label><span>Panier moyen</span><b id="cvB">35 €</b><input type="range" id="cB" min="15" max="120" step="5" value="35"></label>
+      <div class="calc-ch"><span>Un produit est racheté environ</span><div id="cR"><button type="button" data-v="12">tous les mois</button><button type="button" data-v="8" class="on">toutes les 6 semaines</button><button type="button" data-v="6">tous les 2 mois</button><button type="button" data-v="4">tous les 3 mois</button></div></div>
+      <div class="calc-ch"><span>Rachats rattrapés grâce aux relances <i>(hypothèse)</i></span><div id="cP"><button type="button" data-v="5">5 %</button><button type="button" data-v="10" class="on">10 %</button><button type="button" data-v="15">15 %</button></div></div>
+    </div>
+    <div class="calc-out">
+      <small>Ventes en plus par an (estimation)</small>
+      <b class="calc-big"><span id="cOut">840</span> €</b>
+      <div class="calc-sub"><span>soit <b id="cMo">70 €</b> par mois</span><span id="cX"></span></div>
+      <p class="calc-f" id="cF">30 clients × 8 rachats par an × 35 € × 10 %</p>
+      <a class="btn orange" href="/analyse/" id="cGo">Faire mon analyse complète<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <p class="calc-n">Une estimation, pas une promesse : elle dépend de vos produits, de vos clients et de vos relances.</p>
+    </div>
+  </div>
+</div></section>
+
 <!-- ---------- 3 gestes ---------- -->
-<!-- ---------- L'appli, en vrai : de vraies captures (données d'exemple) ---------- -->
-<section class="s3" id="appli"><div class="wrap">
+<!-- ---------- L'appli, en vrai : cachée le 14/12, remplacée par le film (#film). Retirer « hidden » pour la remettre. ---------- -->
+<section class="s3" id="appli" hidden><div class="wrap">
   <div class="hd rv"><span class="k">L'appli, en vrai</span><h2>Ouvrez. Pépite vous dit quoi faire.</h2><p>Chaque matin, la bonne personne à recontacter, le message prêt, et votre équipe sous les yeux.</p></div>
   <div class="capg">
     <figure data-cursor="Aujourd'hui"><img src="/img/captures/today.webp" width="600" height="1194" alt="Écran Aujourd'hui de Recharge" loading="lazy" decoding="async"><figcaption><b>Aujourd'hui</b>Pépite vous dit par qui commencer, et pourquoi.</figcaption></figure>
@@ -148,6 +240,12 @@
         <div class="smile"><span class="on">😊<b>Satisfaite</b></span><span>😐<b>Mitigée</b></span><span>😟<b>Pas satisfaite</b></span></div></div></div></article>
     <article class="bx rv d1"><h3>Une raison de racheter chez vous</h3><p>Un tampon par commande, une récompense au bout : une raison de racheter chez vous.</p><a class="go" href="/fidelite/">La carte fidélité</a>
       <div class="vis"><div class="lcard3"><small>Carte fidélité · N° 0042</small><b>Julie Martin</b><div class="st"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div></div></article>
+    <article class="bx ink rv"><h3>Trouver plus, pas à pas</h3><p>Pépite vous guide : recommandations, liste de noms de A à Z, contacts tièdes, puis réseaux et publications qui font venir les gens à vous.</p><a class="go" href="/prospects/">La prospection</a>
+      <div class="vis steps7" id="steps7"><span class="on"><i>1</i>Recommandations</span><span><i>2</i>Liste de noms</span><span><i>3</i>Contacts tièdes</span><span><i>4</i>Contacts froids</span><span><i>5</i>Communication</span></div></article>
+    <article class="bx rv d1"><h3>Pépite agit en un appui</h3><p>Elle ne fait pas que conseiller : un rappel, un prospect, une étape, un rendez-vous. Un appui, c'est noté.</p><a class="go" href="/coach/">Découvrir Pépite</a>
+      <div class="vis"><div class="acts1"><span>Me rappeler Léa dans 3 jours</span><span>Passer Léa à « En échange »</span><span>Prévoir un point avec Karim</span></div></div></article>
+    <article class="bx rv"><h3>Votre équipe, en direct</h3><p>Le plan du jour de chacun, qui avance, qui a besoin d'aide. Jamais les clients des autres.</p><a class="go" href="/equipe/">Le pilotage d'équipe</a>
+      <div class="vis"><div class="tlive"><div><span>Julie</span><i style="--v:100%"></i><span>7/7</span></div><div><span>Karim</span><i style="--v:40%"></i><span>2/5</span></div><div><span>Sophie</span><i style="--v:75%"></i><span>6/8</span></div></div><small style="display:block;margin-top:8px;color:var(--ink-3)">Exemple</small></div></article>
     <article class="bx ink rv wide"><h3>Vos gains, chaque mois, en euros</h3><p>Le chiffre d'affaires que vos relances vous ont rapporté, vente par vente. Vous voyez ce que Recharge vous rend.</p><a class="go" href="/clients/">Suivre mes clients</a>
       <div class="vis res3"><small>Rapporté ce mois-ci (exemple)</small><b data-prix="example.monthGain">168 €</b><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:85%"></i></div></div></article>
   </div>
@@ -258,8 +356,8 @@
 </div></footer>
 
 <script src="/assets/site.js?v=22" defer></script>
-<script src="/assets/motion.js?v=1" defer></script>
+<script src="/assets/motion.js?v=2" defer></script>
 <script src="/assets/prix.js?v=2"></script>
-<script src="/assets/home.js?v=5" defer></script>
+<script src="/assets/home.js?v=7" defer></script>
 </body>
 </html>
