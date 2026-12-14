@@ -482,3 +482,13 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
 .pc.hot .ps,.pc.hot .pr span,.pc.hot .pb{color:var(--ink-2,#5b5b5b)!important}
 .pc.hot .pr s{color:var(--ink-3,#8a8a8a)!important}
 .fnd{color:var(--ink)!important}.fnd>span{color:var(--ink-2,#5b5b5b)!important}.fnd b{color:var(--ink)!important}.fnd .trk{stroke:rgba(32,33,36,.12)!important}
+/* 15/12 · Parlons-en : appel ou WhatsApp avec Valentin */
+.talk{display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:center;padding:34px 38px;border-radius:30px;background:linear-gradient(135deg,#FFF0E6,#FFFCF8);border:1px solid rgba(244,119,50,.25);box-shadow:0 24px 60px -34px rgba(244,119,50,.55)}
+.talk .k{font-size:.8rem;font-weight:800;color:#F47732;text-transform:uppercase;letter-spacing:.06em}
+.talk h2{margin:6px 0 8px}.talk p{margin:0;color:var(--ink-2,#555)}
+.talk-b{display:flex;flex-direction:column;gap:10px}
+.talk-b .btn{display:inline-flex;justify-content:center;align-items:center;gap:10px}
+.talk-b .btn svg{width:20px;height:20px;flex:none}
+.talk-b .btn.wa{background:#25D366;color:#fff;border:0}
+.talk-b .btn.wa:hover{background:#1EBE5A}
+@media (max-width:820px){.talk{grid-template-columns:1fr;padding:26px 22px}}
