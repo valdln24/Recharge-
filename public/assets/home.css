@@ -492,3 +492,19 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
 .talk-b .btn.wa{background:#25D366;color:#fff;border:0}
 .talk-b .btn.wa:hover{background:#1EBE5A}
 @media (max-width:820px){.talk{grid-template-columns:1fr;padding:26px 22px}}
+/* 15/12 · titres : « activité » et « but » restent sur leur ligne (plus de mot seul à la ligne sur tablette et ordinateur) */
+.h3 h1{max-width:none;font-size:clamp(2.7rem,6.6vw,5.6rem)}
+#fonctions .hd{max-width:980px}
+@media (min-width:700px){.h3 h1 .l1,#fonctions .hd h2 .l1{white-space:nowrap}}
+/* 15/12 · tarifs rappelés dans l'appel final (fond orange) */
+.fin3 .fprices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:820px;margin:22px auto 6px;text-align:left;position:relative;z-index:1}
+.fin3 .fprices a{display:block;padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.9);color:var(--ink);text-decoration:none;box-shadow:0 14px 34px -20px rgba(120,40,0,.5)}
+.fin3 .fprices a.hot{background:#17151B;color:#fff;border-color:#17151B}
+.fin3 .fprices small{display:block;font-weight:800;font-size:.78rem;color:#E0601C;text-transform:uppercase;letter-spacing:.06em}
+.fin3 .fprices a.hot small{color:#FF9A5C}
+.fin3 .fprices b{font-size:1.5rem;letter-spacing:-.02em}.fin3 .fprices b[hidden]{display:none}
+.fin3 .fprices span{display:block;font-size:.82rem;opacity:.75;margin-top:2px}
+.fin3 .fprices i{font-style:normal}.fin3 .fprices i b{font-size:inherit;color:#E0601C}.fin3 .fprices a.hot i b{color:#FF9A5C}
+.fin3 .fprices i span{display:inline;margin:0;font-size:inherit;opacity:1}
+.fin3 > p a{color:inherit;font-weight:700}
+@media (max-width:700px){.fin3 .fprices{grid-template-columns:1fr}}

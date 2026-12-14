@@ -69,6 +69,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   <div class="card">
     <h2>Recommandation · versements</h2>
     <p class="muted" style="margin:-4px 0 12px">Gains « à verser » (25 % de ce que paient les personnes recommandées, après déduction de leur propre abonnement). Virement à faire à la main dès 20 €, puis « Marquer comme versé ». Les IBAN sont confidentiels : ne les copiez nulle part ailleurs.</p>
+    <div id="recst" class="muted" style="margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#f6f3f0">Vérification du branchement…</div>
     <div id="po" class="muted">Chargement…</div>
     <h3 style="font-size:.95rem;margin:16px 0 6px">Demandes « Je suis responsable d'équipe »</h3>
     <div id="treq" class="muted">–</div>
@@ -210,6 +211,12 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   }
   function payouts() {
     var e2 = function (c) { return ((c || 0) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €"; };
+    api("GET", "admin/rec-status").then(function (j) {
+      var ok = j.stripe && j.webhook, li = function (b, t) { return "<div>" + (b ? "<b style='color:#1a8f4a'>Oui</b>" : "<b style='color:#c0392b'>Non</b>") + " · " + t + "</div>"; };
+      $("recst").innerHTML = "<b>Recommandation à " + Math.round(j.rate * 100) + " % : " + (ok ? "branchée" : "pas encore branchée") + "</b>" +
+        li(j.stripe, "clé Stripe (STRIPE_SECRET_KEY)") + li(j.webhook, "secret du webhook Stripe (STRIPE_WEBHOOK_SECRET), et le webhook /api/stripe/webhook créé dans Stripe") + li(j.iban, "clé de chiffrement des IBAN (IBAN_KEY)") +
+        "<div style='margin-top:6px'>" + j.recommended + " personne(s) recommandée(s) · " + j.gains + " gain(s) enregistré(s)" + (j.lastGain ? ", dernier le " + new Date(j.lastGain).toLocaleDateString("fr-FR") : "") + " · total " + (j.total / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €</div>";
+    }).catch(function (x) { $("recst").textContent = x.message; });
     api("GET", "admin/payouts").then(function (j) {
       $("po").innerHTML = j.payouts.length ? "<table><tbody>" + j.payouts.map(function (r) {
         return "<tr><td>" + esc(r.email) + "</td><td><b>" + e2(r.total) + "</b></td><td>" + (r.iban ? esc(r.name) + "<br><code>" + esc(r.iban) + "</code>" : "<span class='muted'>IBAN non renseigné</span>") + "</td><td>" +

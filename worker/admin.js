@@ -4,7 +4,7 @@
 // Chaque action qui change quelque chose exige une confirmation explicite et est notée dans admin_log.
 // Aucun secret ici.
 
-import { ibanDecrypt, MIN_PAYOUT } from "./gains.js";
+import { ibanDecrypt, MIN_PAYOUT, RATE } from "./gains.js";
 
 const DAY = 864e5;
 
@@ -289,6 +289,14 @@ export async function adminRoute(p, m, request, env, url, h) {
   }
 
   // Recommandation à 25 % : montants à verser (dès 20 €), IBAN en clair pour le virement, puis « Marquer comme versé »
+  /* 15/12 · Recommandation à 25 % : est-elle bien branchée ? (présence des secrets seulement, jamais leur valeur) */
+  if (p === "/api/admin/rec-status" && m === "GET") {
+    const one = async (sql, ...b) => { try { return (await env.DB.prepare(sql).bind(...b).first()) || {}; } catch { return {}; } };
+    const g = await one("SELECT COUNT(*) AS n, MAX(created_at) AS last, SUM(CASE WHEN statut != 'annule' THEN montant ELSE 0 END) AS total FROM gains");
+    const r = await one("SELECT COUNT(*) AS n FROM users WHERE rec_by IS NOT NULL AND rec_by != ''");
+    return json({ rate: RATE, stripe: !!env.STRIPE_SECRET_KEY, webhook: !!env.STRIPE_WEBHOOK_SECRET, iban: !!env.IBAN_KEY,
+      gains: g.n || 0, lastGain: g.last || null, total: g.total || 0, recommended: r.n || 0 });
+  }
   if (p === "/api/admin/payouts" && m === "GET") {
     const rows = ((await env.DB.prepare("SELECT u.id, u.email, u.iban_enc, u.iban_name, SUM(g.montant) AS total, COUNT(*) AS n FROM gains g JOIN users u ON u.id = g.beneficiaire_id WHERE g.statut = 'a_verser' GROUP BY u.id ORDER BY total DESC LIMIT 200").all()).results) || [];
     const out = [];
