@@ -476,3 +476,9 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
 
 /* 15/12 · haut de page sans téléphone : le film arrive juste dessous */
 .h3:has(.h3stage[hidden]){padding-bottom:clamp(60px,9vw,110px)}
+/* 15/12 · carte Équipe : le fond est passé en verre clair, le texte blanc devenait invisible */
+.pc.hot{color:var(--ink)!important}
+.pc.hot h3,.pc.hot .pv,.pc.hot li,.pc.hot .pr b{color:var(--ink)!important}
+.pc.hot .ps,.pc.hot .pr span,.pc.hot .pb{color:var(--ink-2,#5b5b5b)!important}
+.pc.hot .pr s{color:var(--ink-3,#8a8a8a)!important}
+.fnd{color:var(--ink)!important}.fnd>span{color:var(--ink-2,#5b5b5b)!important}.fnd b{color:var(--ink)!important}.fnd .trk{stroke:rgba(32,33,36,.12)!important}
