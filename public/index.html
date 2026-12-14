@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/site.css?v=24">
 <link rel="stylesheet" href="/assets/motion.css?v=1">
 
-<link rel="stylesheet" href="/assets/home.css?v=19">
+<link rel="stylesheet" href="/assets/home.css?v=20">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://getrecharge.fr/#org", "name": "Recharge", "url": "https://getrecharge.fr/", "logo": "https://getrecharge.fr/apple-touch-icon.png"}, {"@type": "WebSite", "@id": "https://getrecharge.fr/#site", "url": "https://getrecharge.fr/", "name": "Recharge", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}}, {"@type": "SoftwareApplication", "name": "Recharge", "url": "https://getrecharge.fr/app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web (téléphone, ordinateur)", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}, "description": "Appli pour les vendeuses et vendeurs en vente directe : calcule quand chaque client arrive au bout de son produit et prépare le message de relance WhatsApp."}]}</script>
 </head>
 <body class="home">
@@ -222,30 +222,23 @@
   <p class="capnote">Captures de l'appli avec des données d'exemple.</p>
 </div></section>
 
-<!-- ---------- 15/12 · Assistant vocal Pépite (remplace « 3 gestes ») ---------- -->
-<section class="s3 dk" id="fonctionnement" data-playbook-moment><div class="wrap">
-  <div class="vo-grid">
-    <div class="vo-txt">
-      <div class="hd rv" style="text-align:left;margin:0 0 22px"><span class="k">Comment ça marche</span><h2>Dites-le à Pépite.<br>Elle note tout.</h2>
-        <p>Votre assistante vocale gère votre activité : une vente, une rencontre, un rappel, une page à ouvrir. Vous parlez comme d'habitude, Pépite range tout au bon endroit et vous dit chaque matin qui recontacter.</p></div>
-      <div class="vo-ways rv d1">
-        <div class="vo-way on"><b>À la voix</b><span>Appuyez sur « Dicter », parlez. C'est noté.</span></div>
-        <div class="vo-way"><b>Ou à la main</b><span>Vous préférez écrire ? Tout se fait aussi en quelques appuis.</span></div>
+<!-- ---------- 15/12 · Assistant vocal Pépite (remplace « 3 gestes ») : scène fixée pendant le défilement.
+     Pépite apparaît en grand et bouge, rétrécit à sa place, puis la démo passe les fonctions une par une ; ensuite le site reprend. ---------- -->
+<section class="vo" id="fonctionnement" data-playbook-moment data-nomv aria-label="Pépite, votre assistante vocale">
+  <div class="vo-stage">
+    <div class="vo-intro"><span class="k">Comment ça marche</span><h2>Dites-le à Pépite.<br>Elle note tout.</h2></div>
+    <div class="vo-copy"><div class="vco on"><span class="k">1 · Une vente</span><h2>Une vente ? Dites-la.</h2><p>Le client, le produit, la date : Pépite remplit tout et calcule quand le produit sera fini.</p></div><div class="vco"><span class="k">2 · Une rencontre</span><h2>Une rencontre ? Elle devient un prospect.</h2><p>Où vous l'avez rencontrée, ce qui l'intéresse : Pépite crée la fiche et prévoit la relance.</p></div><div class="vco"><span class="k">3 · Un rappel</span><h2>Un rappel ? Pépite s'en souvient.</h2><p>Le jour venu, il apparaît dans « À faire aujourd'hui ». Vous n'avez plus rien à retenir.</p></div><div class="vco"><span class="k">4 · Une page</span><h2>Une page ? Demandez-la.</h2><p>Prospects, équipe, résultats, Trouver plus : Pépite vous y emmène, sans chercher dans les menus.</p></div><div class="vco"><span class="k">5 · Une question</span><h2>Une question ? Pépite répond.</h2><p>Le message à envoyer, à votre ton, et l'action en un appui. (Les réponses du coach sont dans l'offre Pro.)</p></div><div class="vco"><span class="k">6 · À la main</span><h2>Ou tout à la main.</h2><p>Chaque chose se fait aussi en quelques appuis. À la voix quand c'est plus simple, à la main quand vous préférez.</p></div></div>
+    <div class="vo-right">
+      <div class="vo-pepw"><div class="vo-pep"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="pgV" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFD9BD"/><stop offset=".45" stop-color="#F7924F"/><stop offset="1" stop-color="#D9581A"/></radialGradient></defs><path d="M32 8c9 0 17 4 21 12 4 7 3 16-1 23-5 8-13 11-21 11S16 51 12 44C7 36 7 27 11 19c4-7 12-11 21-11z" fill="url(#pgV)"/><path d="M20 17c3-3 7-4 11-4" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="20" cy="36" r="3" fill="#FF7A59" opacity=".35"/><circle cx="44" cy="36" r="3" fill="#FF7A59" opacity=".35"/><g class="vo-eyes"><ellipse cx="26" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><ellipse cx="38" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><circle cx="27" cy="27.6" r="1" fill="#fff"/><circle cx="39" cy="27.6" r="1" fill="#fff"/></g><path d="M28 37q4 4 8 0" stroke="#3A1A08" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></div><div class="vo-psh"></div></div>
+      <div class="vo-demo">
+        <div class="vo-head"><span><b>Dites-le à Pépite</b><small id="voState">Je vous écoute…</small></span><span class="vo-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+        <div class="vo-feed" id="voFeed"><div class="vx on"><div class="vo-say">« Julie a pris 2 thés détox hier »</div><div class="vo-done"><b>Vente notée</b><small>Julie · 2 × Thé détox · rappel avant la fin</small></div></div><div class="vx"><div class="vo-say">« J'ai rencontré Léa au marché, intéressée par la crème »</div><div class="vo-done"><b>Prospect créé</b><small>Léa · rencontrée au marché · intérêt : crème</small></div></div><div class="vx"><div class="vo-say">« Rappelle-moi d'appeler Karim jeudi »</div><div class="vo-done"><b>Rappel jeudi</b><small>Appeler Karim · dans votre plan du jour</small></div></div><div class="vx"><div class="vo-say">« Ouvre mes prospects »</div><div class="vo-done"><b>C'est ouvert</b><small>Vos prospects, rangés par étape</small></div></div><div class="vx"><div class="vo-say">« Je lui écris quoi pour relancer sans déranger ? »</div><div class="vo-done"><b>Message prêt</b><small>« Coucou Julie, ton thé touche à sa fin : je t'en garde un ? »</small></div></div><div class="vx hand"><div class="vo-say">Vous préférez écrire ?</div><div class="vo-done"><b>Nouvelle vente</b><small>Client · Produit · Enregistrer</small></div></div></div>
+        <p class="vo-ex">Exemple, avec des données d'exemple.</p>
       </div>
-      <p class="vo-note rv d2">La dictée passe par le micro de votre téléphone (ou celui du clavier). Les réponses du coach Pépite sont dans l'offre Pro.</p>
     </div>
-    <div class="vo-demo rv" aria-label="Exemples de phrases dites à Pépite">
-      <div class="vo-head"><span class="vo-pep"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="pgV" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFD9BD"/><stop offset=".45" stop-color="#F7924F"/><stop offset="1" stop-color="#D9581A"/></radialGradient></defs><path d="M32 8c9 0 17 4 21 12 4 7 3 16-1 23-5 8-13 11-21 11S16 51 12 44C7 36 7 27 11 19c4-7 12-11 21-11z" fill="url(#pgV)"/><path d="M20 17c3-3 7-4 11-4" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round" fill="none"/><ellipse cx="26" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><ellipse cx="38" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><path d="M28 37q4 4 8 0" stroke="#3A1A08" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span><b>Dites-le à Pépite</b><small id="voState">Je vous écoute…</small></span><span class="vo-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-      <div class="vo-feed" id="voFeed">
-        <div class="vo-say">« Julie a pris 2 thés détox hier »</div><div class="vo-done"><b>Vente notée</b><small>Julie · 2 × Thé détox · rappel avant la fin</small></div>
-        <div class="vo-say">« J'ai rencontré Léa au marché, intéressée par la crème »</div><div class="vo-done"><b>Prospect créé</b><small>Léa · rencontrée au marché · intérêt : crème</small></div>
-        <div class="vo-say">« Rappelle-moi d'appeler Karim jeudi »</div><div class="vo-done"><b>Rappel jeudi</b><small>Appeler Karim · dans votre plan du jour</small></div>
-        <div class="vo-say">« Ouvre mes prospects »</div><div class="vo-done"><b>C'est ouvert</b><small>Vos prospects, par étape</small></div>
-      </div>
-      <p class="vo-ex">Exemple, avec des données d'exemple.</p>
-    </div>
+    <div class="vo-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
   </div>
-</div></section>
+</section>
 
 <!-- 15/12 · « 3 gestes » caché, remplacé par l'assistant vocal Pépite (#fonctionnement ci-dessus). Retirer « hidden » pour le remettre. -->
 <section class="s3 dk" id="trois-gestes" hidden><div class="wrap">
@@ -392,6 +385,6 @@
 <script src="/assets/site.js?v=22" defer></script>
 <script src="/assets/motion.js?v=2" defer></script>
 <script src="/assets/prix.js?v=2"></script>
-<script src="/assets/home.js?v=9" defer></script>
+<script src="/assets/home.js?v=11" defer></script>
 </body>
 </html>

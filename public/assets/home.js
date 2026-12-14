@@ -206,16 +206,43 @@
   setInterval(function () { it[k].classList.remove("on"); k = (k + 1) % it.length; it[k].classList.add("on"); }, 1600);
 })();
 
-/* 15/12 · Assistant vocal Pépite : les phrases arrivent une par une (dite, puis rangée), puis la conversation recommence */
+/* 15/12 · Assistant vocal Pépite, scène fixée : Pépite arrive en grand et bouge, rétrécit à sa place (sans descendre),
+   puis chaque fonction passe à l'écran pendant qu'on défile ; Pépite saute à chaque changement. Ensuite le site reprend. */
 (function () {
-  var feed = document.getElementById("voFeed"); if (!feed || !document.documentElement.classList.contains("mv")) return;
-  var items = feed.children, st = document.getElementById("voState"), i = 0, run = false;
-  function step() {
-    if (i >= items.length) { setTimeout(function () { for (var k = 0; k < items.length; k++) items[k].classList.remove("in"); i = 0; setTimeout(step, 600); }, 2600); return; }
-    var it = items[i]; it.classList.add("in");
-    if (st) st.textContent = it.classList.contains("vo-say") ? "Je vous écoute…" : "C'est noté.";
-    i++; setTimeout(step, it.classList.contains("vo-say") ? 900 : 1500);
+  var vo = document.getElementById("fonctionnement"); if (!vo || !vo.classList.contains("vo")) return;
+  var pw = vo.querySelector(".vo-pepw"), pe = vo.querySelector(".vo-pep"), xs = vo.querySelectorAll(".vx"), cs = vo.querySelectorAll(".vco"),
+    ds = vo.querySelectorAll(".vo-dots i"), st = document.getElementById("voState"), N = xs.length, cur = 0, landed = false, tick = false, BIG = .3;
+  function hop(cls) { pe.classList.remove("hop", "land"); void pe.offsetWidth; pe.classList.add(cls); }
+  function show(n) {
+    if (n === cur) return;
+    for (var j = 0; j < N; j++) { xs[j].classList.toggle("on", j === n); xs[j].classList.toggle("gone", j < n); cs[j] && cs[j].classList.toggle("on", j === n); ds[j] && ds[j].classList.toggle("on", j === n); }
+    cur = n; if (st) st.textContent = n === N - 1 ? "Ou à la main, comme vous voulez." : "C'est noté."; hop("hop");
   }
-  var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting && !run) { run = true; step(); io.disconnect(); } }, { threshold: .3 });
-  io.observe(feed);
+  if (!document.documentElement.classList.contains("mv") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    vo.querySelector(".vo-demo").addEventListener("click", function () { show((cur + 1) % N); }); return;
+  }
+  var dx = 0, dy = 0;
+  function measure() {   // où Pépite se tient quand il est en grand : au centre de l'écran (pas plus bas que sa place)
+    pw.style.setProperty("--vdx", "0px"); pw.style.setProperty("--vdy", "0px"); pw.style.setProperty("--vsc", "1");
+    var r = pw.getBoundingClientRect(), sr = vo.querySelector(".vo-stage").getBoundingClientRect();
+    dx = (sr.left + sr.width / 2) - (r.left + r.width / 2);
+    dy = (sr.top + sr.height * .56) - (r.top + r.height / 2);
+  }
+  function frame() {
+    tick = false;
+    var r = vo.getBoundingClientRect(), h = innerHeight, run = r.height - h;
+    var p = Math.max(0, Math.min(.9999, -r.top / run));
+    if (!landed && r.top < h * .5) { landed = true; hop("land"); }
+    var k = Math.max(0, Math.min(1, (p - .12) / (BIG - .12))), e = k * k * (3 - 2 * k);   // 0 = en grand, 1 = à sa place
+    var big = innerWidth < 860 ? 2.6 : 3.4;
+    vo.style.setProperty("--vbig", (1 - e).toFixed(3));
+    pw.style.setProperty("--vsc", (big - (big - 1) * e).toFixed(3));
+    pw.style.setProperty("--vdx", (dx * (1 - e)).toFixed(1) + "px");
+    pw.style.setProperty("--vdy", (dy * (1 - e)).toFixed(1) + "px");
+    var q = Math.max(0, Math.min(.9999, (p - BIG) / (1 - BIG)));
+    show(Math.min(N - 1, Math.floor(q * N)));
+  }
+  function on() { if (!tick) { tick = true; requestAnimationFrame(frame); } }
+  measure(); addEventListener("resize", function () { measure(); on(); }); addEventListener("scroll", on, { passive: true }); frame();
+  ds.forEach(function (d, j) { d.style.cursor = "pointer"; d.addEventListener("click", function () { var r = vo.getBoundingClientRect(), run = r.height - innerHeight; scrollTo({ top: scrollY + r.top + run * (BIG + (1 - BIG) * (j + .5) / N), behavior: "smooth" }); }); });
 })();
