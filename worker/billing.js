@@ -67,7 +67,7 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   if (!t) throw new BillingError(400, "Offre inconnue.");
   const sp = offer.special && offer.special[period];   // prix spécial d'équipe (back-office)
   const amount = sp || t[period];   // sinon toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
-  const bonusDays = (ref.invited ? 30 : 0) + 30 * (ref.refMonths || 0);
+  const bonusDays = (ref.invited ? inviteeDays() : 0) + 30 * (ref.refMonths || 0);   // 15/12 : plus de 1er mois offert à la personne invitée (pricing.json referral.inviteeDays = 0)
   const oneEuro = !bonusDays && !(user && user.stripe_sub) && firstMonthOk({ ...offer, period });   // 1er mois à 1 € (sinon : mois offert d'une recommandation)
   const coupon = sp ? null : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period, offer.founderToo) : offer.founder ? await founderCoupon(env, offer.tier, period, oneEuro || bonusDays > 0 ? 1 : 0) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
@@ -198,6 +198,7 @@ export async function applyAmbassador(env, subId) {
    Si la marraine est abonnée, le mois est déduit de sa prochaine facture (crédit Stripe) ;
    sinon il est mis de côté et ajouté à son essai quand elle s'abonnera. */
 const REF = PRICING.referral || {};
+function inviteeDays() { const d = (PRICING.referral || {}).inviteeDays; return typeof d === "number" ? d : 30; }
 async function rewardReferral(env, db, userId) {
   try {
     const me = await db.prepare("SELECT referred_by, ref_rewarded_at FROM users WHERE id = ?").bind(userId).first();

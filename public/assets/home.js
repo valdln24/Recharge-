@@ -65,7 +65,7 @@
       var one = !year && D.firstMonth && D.firstMonth.tiers.indexOf(c.dataset.t) >= 0;   // 1er mois à 1 €
       c.querySelector(".pv").textContent = eur(fk ? f : n);
       c.querySelector(".pu").textContent = u + (t.perPerson ? " / pers." : "");
-      c.querySelector(".pb").textContent = (one ? "1er mois à 1 €. " : c.dataset.t === "equipe" ? "1er mois offert. " : "") + (fk
+      c.querySelector(".pb").textContent = (one ? "1er mois à 1 €. " : "") + (fk
         ? "Prix fondateur : " + eur(f) + (year ? "/an" : "/mois") + per + ". Prix normal ensuite : " + eur(n) + (year ? "/an" : "/mois") + per + "."
         : (year ? "Facturé une fois par an" : "Sans engagement") + per + ".");
     });

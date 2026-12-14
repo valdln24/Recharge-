@@ -62,8 +62,7 @@
       "perks": [
         "Tout le Pro pour chacun",
         "Le prix le plus bas",
-        "Uniquement avec le lien d'équipe de votre responsable",
-        "1er mois offert"
+        "Uniquement avec le lien d'équipe de votre responsable"
       ]
     }
   },
@@ -91,7 +90,9 @@
     "monthsEach": 1,
     "monthsPerYear": 3,
     "ambassadorAfter": 3,
-    "label": "1er mois offert pour la personne recommandée",
+    "label": "",
+    "inviteeDays": 0,
+    "_inviteeNote": "15/12/2026 : plus de 1er mois offert pour la personne invitée (lien de recommandation ou d'équipe). Remettre 30 pour le rétablir.",
     "rewards": false,
     "_note": "Depuis le 10/12/2026 : plus de mois gagnés ni de prix Ambassadeur pour la personne qui invite (rewards false, gardé dans le code). La personne invitée garde son 1er mois offert. La récompense est « 5 personnes qui paient venues grâce à vous = abonnement offert » (bloc leader). Les mois déjà gagnés et les prix Ambassadeur déjà donnés restent."
   },
@@ -125,6 +126,6 @@
     "cookieDays": 60,
     "label": "Recommandez Recharge. Touchez 25 %.",
     "sub": "Chaque personne que vous recommandez vous rapporte 25 % de son abonnement, chaque mois, tant qu'elle reste. D'abord sur votre abonnement, puis en argent.",
-    "gift": "La personne recommandée a son 1er mois offert."
+    "gift": ""
   }
 }

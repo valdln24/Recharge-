@@ -1669,7 +1669,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const VISITE = DEMO && new URLSearchParams(location.search).get("demo") === "visite";
 const KEY = DEMO ? "recharge.demo" : "recharge.v1";
 // Version des CGV/CGU affichées (à changer quand les textes changent) : envoyée avec le paiement comme preuve d'acceptation
-const LEGAL_VERSION = "2026-12-12";
+const LEGAL_VERSION = "2026-12-15";
 if (DEMO) { try { localStorage.removeItem(KEY); } catch (e) {} document.documentElement.classList.add(VISITE ? "visite" : "demo"); }
 const DEFAULT_PRODUCTS = [
   { id: "p1", name: "Thé détox", days: 30, price: 25 },
@@ -1975,7 +1975,7 @@ async function openUpgrade(tier) {
       ${k === "equipe" && !fk && founderNow() && o.fm && !(offersInfo && offersInfo.teamFounderLeft === 0) ? `<small class="ofpitch"><b>${eur(upPeriod === "year" ? o.fy : o.fm)}${per} par personne</b> pour les équipes fondatrices (les 20 premières) : le code de votre équipe le confirme.</small>` : ""}
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
   const team = upTier !== "equipe" || privInfo && privInfo.team ? "" : `<div class="ofteam">
-      <p class="hint" style="margin:0">Avec le lien de votre responsable : <b>1 mois offert</b>, puis le prix Équipe, le plus bas, sans engagement.</p>
+      <p class="hint" style="margin:0">Avec le lien de votre responsable : ${INVITE_GIFT() ? "<b>1 mois offert</b>, puis " : ""}le prix Équipe, le plus bas, sans engagement.</p>
       <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>
       <p class="hint" style="margin:8px 0 0">Pas encore de code ? Demandez le lien à votre responsable d'équipe.</p>
       <button type="button" class="btn soft sm" style="margin-top:8px;white-space:normal;height:auto;line-height:1.25;padding:10px 14px" data-act="teamAsk">Je suis responsable : faire activer mon équipe</button></div>`;
@@ -1983,7 +1983,7 @@ async function openUpgrade(tier) {
   const nC = S.clients.filter(c => !c.example).length, nP = (S.prospects || []).filter(x => !x.example).length;
   const ready = pwFlow && nC + nP ? `<p class="lede" style="margin-top:8px">Votre espace est prêt : <b>${plural(nC, "client", "clients")}</b>${nP ? ` et <b>${plural(nP, "prospect", "prospects")}</b>` : ""}. Passez au Pro pour que Recharge vous prévienne au bon moment, avec le message prêt.</p>` : "";
   const AD = (PRICING.addons || {}), seance = AD.seance && AD.seance.price > 0 ? AD.seance : null;   // option sans prix : cachée
-  const invited = !session && !!readRef();
+  const invited = !session && !!readRef() && INVITE_GIFT();   // 15/12 : plus de mois offert (pricing.json referral.inviteeDays = 0)
   const yearSave = k => { const o = OFFERS[k], fk = fkFor(k) && !(pp && k === upTier); const m = fk ? o.fm : o.m, y = fk ? o.fy : o.y; return { m, y, save: m * 12 - y, months: Math.round((m * 12 - y) / m) }; };
   const ys = OFFERS[upTier] && !pp ? yearSave(upTier) : null;
   const html = `<div class="shead"><h3>${pwFlow ? "Passez au Pro" : "Choisir mon offre"}</h3>${closeBtn}</div>${ready}
@@ -2051,7 +2051,7 @@ async function openJoinSheet(code) {
   if (!offersInfo && API_OK) { try { offersInfo = await api("GET", "offers"); } catch (e) { offersInfo = {}; } }
   if (!PRICING) await pricingReady;
   const o = OFFERS.equipe || OFFERS.pro, fk = fkFor("equipe"), m = fk ? o.fm : o.m;
-  const gift = !(session && session.billing);   // déjà abonné un jour : pas de mois offert (le serveur fait pareil)
+  const gift = INVITE_GIFT() && !(session && session.billing);   // déjà abonné un jour : pas de mois offert (le serveur fait pareil) ; 15/12 : plus de mois offert
   upPeriod = "month";
   openSheet(`<div class="shead"><span class="k">Invitation</span>${closeBtn}</div>
     <h3 class="obq">Rejoindre l'équipe « ${esc(name)} »</h3>
@@ -2863,14 +2863,14 @@ async function openTeamOld(pre) {
   if (!t.owner) return openSheet(`<div class="shead"><h3>Mon équipe</h3>${closeBtn}</div>
     <div class="tc-hero"><small>Mon équipe</small><h2>${esc(t.name)}</h2><p>${t.upName ? `Votre responsable : ${esc(t.upName)}` : "Vous faites partie du réseau"}</p></div>${minNote(t)}
     <p class="lede" style="margin-top:12px">${t.ownSub ? "Vous faites partie de cette équipe et vous gardez votre abonnement actuel." : t.active ? "Vous faites partie de cette équipe et vous payez votre part : tout Recharge Pro est inclus." : "Vous êtes rattaché à cette équipe, mais votre part n'est pas active. Payez votre part pour retrouver tout Recharge."}</p>
-    ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe : chaque nouveau membre a 1 mois offert${REF_REWARDS() ? ", et vous gagnez 1 mois" : `, et dès ${FREE_AT()} personnes qui paient venues grâce à vous, votre abonnement est offert`}.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
+    ${t.active ? `<p class="hint" style="margin-top:10px">Faites venir du monde dans l'équipe${INVITE_GIFT() ? " : chaque nouveau membre a 1 mois offert" : ""}${REF_REWARDS() ? ", et vous gagnez 1 mois" : `, et dès ${FREE_AT()} personnes qui paient venues grâce à vous, votre abonnement est offert`}.</p><button class="btn orange" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien d'équipe</button>` : `<button class="btn orange" style="margin-top:12px" data-act="teamPay" data-c="${esc(t.code)}">Payer ma part</button>`}
     <p class="hint" style="margin-top:12px">Dans une équipe, vos chiffres d'activité (des totaux : relances, ventes, prospects, plan du jour) sont visibles par les responsables au-dessus de vous. Vos clients, jamais : ni nom, ni numéro.</p>
     ${t.sub ? `<h4 style="margin:18px 0 0">${esc(t.group || "Mon équipe dans le réseau")}</h4>` + nodeHTML(t, (t.sub.find(x => x.me) || {}).email) + `<button class="btn soft" style="margin-top:8px" data-act="teamGroupName">${t.group ? "Renommer mon groupe" : "Donner un nom à mon groupe"}</button><p class="hint">Les personnes venues par votre lien d'équipe, et celles qu'elles ont fait venir. Elles font partie de « ${esc(t.name)} ».</p>` : ""}
     ${t.sub ? "" : tcChallenges(t)}${t.sub ? challengeHTML(t) + podiumHTML(t) : ""}
     ${t.active ? `<button class="btn soft" style="margin-top:12px" data-act="invMail">Inviter par email</button>` : ""}
     <button class="linkbtn danger-link" data-act="teamLeave">Quitter l'équipe</button>`);
   spiderTeam = t;
-  const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}, avec 1 mois offert pour commencer. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
+  const msgTxt = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Chacun paie sa part, ${OFFERS.equipe ? eur(OFFERS.equipe.m) + " par mois" : "par mois"}${INVITE_GIFT() ? ", avec 1 mois offert pour commencer" : ", sans engagement"}. Rejoins-nous avec ce lien : ${t.link} (ou le code ${t.code})`;
   openSheet(`<div class="shead"><h3>${esc(t.name)}</h3>${closeBtn}</div>
     <div class="ofound" style="margin-top:10px"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="arc" stroke-dasharray="${(RC * Math.min(1, t.used / t.min)).toFixed(1)} ${RC.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>
       <span><b><span class="num">${t.used}</span> membre${t.used > 1 ? "s" : ""} actif${t.used > 1 ? "s" : ""}${t.missing ? ` · encore ${t.missing} pour atteindre ${t.min}` : " ✅"}</b>Code de l'équipe : <span class="num" style="font-weight:800;letter-spacing:.08em">${esc(t.code)}</span></span></div>${minNote(t)}
@@ -5928,6 +5928,8 @@ const ambPrice = () => { const p = PRICING && PRICING.tiers.pro; return p ? `${e
 /* Inviter (depuis le 10/12/2026) : la personne invitée a son 1er mois offert ; dès 5 personnes qui paient venues grâce à vous, votre abonnement est offert */
 /* Recommander : 25 % de ce que paie chaque personne recommandée, chaque mois, tant qu'elle reste abonnée */
 const REC_ON = () => !!(PRICING && PRICING.recommendation);
+/* 15/12 : 1er mois offert à la personne invitée, coupé (pricing.json referral.inviteeDays = 0 ; remettre 30 pour le rétablir) */
+const INVITE_GIFT = () => !!(PRICING && PRICING.referral && (PRICING.referral.inviteeDays === undefined ? 30 : PRICING.referral.inviteeDays) > 0);
 const cents = c => euros((c || 0) / 100);
 async function openRecommend() {
   rcTrack("parrainage_ouvert");
@@ -5937,7 +5939,7 @@ async function openRecommend() {
     <p>Chaque personne que vous recommandez vous rapporte ${pct} % de son abonnement, chaque mois, tant qu'elle reste. D'abord sur votre abonnement, puis en argent.</p>
     ${need ? `<div class="pardots" aria-label="${Math.min(n, need)} sur ${need}">${Array.from({ length: need }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</div>
     <span class="parwon">${n >= need ? "Recharge est gratuit pour vous" : `${n}/${need} : encore ${plural(need - n, "personne", "personnes")} et Recharge est gratuit`}</span>` : ""}</div>`;
-  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks"><li><b>1er mois offert</b> pour la personne que vous recommandez</li><li><b>${pct} %</b> de ce qu'elle paie vous revient, chaque mois, tant qu'elle reste abonnée</li><li>Vos gains réduisent d'abord votre propre abonnement ; le reste vous est versé par virement dès ${cents(R.minPayout)}</li><li>Un seul niveau : vous gagnez sur les personnes que vous avez recommandées, pas au-delà</li><li>Responsable d'équipe ? Même règle : ${pct} % sur chaque membre</li></ul><p class="hint"><a href="/cgv/#recommandation" target="_blank" rel="noopener">Règles complètes (CGV)</a></p></details>`;
+  const how = `<details class="parhow"><summary>Comment ça marche</summary><ul class="perks">${INVITE_GIFT() ? "<li><b>1er mois offert</b> pour la personne que vous recommandez</li>" : ""}<li><b>${pct} %</b> de ce qu'elle paie vous revient, chaque mois, tant qu'elle reste abonnée</li><li>Vos gains réduisent d'abord votre propre abonnement ; le reste vous est versé par virement dès ${cents(R.minPayout)}</li><li>Un seul niveau : vous gagnez sur les personnes que vous avez recommandées, pas au-delà</li><li>Responsable d'équipe ? Même règle : ${pct} % sur chaque membre</li></ul><p class="hint"><a href="/cgv/#recommandation" target="_blank" rel="noopener">Règles complètes (CGV)</a></p></details>`;
   if (!session) {
     openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(0, 0)}
       ${API_OK ? `<button class="btn orange" style="margin-top:16px" data-act="parrainAccount">Créer mon lien</button><p class="hint" style="text-align:center">Votre email suffit, sans mot de passe.</p>` : ""}${how}`);
@@ -5947,7 +5949,7 @@ async function openRecommend() {
   let r; try { r = await api("GET", "rec"); } catch (e) { return openSheet(`<div class="shead"><h3>Recommander</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
   const per = Math.round((r.refPrice || 0) * r.rate), need = r.myPrice > 0 && per > 0 ? Math.ceil(r.myPrice / per) : 0;
   const act = (r.people || []).filter(p => p.active).length;
-  const msgTxt = `Coucou 😊 J'utilise Recharge pour savoir quand relancer mes clients, le message est déjà prêt. Ton 1er mois est offert avec mon lien : ${r.link}`;
+  const msgTxt = `Coucou 😊 J'utilise Recharge pour savoir quand relancer mes clients, le message est déjà prêt. ${INVITE_GIFT() ? "Ton 1er mois est offert avec mon lien" : "Regarde avec mon lien"} : ${r.link}`;
   const ST = { en_attente: "en attente", applique_abonnement: "sur mon abonnement", a_verser: "à verser", verse: "versé", annule: "annulé" };
   const hist = (r.history || []).length ? `<div class="card" style="margin-top:12px"><b>Historique</b>${r.history.slice(0, 12).map(h => `<div class="row" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span class="hint" style="margin:0">${new Date(h.available_at || h.created_at).toLocaleDateString("fr-FR")} · ${ST[h.statut] || esc(h.statut)}</span><b>${cents(h.montant)}</b></div>`).join("")}</div>` : "";
   const ppl = (r.people || []).length ? `<p class="hint" style="margin-top:10px">${(r.people || []).map(p => `${esc(p.name)}${p.active ? "" : " (pas encore abonnée ou abonné)"}`).join(" · ")}</p>` : "";
@@ -8975,7 +8977,7 @@ if (!DEMO && HASH_GO === "#inscription") { history.replaceState(null, "", locati
 if (HASH_GO === "#connexion" || HASH_GO === "#installer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (HASH_GO === "#connexion") { if (session) toast("Vous êtes déjà connecté ✅"); else openAccountForm("login"); } else if (isInstalled()) { if (!S.profile && !session) openInstalledWelcome(); } else openHomeScreen(true); }, 400); }
 // Lien « Gérer ou annuler mon abonnement » de l'email de rappel : ouvre l'espace Stripe (après connexion si besoin)
 if (HASH_GO === "#parrain" || HASH_GO === "#recommander") { history.replaceState(null, "", location.pathname); setTimeout(() => openParrain(), 600); }
-if (!DEMO && REF_LANDED && !session) setTimeout(() => toast("🎁 Invitation reçue : 1 mois offert sur le Pro"), 1400);
+if (!DEMO && REF_LANDED && !session) setTimeout(() => { if (INVITE_GIFT()) toast("🎁 Invitation reçue : 1 mois offert sur le Pro"); }, 1400);
 if (HASH_GO === "#resilier") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) openCancel(); else { toast("Connectez-vous avec votre email pour résilier votre abonnement."); openAccountForm("login"); } }, 500); }
 if (HASH_GO === "#gerer") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (session) actions.accPortal(); else { toast("Connectez-vous avec votre email pour gérer votre abonnement."); openAccountForm("login"); } }, 500); }
 if (!DEMO && location.hash === "#abonnement") { history.replaceState(null, "", location.pathname); setTimeout(() => { if (BILLING_OK || API_OK) openUpgrade(); else setTimeout(openUpgrade, 1200); }, 400); }
