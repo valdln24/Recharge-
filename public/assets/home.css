@@ -332,6 +332,16 @@ html:not(.mv) .fco{position:relative;opacity:1;transform:none;filter:none;displa
 .bm-head{background:#FFF7EE;border-radius:40% 46% 42% 48% / 46% 40% 50% 44%;padding:16px 14px;display:flex;flex-direction:column;gap:4px;text-align:center;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#6b5a4a}
 .bm-head b{font-family:"Manrope",sans-serif;font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:#a38a72}
 .bm-head::after{content:"";position:absolute;left:18%;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#FFF7EE;box-shadow:-8px 10px 0 -3px #FFF7EE}
+.ba-mess{position:relative}
+.bm-post{position:absolute;z-index:3;left:43%;top:-4%;width:104px;padding:12px 10px 14px;background:#FFE76A;rotate:6deg;box-shadow:0 12px 20px -8px rgba(0,0,0,.35);
+  font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:.74rem;line-height:1.25;color:#4a3d10;display:flex;flex-direction:column;gap:3px;clip-path:polygon(0 0,100% 0,100% 86%,88% 100%,0 100%)}
+.bm-post small{opacity:.75}
+.bm-book{position:absolute;z-index:3;left:30%;bottom:3%;width:150px;padding:10px 10px 10px 22px;background:repeating-linear-gradient(#FFFDF6 0 15px,#D8E4F2 15px 16px);border-radius:4px 8px 8px 4px;rotate:-5deg;
+  box-shadow:0 14px 24px -10px rgba(0,0,0,.4);font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:.7rem;line-height:16px;color:#3b3f6b;display:flex;flex-direction:column}
+.bm-book i{position:absolute;left:5px;top:6px;bottom:6px;width:8px;background:radial-gradient(circle at 4px 4px,#8a8f96 2.4px,transparent 3px) 0 0/8px 12px repeat-y}
+.bm-book b{font-family:"Manrope",sans-serif;font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;color:#8a7f70}
+.bm-book s{color:#a33}
+@media (max-width:760px){.bm-post{width:84px;font-size:.6rem;padding:9px 8px 11px;left:40%;top:-5%}.bm-book{width:122px;font-size:.58rem;line-height:13px;background:repeating-linear-gradient(#FFFDF6 0 12px,#D8E4F2 12px 13px);left:28%;bottom:2%}}
 .bm-team{background:#EFE7DD}.bm-team .bm-bar{background:#075E54}
 .bm-team p{margin:0 0 5px;max-width:85%;width:max-content;padding:5px 8px;border-radius:8px;background:#fff;font-size:.7rem;color:#333;box-shadow:0 1px 1px rgba(0,0,0,.08)}
 .bm-team p.mine{margin-left:auto;background:#DCF8C6}

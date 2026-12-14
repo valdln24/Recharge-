@@ -1353,6 +1353,25 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .icn-check{color:#22A564}.icn-alert{color:#E0A100}.icn-heart{color:#E8516E}.icn-flame{color:#F0562A}.icn-snow{color:#5B78F2}.icn-sun{color:#F2A31B}.btn .icn-check,.toast .icn-check{color:inherit}
 /* onboarding · Recharge en 1 minute */
 .obbig{font-size:2rem;line-height:1.08;margin-top:6px}.obbig span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.obst{animation:obIn .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes obIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.obdots{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}.obdots i{width:6px;height:6px;border-radius:6px;background:rgba(32,33,36,.15);transition:width .3s}.obdots i.on{width:22px;background:#F47732}
+.obhero{display:grid;place-items:center;padding:14px 0 0}.obhero .pep.big{margin:0 auto 10px;animation:obLand .9s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes obLand{0%{transform:translateY(-50px) scale(.5);opacity:0}55%{transform:translateY(6px) scale(1.1,.9);opacity:1}75%{transform:translateY(-8px) scale(.97,1.04)}100%{transform:none}}
+.obk{display:block;font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#C2581E;margin-top:6px}
+.obmock{margin:16px 0 10px;padding:14px;border-radius:22px;background:#fff;border:1px solid var(--line);box-shadow:0 18px 40px -20px rgba(60,30,10,.35);animation:obIn .6s .15s cubic-bezier(.2,.8,.2,1) both}
+.obm-h{display:flex;align-items:center;gap:10px}.obm-h>span:nth-child(2){flex:1;display:flex;flex-direction:column}.obm-h small{color:var(--ink-3);font-size:.8rem}
+.obm-h em{font-style:normal;font-size:.68rem;font-weight:800;padding:4px 8px;border-radius:99px;background:#F47732;color:#fff}
+.obm-msg{margin:12px 0;padding:10px 12px;border-radius:14px;background:#DCF8C6;font-size:.9rem}
+.obm-btn{text-align:center;padding:11px;border-radius:14px;background:#25D366;color:#fff;font-weight:800;font-size:.9rem}
+.obvo{display:flex;flex-direction:column;gap:8px;margin:16px 0 10px}
+.obvo .say{align-self:flex-end;max-width:88%;padding:10px 14px;border-radius:18px 18px 4px 18px;background:#F47732;color:#fff;font-weight:650;font-size:.9rem;opacity:0;animation:obIn .45s cubic-bezier(.2,.8,.2,1) forwards}
+.obvo .done{align-self:flex-start;max-width:88%;padding:9px 13px;border-radius:18px 18px 18px 4px;background:var(--glass-2,#fff);border:1px solid var(--line);font-size:.86rem;display:flex;flex-direction:column;opacity:0;animation:obIn .45s cubic-bezier(.2,.8,.2,1) forwards}
+.obvo .done small{color:var(--ink-3)}
+.obvo>:nth-child(1){animation-delay:.2s}.obvo>:nth-child(2){animation-delay:.8s}.obvo>:nth-child(3){animation-delay:1.4s}.obvo>:nth-child(4){animation-delay:2s}
+.obpep{display:flex;align-items:center;gap:10px;margin:8px 0 -4px;padding:10px 12px;border-radius:18px;background:rgba(244,119,50,.08)}.obpep p{margin:0;font-size:.9rem;font-weight:600}
+.obpep .pep{animation:obLand .8s cubic-bezier(.3,1.5,.5,1) both}
+.obskip{display:block;margin:8px auto 0}
 .obis{display:grid;gap:10px;margin-top:16px}
 .obi{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:20px;background:var(--glass-2);box-shadow:var(--glass-shadow);border:1px solid var(--glass-line)}
 .obi small{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--o-text)}
@@ -1389,6 +1408,25 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 
 /* Contacts : rubriques, étapes, Trouver */
 .cseg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px 0 12px;padding:4px;border-radius:999px;background:var(--glass,rgba(255,255,255,.7));border:1px solid var(--glass-line,rgba(0,0,0,.06));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.chd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.chsearch{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);margin-top:6px}.chsearch svg{width:20px;height:20px}
+.chp{margin:16px 0 12px;padding:18px 20px;border-radius:24px;background:linear-gradient(150deg,#FFF0E6,#FFE3CF);border:1px solid rgba(244,119,50,.18)}
+.chp .k{font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#B4531C}
+.chp strong{display:block;font-size:2rem;letter-spacing:-.04em;margin:4px 0 2px;color:#202124}
+.chp p{margin:0;color:#5b4a3e;font-size:.9rem}.chp p b{color:#C2581E}
+.chb{display:flex;gap:3px;height:8px;margin-top:14px;border-radius:8px;overflow:hidden}.chb i{min-width:6px}
+.c-clients{--cc:#F47732}.c-prospects{--cc:#E0457B}.c-pros{--cc:#7B83F6}.c-recos{--cc:#2FA36B}
+.chb i{background:var(--cc)}
+.chg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cht{position:relative;text-align:left;padding:16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:2px;min-height:150px;cursor:pointer;color:var(--ink);font:inherit;
+  box-shadow:0 10px 24px -16px rgba(60,30,10,.25);transition:transform .2s ease}
+.cht:active{transform:scale(.97)}
+.chi{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--cc,#F47732);background:color-mix(in srgb,var(--cc,#F47732) 13%,transparent);margin-bottom:8px}.chi svg{width:20px;height:20px}
+.cht b{font-size:1rem}.cht strong{font-size:1.7rem;letter-spacing:-.03em;line-height:1.1}.cht small{color:var(--ink-3);font-size:.78rem;line-height:1.3}
+.cht em{position:absolute;top:14px;right:12px;font-style:normal;font-size:.68rem;font-weight:800;padding:4px 8px;border-radius:99px;color:#fff;background:var(--cc)}
+.chfind{width:100%;margin-top:10px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;border:1px dashed rgba(244,119,50,.45);background:rgba(244,119,50,.05);text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.chfind .chi{margin:0}.chfind>span:nth-child(2){flex:1;display:flex;flex-direction:column}.chfind small{color:var(--ink-3);font-size:.8rem}.chfind .go{font-size:1.6rem;color:#F47732}
+.chback{border:0;background:none;color:#F47732;font-weight:750;font-size:.9rem;padding:4px 0;cursor:pointer}
 .cseg::-webkit-scrollbar{display:none}
 .cseg{border-radius:20px}
 .cseg button{flex:1 1 0;min-width:0;border:0;background:none;font:inherit;font-weight:600;font-size:.8rem;color:#5f6368;padding:7px 4px;border-radius:16px;white-space:nowrap;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
@@ -4464,7 +4502,7 @@ function viewToday() {
   return h;
 }
 
-let ctab = DEMO && new URLSearchParams(location.search).get("c") === "prospects" ? "prospects" : "clients";
+let ctab = DEMO && new URLSearchParams(location.search).get("c") ? new URLSearchParams(location.search).get("c") : "home";
 /* Une carte de la liste du jour : la raison, le message prêt, deux boutons */
 function cardShell({ k, head, extra = "", msgId, msg, vary, id, waAct, copyAct, phone, second, links }) {
   const ref = k.startsWith("s:") ? `data-sale="${id}"` : k.startsWith("p:") ? `data-prospect="${id}"` : "";
@@ -5004,14 +5042,46 @@ async function findRun(page = 1) {
   } catch (e) { findRes = { error: e.message }; }
   findBusy = false; render();
 }
+/* 15/12 · Contacts, tableau de bord relationnel : le portefeuille en grand, 4 tuiles (Clients, Prospects, Partenaires, Réseau)
+   avec ce qui compte aujourd'hui ; un appui ouvre la rubrique. Les listes restent les mêmes. */
+const CH_ICO = {
+  clients: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`,
+  prospects: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>`,
+  pros: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l4-4 4 2 2-1 4 0 4 4-5 5"/><path d="M7 7l-4 4 6 6 2-1"/><path d="M11 9l-2 2a1.4 1.4 0 0 0 2 2l2-1 3 3"/><path d="M12 17l1 1"/></svg>`,
+  recos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5l-5.5 4.5M12 11.5l5.5 4.5"/></svg>`,
+  find: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`
+};
+function contactsHub() {
+  const t = today(), openP = S.prospects.filter(x => x.status === "open"), pros = (S.contacts || []).filter(x => x.kind === "pro" && !x.archived), nReco = recoCount();
+  const nC = S.clients.length, total = nC + openP.length + pros.length + nReco;
+  const due = S.clients.filter(c => S.sales.some(sl => sl.clientId === c.id && sl.status === "open" && diff(sl.end, t) <= (S.settings.relanceDays || 5))).length;
+  const hot = openP.filter(x => pHeat(x) === "chaud").length, pDue = openP.filter(x => x.next && x.next <= t).length;
+  const proDue = pros.filter(x => x.next && x.next <= t).length;
+  const month = t.slice(0, 7), newM = S.clients.filter(c => (c.createdAt || "").startsWith(month)).length + S.prospects.filter(x => (x.createdAt || x.date || "").startsWith(month)).length;
+  const seg = [["clients", nC], ["prospects", openP.length], ["pros", pros.length], ["recos", nReco]];
+  const bar = total ? `<div class="chb">${seg.filter(z => z[1]).map(([k, n]) => `<i class="c-${k}" style="flex:${n}"></i>`).join("")}</div>` : "";
+  const tile = (k, l, n, d, sig) => `<button class="cht c-${k}" data-act="ctab" data-c="${k}"><span class="chi">${CH_ICO[k]}</span><b>${l}</b><strong class="num">${n}</strong><small>${d}</small>${sig ? `<em>${sig}</em>` : ""}</button>`;
+  let h = `<div class="chd"><div><h1 class="title">Contacts</h1><p class="lede">Toute votre activité relationnelle au même endroit.</p></div><button class="chsearch" data-act="ctab" data-c="clients" aria-label="Rechercher un contact">${CH_ICO.find}</button></div>`;
+  h += `<div class="chp"><span class="k">Votre portefeuille</span><strong class="num">${plural(total, "contact", "contacts")}</strong><p>Clients, prospects et relations professionnelles.${newM ? ` <b>+${newM} ce mois-ci</b>` : ""}</p>${bar}</div>`;
+  h += `<div class="chg">
+    ${tile("clients", "Clients", nC, "Suivi, fidélisation, réachats", due ? plural(due, "à relancer", "à relancer") : "")}
+    ${tile("prospects", "Prospects", openP.length, "Opportunités et suivi commercial", pDue ? plural(pDue, "à relancer", "à relancer") : hot ? plural(hot, "chaud", "chauds") : "")}
+    ${tile("pros", "Partenaires", pros.length, "Apporteurs et collaborations", proDue ? plural(proDue, "à suivre aujourd'hui", "à suivre aujourd'hui") : "")}
+    ${tile("recos", "Réseau", nReco, "Relations et recommandations", nReco ? plural(nReco, "en cours", "en cours") : "")}
+  </div>`;
+  h += `<button class="chfind" data-act="ctab" data-c="find"><span class="chi">${CH_ICO.find}</span><span><b>Trouver de nouveaux contacts</b><small>Commerces près de chez vous, liste de noms, réseaux</small></span><span class="go">›</span></button>`;
+  if (!total) h += `<p class="hint" style="text-align:center;margin-top:14px">Commencez par une vente ou un prospect : le bouton + en bas, ou « Dicter » à Pépite.</p>`;
+  return h;
+}
 function viewClients() {
+  if (ctab === "home") return contactsHub();
   const q = query.trim().toLowerCase();
   const list = S.clients.filter(c => !q || c.name.toLowerCase().includes(q) || (c.city && c.city.n.toLowerCase().includes(q)) || (c.phone || "").replace(/\s/g, "").includes(q.replace(/\s/g, "")))
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const openP = S.prospects.filter(x => x.status === "open").length;
   const nReal = S.clients.filter(c => !c.example).length;
   const nPro = (S.contacts || []).filter(x => x.kind === "pro").length;
-  let h = `<h1 class="title">Contacts</h1><p class="lede">${plural(S.clients.length, "client", "clients")} · ${plural(openP, "prospect en cours", "prospects en cours")}${nPro ? " · " + plural(nPro, "partenaire", "partenaires") : ""}</p>`;
+  let h = `<button class="chback" data-act="ctab" data-c="home">‹ Contacts</button><h1 class="title">Contacts</h1><p class="lede">${plural(S.clients.length, "client", "clients")} · ${plural(openP, "prospect en cours", "prospects en cours")}${nPro ? " · " + plural(nPro, "partenaire", "partenaires") : ""}</p>`;
   if (!isPaidS() && (API_OK || BILLING_OK) && nReal >= 10) h += `<div class="notice"><span>✨ ${nReal} clients : la version complète sauvegarde tout et n'a pas de limite.</span><button class="btn sm orange" data-act="accUpgrade">Découvrir</button></div>`;
   const wait = ctab === "clients" ? waitingSales() : [];
   if (wait.length) {
@@ -5726,7 +5796,7 @@ function openOnboarding(step = 0, profileOnly) {
   const chips = (list, key, multi) => `<div class="pchips obchips">${list.map(([k, l]) => `<button type="button" class="pchip ${multi ? (ob[key].includes(k) ? "on" : "") : ob[key] === k ? "on" : ""}" data-act="obPick" data-k="${key}" data-v="${k}" data-m="${multi ? 1 : ""}">${l}</button>`).join("")}</div>`;
   let body = "";
   if (ob.intro) body = obIntroHTML();
-  else if (ob.i === 0) body = `<h3 class="obq">${ob.profileOnly ? "Mon profil" : "Bienvenue sur Recharge 👋"}</h3><p class="lede">${ob.profileOnly ? "Ces infos rendent vos messages plus personnels." : ob.an && ob.an.totalAn ? `Votre analyse est prête : jusqu'à <b>~${ob.an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher. Créons votre espace : 3 étapes, moins de 2 minutes.` : ob.an && ob.an.renouv ? `Votre analyse est prête : environ <b>${ob.an.renouv} renouvellements</b> possibles chaque mois. Créons votre espace : 3 étapes, moins de 2 minutes.` : "3 étapes, moins de 2 minutes. Ensuite, Recharge vous dit qui relancer aujourd'hui."}</p>
+  else if (ob.i === 0) body = `<h3 class="obq">${ob.profileOnly ? "Mon profil" : "Bienvenue sur Recharge"}</h3><p class="lede">${ob.profileOnly ? "Ces infos rendent vos messages plus personnels." : ob.an && ob.an.totalAn ? `Votre analyse est prête : jusqu'à <b>~${ob.an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher. Créons votre espace : 3 étapes, moins de 2 minutes.` : ob.an && ob.an.renouv ? `Votre analyse est prête : environ <b>${ob.an.renouv} renouvellements</b> possibles chaque mois. Créons votre espace : 3 étapes, moins de 2 minutes.` : "3 étapes, moins de 2 minutes. Ensuite, Recharge vous dit qui relancer aujourd'hui."}</p>
     <label class="field"><span>Votre prénom</span><input class="input" id="obName" value="${esc(ob.name)}" placeholder="ex. : Laura" autocomplete="given-name"></label>
     <label class="field"><span>Votre marque</span><input class="input" id="obBrand" value="${esc(ob.brand)}" placeholder="Le nom de votre marque" autocomplete="off" autocapitalize="words"></label>
     ${ob.profileOnly || session ? "" : `<button type="button" class="linkbtn" style="margin-top:10px" data-act="accLogin">Déjà un compte ? Me connecter</button>`}`;
@@ -5759,10 +5829,11 @@ function openOnboarding(step = 0, profileOnly) {
     ${k >= 1 && k < rows.length - 1 ? `<button type="button" class="linkbtn" data-act="obDoneNow">J'ai fini pour l'instant, je compléterai plus tard</button>` : ""}`; }
   const cur = sheetEl.querySelector(".sheet.obsheet");
   const nRows = ob.rows.filter(r => r.name).length, inCards = ob.i === 2 && ob.mode === "type" && ob.qi != null;
-  const nextLabel = ob.intro ? "J'ai compris, je commence" : ob.i === 2 && ob.mode === "type" && !inCards ? "Suivant" : inCards && ob.qi < nRows - 1 ? "Client suivant" : ob.i === last ? (ob.profileOnly ? "Enregistrer" : "Voir mes relances du jour") : "Suivant";
+  const nextLabel = ob.intro ? ((ob.ii || 0) < 3 ? "Suivant" : "C'est parti") : ob.i === 2 && ob.mode === "type" && !inCards ? "Suivant" : inCards && ob.qi < nRows - 1 ? "Client suivant" : ob.i === last ? (ob.profileOnly ? "Enregistrer" : "Voir mes relances du jour") : "Suivant";
   const hideNext = ob.i === 2 && !ob.mode && !ob.profileOnly;
-  const html = `<div class="shead">${ob.intro ? `<span class="k">Recharge en 1 minute</span>` : dots}${ob.profileOnly ? closeBtn : ""}</div>${body}
-    <div class="obnav">${ob.i > 0 && !ob.intro ? `<button class="btn soft" data-act="obBack">Retour</button>` : ""}${hideNext ? "" : `<button class="btn ${ob.i === last ? "orange" : "primary"}" data-act="obNext">${nextLabel}</button>`}</div>`;
+  const pepSay = ob.intro || ob.profileOnly ? "" : `<div class="obpep">${pep("sm", "happy", false)}<p>${ob.i === 0 ? "Faisons connaissance. Comment vous appelez-vous ?" : ob.i === 1 ? "Dites-moi ce que vous vendez : j'écrirai vos messages comme vous." : "Vos clients, maintenant. Je les range pour vous."}</p></div>`;
+  const html = `<div class="shead">${ob.intro ? "" : dots}${ob.profileOnly ? closeBtn : ""}</div>${pepSay}${body}
+    <div class="obnav">${(ob.i > 0 && !ob.intro) || (ob.intro && ob.ii > 0) ? `<button class="btn soft" data-act="obBack">Retour</button>` : ""}${hideNext ? "" : `<button class="btn ${ob.i === last || (ob.intro && ob.ii >= 3) ? "orange" : "primary"}" data-act="obNext">${nextLabel}</button>`}</div>${ob.intro && (ob.ii || 0) < 3 ? `<button class="linkbtn obskip" data-act="obIntroSkip">Passer l'introduction</button>` : ""}`;
   if (cur) { cur.innerHTML = `<div class="grab"></div>` + html; cur.scrollTop = 0; }
   else { openSheet(html); sheetEl.querySelector(".sheet").classList.add("obsheet"); sheetEl.querySelector(".sheet-bg").removeAttribute("data-act"); }
   const inp = ob.i === 0 && !ob.intro ? document.getElementById(ob.name ? "obBrand" : "obName") : null;
@@ -5773,14 +5844,26 @@ function obIntroHTML() {
   const T = PRICING && PRICING.tiers, pro = T && T.pro, ess = T && T.essentiel, f = pro && founderNow() && pro.founderMonth;
   const price = pro ? `${f ? `<b>${eur(f)} par mois</b> en Pro (prix fondateur, 100 premières personnes) au lieu de ${eur(pro.month)}` : `<b>${eur(pro.month)} par mois</b> en Pro, coach IA compris`}${ess ? ` · Essentiel sans IA : ${eur(ess.month)}` : ""}. Sans engagement, résiliable en ligne.` : "[À COMPLÉTER : prix]";
   const row = (n, t, k, d) => `<div class="obi">${ic(n, t)}<div><small>${k}</small><p>${d}</p></div></div>`;
-  return `<h3 class="obq obbig">Ne laissez plus votre activité<br><span>perdre des opportunités.</span></h3>
+  const ii = ob.ii || 0, dots = `<div class="obdots">${[0, 1, 2, 3].map(j => `<i class="${j === ii ? "on" : ""}"></i>`).join("")}</div>`;
+  /* 15/12 · l'intro devient une petite histoire en 4 écrans, racontée par Pépite */
+  if (ii === 0) return `<div class="obst">${dots}<div class="obhero">${pep("big", "happy", false)}</div>
+    <h3 class="obq obbig" style="text-align:center">Bonjour, moi c'est ${COACH_NAME}.</h3>
+    <p class="lede" style="text-align:center">Je vous aide à <b>ne plus perdre de ventes</b> : je vous dis qui recontacter, pourquoi, et je prépare le message.</p></div>`;
+  if (ii === 1) return `<div class="obst">${dots}<span class="obk">Chaque matin</span><h3 class="obq obbig">Je vous dis<br><span>par qui commencer.</span></h3>
+    <div class="obmock"><div class="obm-h"><span class="avatar">M</span><span><b>Marie</b><small>Son thé détox est fini depuis 2 jours</small></span><em>À relancer</em></div>
+      <div class="obm-msg">Coucou Marie, ton thé touche à sa fin : je t'en garde un de côté ?</div>
+      <div class="obm-btn">Envoyer sur WhatsApp</div></div>
+    <p class="hint" style="text-align:center">Exemple. Vous gardez la main : rien ne part sans vous.</p></div>`;
+  if (ii === 2) return `<div class="obst">${dots}<span class="obk">À la voix ou à la main</span><h3 class="obq obbig">Vous me dites.<br><span>Je range tout.</span></h3>
+    <div class="obvo"><div class="say">« Julie a pris 2 thés détox hier »</div><div class="done"><b>Vente notée</b><small>Rappel avant la fin du produit</small></div>
+      <div class="say">« Rappelle-moi d'appeler Karim jeudi »</div><div class="done"><b>Rappel jeudi</b><small>Dans votre plan du jour</small></div></div>
+    <p class="hint" style="text-align:center">Le bouton « Dicter », en haut de l'appli. Ou le + en bas, à la main.</p></div>`;
+  return `<div class="obst">${dots}<span class="obk">Recharge en 1 minute</span><h3 class="obq obbig">Ne laissez plus votre activité<br><span>perdre des opportunités.</span></h3>
     <div class="obis">
-      ${row("users", "o", "Pour qui", "Les vendeuses et vendeurs indépendants, conseillers et responsables d'équipe, quelle que soit la marque.")}
-      ${row("repeat", "b", "Pourquoi", "Une relance oubliée, c'est une vente perdue. Recharge repère <b>qui recontacter, pourquoi, et prépare le message</b> : vos clients restent, recommandent, et vos prospects sont suivis jusqu'au bout.")}
-      ${row("steps", "k", "Comment", "1. Ajoutez vos contacts (photo du carnet, capture ou prénoms). 2. Notez chaque vente avec le <b>+</b>. 3. Chaque matin, « Aujourd'hui » vous donne vos actions, le message est prêt.")}
+      ${row("users", "o", "Pour qui", "Vendeuses et vendeurs indépendants, conseillers et responsables d'équipe, quelle que soit la marque.")}
       ${row("sun", "g", "Quand", "<b>5 minutes chaque matin</b> dans « Aujourd'hui », et 10 secondes après chaque vente.")}
       ${row("euro", "v", "Combien", price)}
-    </div>`;
+    </div></div>`;
 }
 function obRead() {
   const n = document.getElementById("obName"), b = document.getElementById("obBrand");
@@ -8262,7 +8345,7 @@ const actions = {
   cpClear: () => { if (!confirm("Effacer votre profil coach ? Votre coach repartira de zéro.")) return; S.coachProfile = { v: {}, skip: today() }; save(); closeSheet(); render(); toast("Profil coach effacé."); },
   instNew: () => { closeSheet(); startOnboarding(); },
   obNext: () => {
-    if (ob && ob.intro) { ob.intro = false; return openOnboarding(0); }
+    if (ob && ob.intro) { if ((ob.ii || 0) < 3) { ob.ii = (ob.ii || 0) + 1; return openOnboarding(0); } ob.intro = false; return openOnboarding(0); }
     obRead();
     if (ob.i === 2 && ob.mode === "type") {
       const rows = ob.rows.filter(r => r.name);
@@ -8309,7 +8392,8 @@ const actions = {
     obProsDone(m);
   },
   niGo: () => { closeSheet(); tab = "today"; render(); window.scrollTo(0, 0); if (obFinish()) return; toast("Voici vos relances du jour"); },
-  obBack: () => { obRead(); if (ob.i === 2 && ob.mode === "type" && ob.qi != null) { ob.qi = ob.qi > 0 ? ob.qi - 1 : null; return openOnboarding(2); } if (ob.i === 2 && ob.mode) { ob.mode = ""; return openOnboarding(2); } openOnboarding(ob.i - 1); },
+  obIntroSkip: () => { if (ob) { ob.intro = false; openOnboarding(0); } },
+  obBack: () => { if (ob && ob.intro) { ob.ii = Math.max(0, (ob.ii || 0) - 1); return openOnboarding(0); } obRead(); if (ob.i === 2 && ob.mode === "type" && ob.qi != null) { ob.qi = ob.qi > 0 ? ob.qi - 1 : null; return openOnboarding(2); } if (ob.i === 2 && ob.mode) { ob.mode = ""; return openOnboarding(2); } openOnboarding(ob.i - 1); },
   impEdit: el => { const row = el.closest(".improw"), r = importRows[+row.dataset.i];
     if (row.classList.toggle("edit")) return;
     const sel = row.querySelector(".impP"), pid = sel.value, pp = S.products.find(x => x.id === pid);
@@ -8560,7 +8644,7 @@ document.addEventListener("click", ev => {
     fitAreas(lite); return;
   }
   const tabBtn = ev.target.closest("[data-tab]");
-  if (tabBtn) { tab = tabBtn.dataset.tab; if (tab === "settings") setPage = false; closeSheet(); render(); window.scrollTo(0, 0); return; }
+  if (tabBtn) { tab = tabBtn.dataset.tab; if (tab === "settings") setPage = false; if (tab === "clients") ctab = "home"; closeSheet(); render(); window.scrollTo(0, 0); return; }
   const el = ev.target.closest("[data-act]");
   if (!el) return;
   const fn = actions[el.dataset.act];
