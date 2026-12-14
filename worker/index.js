@@ -766,9 +766,10 @@ async function teamInfo(request, env, url) {
   /* Affiliation entre équipes : les demandes reçues (tête de réseau) et les miennes */
   let affilIn = [], affilOut = [];
   try {
-    if (owner) affilIn = await Promise.all(((await env.DB.prepare("SELECT id, from_user, from_team, note, created_at FROM affil_requests WHERE to_team = ? AND status = 'open' ORDER BY created_at DESC LIMIT 5").bind(t.id).all()).results || []).map(async r => {
-      const f = await env.DB.prepare("SELECT email, display_name FROM users WHERE id = ?").bind(r.from_user).first(), ft = await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(r.from_team).first();
-      return { id: r.id, name: f ? (f.display_name || f.email.split("@")[0]) : "?", team: ft ? ft.name : "", note: r.note || "", at: r.created_at }; }));
+    if (owner) affilIn = await Promise.all(((await env.DB.prepare("SELECT * FROM affil_requests WHERE to_team = ? AND status = 'open' ORDER BY created_at DESC LIMIT 5").bind(t.id).all()).results || []).map(async r => {
+      const f = await env.DB.prepare("SELECT email, display_name FROM users WHERE id = ?").bind(r.from_user).first(), ft = r.from_team ? await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(r.from_team).first() : null;
+      const g = r.to_user ? await env.DB.prepare("SELECT email, display_name FROM users WHERE id = ?").bind(r.to_user).first() : null;
+      return { id: r.id, name: f ? (f.display_name || f.email.split("@")[0]) : "?", team: ft ? ft.name : "", of: g ? (g.display_name || g.email.split("@")[0]) : "", note: r.note || "", at: r.created_at }; }));
     affilOut = await Promise.all(((await env.DB.prepare("SELECT id, to_team, status, created_at, decided_at FROM affil_requests WHERE from_user = ? AND (status = 'open' OR decided_at > ?) ORDER BY created_at DESC LIMIT 5").bind(u.id, T - 14 * 864e5).all()).results || []).map(async r => {
       const tt = await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(r.to_team).first(); return { id: r.id, team: tt ? tt.name : "", status: r.status, at: r.created_at }; }));
   } catch (e) { /* table absente */ }
@@ -1114,35 +1115,76 @@ async function teamAffil(request, env, url) {
     const mine = await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE id = ?").bind(r.to_team).first();
     if (!mine || mine.owner_id !== u.id || mine.merged_into) throw new HttpError(403, "Seule la tête de réseau de cette équipe peut répondre.");
     if (b.accept !== true) { await env.DB.prepare("UPDATE affil_requests SET status = 'refused', decided_at = ? WHERE id = ?").bind(T, r.id).run(); return json({ ok: true, refused: true }); }
-    const up = await env.DB.prepare("SELECT id, team_id FROM users WHERE id = ?").bind(r.from_user).first();
-    if (!up || !up.team_id || up.team_id === mine.id) { await env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE id = ?").bind(T, r.id).run(); throw new HttpError(409, "La personne qui a fait la demande n'est plus dans un réseau : demande annulée."); }
+    const up = await env.DB.prepare("SELECT id, team_id, email FROM users WHERE id = ?").bind(r.from_user).first();
+    const tg = r.to_user ? await env.DB.prepare("SELECT id, team_id, referred_by, display_name, email FROM users WHERE id = ?").bind(r.to_user).first() : null;
+    if (up && tg && tg.team_id === mine.id && tg.id !== mine.owner_id) {
+      /* L'upline se place juste au-dessus de sa downline la plus proche, avec sa propre équipe si elle en a une */
+      const above = tg.referred_by || mine.owner_id;
+      if (above === up.id) { await env.DB.prepare("UPDATE affil_requests SET status = 'accepted', decided_at = ? WHERE id = ?").bind(T, r.id).run(); return json({ ok: true, accepted: true, name: mine.name, moved: 0 }); }
+      let moved = 1;
+      const upT = up.team_id && up.team_id !== mine.id ? await env.DB.prepare("SELECT id, name, owner_id FROM teams WHERE id = ?").bind(up.team_id).first() : null;
+      if (up.team_id && up.team_id !== mine.id && (!upT || upT.owner_id !== up.id)) { await env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE id = ?").bind(T, r.id).run(); throw new HttpError(409, "Cette personne est entre-temps entrée dans un autre réseau : demande annulée."); }
+      await env.DB.prepare("UPDATE affil_requests SET status = 'accepted', decided_at = ? WHERE id = ?").bind(T, r.id).run();
+      if (upT) moved = await mergeTeam(env, upT, mine.id, above, up.id);
+      else await env.DB.prepare("UPDATE users SET team_id = ?, referred_by = ?, arrival_ok = 1 WHERE id = ?").bind(mine.id, above, up.id).run();
+      await env.DB.prepare("UPDATE users SET referred_by = ?, arrival_ok = 1 WHERE id = ?").bind(up.id, tg.id).run();
+      await affilMail(env, url, up.email, `Recharge : c'est relié, ${pName(tg)} est dans votre downline`, `Bonjour,\n\nLa tête de réseau de « ${mine.name} » a accepté : vous êtes maintenant juste au-dessus de ${pName(tg)}, avec tout ce qui est sous elle.\n\nOuvrez Recharge, onglet Équipe.\n${env.APP_ORIGIN || url.origin}/app/\n\nL'équipe Recharge`);
+      return json({ ok: true, accepted: true, name: mine.name, moved, under: pName(tg) });
+    }
+    if (up && (!up.team_id || up.team_id === mine.id)) {
+      /* L'upline n'a pas d'équipe, ou elle est déjà dans la mienne mais plus bas : elle prend la tête, je passe juste sous elle */
+      await env.DB.prepare("UPDATE affil_requests SET status = 'accepted', decided_at = ? WHERE id = ?").bind(T, r.id).run();
+      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ?").bind(mine.id).first();
+      await env.DB.batch([
+        env.DB.prepare("UPDATE teams SET owner_id = ? WHERE id = ?").bind(up.id, mine.id),
+        env.DB.prepare("UPDATE users SET team_id = ?, referred_by = NULL, arrival_ok = 1 WHERE id = ?").bind(mine.id, up.id),
+        env.DB.prepare("UPDATE users SET referred_by = ?, arrival_ok = 1 WHERE id = ?").bind(up.id, u.id),
+        env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE to_team = ? AND status = 'open'").bind(T, mine.id)
+      ]);
+      await affilMail(env, url, up.email, `Recharge : « ${mine.name} » a accepté, vous êtes son upline`, `Bonjour,\n\n${pName(u)} a accepté votre demande : vous êtes maintenant en haut du réseau « ${mine.name} », et toute son équipe est dans votre downline.\n\nOuvrez Recharge, onglet Équipe.\n${env.APP_ORIGIN || url.origin}/app/\n\nL'équipe Recharge`);
+      return json({ ok: true, accepted: true, name: mine.name, moved: (n && n.n) || 1, top: true });
+    }
+    if (!up) { await env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE id = ?").bind(T, r.id).run(); throw new HttpError(409, "La personne qui a fait la demande n'est plus dans un réseau : demande annulée."); }
     const upT = await env.DB.prepare("SELECT id, name FROM teams WHERE id = ?").bind(up.team_id).first();
     await env.DB.prepare("UPDATE affil_requests SET status = 'accepted', decided_at = ? WHERE id = ?").bind(T, r.id).run();
     const moved = await mergeTeam(env, mine, up.team_id, up.id, u.id);
+    await affilMail(env, url, up.email, `Recharge : « ${mine.name} » a accepté, elle est dans votre downline`, `Bonjour,\n\n${pName(u)} a accepté votre demande : toute son équipe « ${mine.name} » est maintenant dans votre downline.\n\nOuvrez Recharge, onglet Équipe.\n${env.APP_ORIGIN || url.origin}/app/\n\nL'équipe Recharge`);
     return json({ ok: true, accepted: true, name: upT ? upT.name : "", moved });
   }
   if (b.cancel) { await env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE id = ? AND from_user = ? AND status = 'open'").bind(T, String(b.cancel), u.id).run(); return json({ ok: true }); }
-  if (!u.team_id) throw new HttpError(400, "Il faut d'abord que votre équipe soit activée : « Je suis responsable d'équipe ».");
   const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   const to = code.length >= 4 ? await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE code = ?").bind(code).first() : null;
   if (!to) throw new HttpError(404, "Aucune équipe avec ce code. Demandez-le à la tête de réseau de cette équipe (onglet Équipe › Gérer).");
-  if (to.id === u.team_id || to.merged_into === u.team_id) throw new HttpError(400, "Cette équipe fait déjà partie de votre réseau.");
+  const refT = cleanRef(b.ref).length >= 4 ? await env.DB.prepare("SELECT id, team_id, referred_by, plan FROM users WHERE ref_code = ?").bind(cleanRef(b.ref)).first() : null;
+  const target = refT && refT.team_id === to.id && refT.id !== to.owner_id && refT.plan !== "attente" ? refT : null;
+  if (target && target.id === u.id) throw new HttpError(400, "C'est votre propre lien : demandez celui de la personne sous vous.");
+  if (target) {   // déjà au-dessus d'elle ? rien à faire
+    let x = target, n = 0;
+    while (x && x.referred_by && n++ < 60) { if (x.referred_by === u.id) throw new HttpError(400, "Vous êtes déjà au-dessus de cette personne."); x = await env.DB.prepare("SELECT id, referred_by FROM users WHERE id = ?").bind(x.referred_by).first(); }
+  }
+  if (!target && to.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe.");
+  if (u.team_id && to.merged_into === u.team_id) throw new HttpError(400, "Cette équipe fait déjà partie de votre réseau.");
+  if (u.team_id && to.id !== u.team_id) { const myT0 = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first(); if (!myT0 || myT0.owner_id !== u.id) throw new HttpError(409, "Vous êtes déjà dans le réseau d'une autre personne : c'est votre tête de réseau qui peut faire cette demande."); }
   if (to.merged_into) throw new HttpError(409, "Cette équipe est déjà rattachée à un autre réseau. Parlez-en avec sa tête de réseau, ou écrivez à bonjour@getrecharge.fr.");
   if (to.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe.");
   const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM affil_requests WHERE from_user = ? AND status = 'open'").bind(u.id).first();
   if (open && open.n >= 5) throw new HttpError(429, "Vous avez déjà 5 demandes en cours. Attendez une réponse, ou annulez-en une.");
   const dup = await env.DB.prepare("SELECT id FROM affil_requests WHERE from_user = ? AND to_team = ? AND status = 'open'").bind(u.id, to.id).first();
+  if (u.team_id === to.id && !target) { const meT = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(to.id).first(); if (meT && meT.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe."); }
   if (dup) throw new HttpError(409, "Votre demande est déjà envoyée à cette équipe.");
   const note = String(b.note || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 300);
   const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO affil_requests (id, from_user, from_team, to_team, note, status, created_at) VALUES (?, ?, ?, ?, ?, 'open', ?)").bind(id, u.id, u.team_id, to.id, note, T).run();
+  await env.DB.prepare("INSERT INTO affil_requests (id, from_user, from_team, to_team, note, status, created_at, to_user) VALUES (?, ?, ?, ?, ?, 'open', ?, ?)").bind(id, u.id, (u.team_id && u.team_id !== to.id) ? u.team_id : "", to.id, note, T, target ? target.id : null).run();
   /* la tête de réseau du dessous est prévenue par email (et dans l'appli, onglet Équipe) */
   const head = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(to.owner_id).first(), me = await env.DB.prepare("SELECT email, display_name FROM users WHERE id = ?").bind(u.id).first();
-  const myT = await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(u.team_id).first();
-  if (env.RESEND_API_KEY && head && head.email) { try { await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to: [head.email], subject: `Recharge : ${pName(me)} demande à placer votre équipe sous elle`,
-      text: `Bonjour,\n\n${pName(me)} (réseau « ${myT ? myT.name : ""} ») indique être au-dessus de vous et demande à placer votre équipe « ${to.name} » sous elle dans Recharge.${note ? `\n\nSon message : « ${note} »` : ""}\n\nRien ne change sans votre accord. Pour accepter ou refuser : ouvrez Recharge, onglet Équipe.\n${env.APP_ORIGIN || url.origin}/app/\n\nSi vous acceptez, toute votre équipe passe sous elle : vous restez responsable de votre équipe, personne ne perd rien, vos clients restent à vous.\n\nL'équipe Recharge` }) }); } catch (e) {} }
+  const myT = u.team_id && u.team_id !== to.id ? await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(u.team_id).first() : null;
+  if (head) await affilMail(env, url, head.email, `Recharge : ${pName(me)} se présente comme votre upline`,
+    `Bonjour,\n\n${pName(me)}${myT ? ` (réseau « ${myT.name} »)` : ""} indique être votre upline et demande à relier votre équipe « ${to.name} » à sa place dans Recharge : votre équipe serait dans sa downline.${note ? `\n\nSon message : « ${note} »` : ""}\n\nRien ne change sans votre accord. Pour accepter ou refuser : ouvrez Recharge, onglet Équipe.\n${env.APP_ORIGIN || url.origin}/app/\n\nSi vous acceptez : vous restez responsable de votre équipe, personne ne perd rien, vos clients restent à vous.\n\nL'équipe Recharge`);
   return json({ ok: true, name: to.name });
+}
+async function affilMail(env, url, to, subject, text) {
+  if (!env.RESEND_API_KEY || !to) return;
+  try { await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, text }) }); } catch (e) {}
 }
 /* Avis d'arrivée : la responsable confirme « c'est bon » (ou range la personne ailleurs avec « Placer sous ») */
 async function teamArrival(request, env) {
