@@ -2662,9 +2662,10 @@ function tcRequests(t) {
 /* Mon lien d'équipe : chacun a le sien. Qui l'ouvre arrive dans ma downline, tout seul. */
 function tcMyLink(t) {
   if (!t.link) return "";
-  const msg = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Rejoins-nous avec ce lien : ${t.link}`;
-  return `<div class="tp-link"><span style="min-width:0"><b>Mon lien d'équipe</b><small>Qui l'ouvre arrive dans votre downline, tout seul.</small></span>
-    <button class="tl-b" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy}<span>Copier</span></button><a class="tl-b" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${I.wa}<span>WhatsApp</span></a></div>`;
+  const msg = `Je t'invite dans notre équipe « ${t.name} » sur Recharge. Rejoins-nous avec ce lien :\n${t.link}`;
+  return `<div class="tp-link" style="flex-wrap:wrap"><span style="min-width:0;flex:1 1 160px"><b>Mon lien d'équipe</b><small>Qui l'ouvre arrive dans votre downline, tout seul. Il compte aussi comme votre recommandation.</small></span>
+    <span style="display:flex;gap:8px"><button class="tl-b" data-act="msgCopy" data-m="${esc(msg)}">${I.copy}<span>Copier</span></button>${navigator.share ? `<button class="tl-b" data-act="msgShare" data-m="${esc(msg)}"><span>Partager</span></button>` : `<a class="tl-b" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${I.wa}<span>WhatsApp</span></a>`}</span>
+    <small style="flex-basis:100%;margin-top:6px;font-size:.78em;opacity:.7;word-break:break-all;user-select:all">${esc(t.link)}</small></div>`;
 }
 /* L'organigramme : sa lignée au-dessus (les noms seulement), puis tout ce qui est sous soi, dépliable */
 function tcOrg(t, T, e, me) {
@@ -2979,7 +2980,7 @@ function openAffilNew() {
 function teamStart(t, msgTxt) {
   const st = (n, title, txt, btn) => `<div class="card pad" style="margin-top:10px;display:flex;gap:12px;align-items:flex-start"><b class="num" style="flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent,#e8590c);color:#fff;display:grid;place-items:center">${n}</b><span style="min-width:0"><b>${title}</b><br><small class="hint" style="margin:0">${txt}</small>${btn || ""}</span></div>`;
   return `<h4 style="margin:16px 0 0">Démarrer votre équipe en 3 étapes</h4>
-    ${st(1, "Ajouter des partenaires", "Envoyez votre lien. Chaque personne qui s'inscrit avec arrive sous vous.", `<a class="btn primary send" style="margin-top:8px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Envoyer mon lien sur WhatsApp</span></a><button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(t.link)}">${I.copy} Copier mon lien</button>`)}
+    ${st(1, "Ajouter des partenaires", "Envoyez votre lien. Chaque personne qui s'inscrit avec arrive sous vous.", `<a class="btn primary send" style="margin-top:8px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">${I.wa}<span class="sl">Envoyer mon lien sur WhatsApp</span></a><button class="btn soft" style="margin-top:8px" data-act="msgCopy" data-m="${esc(msgTxt)}">${I.copy} Copier le message avec mon lien</button><small class="hint" style="display:block;margin:6px 0 0;word-break:break-all;user-select:all">${esc(t.link)}</small>`)}
     ${st(2, "Ajouter des équipes", "Vos responsables envoient à leur tour leur propre lien (dans « Mon équipe ») : leur équipe se range sous eux, toute seule.")}
     <div class="notice" style="margin-top:10px"><span><b>Une partie de votre réseau est peut-être déjà sur Recharge</b><br>Pas besoin de savoir qui : envoyez votre lien à toutes vos premières lignes, qu'elles aient Recharge ou pas. Chacune arrive au bon endroit, et une équipe déjà sur Recharge vous rejoint telle quelle si elle l'accepte : rien ne change pour ses partenaires, ni leur abonnement, ni leur organisation.</span></div>
     ${st(3, "Voir les résultats", "Rien à régler : dès que vos partenaires utilisent Recharge, leurs chiffres apparaissent ici. Les clients, jamais.")}`;
@@ -6098,6 +6099,9 @@ async function openRecommend() {
   let r; try { r = await api("GET", "rec"); } catch (e) { return openSheet(`<div class="shead"><h3>Recommander</h3>${closeBtn}</div><p class="lede" style="margin-top:8px">${esc(e.message)}</p>`); }
   const per = Math.round((r.refPrice || 0) * r.rate), need = r.myPrice > 0 && per > 0 ? Math.ceil(r.myPrice / per) : 0;
   const act = (r.people || []).filter(p => p.active).length;
+  let tl = teamData && teamData.link ? teamData : null;   // dans une équipe : un seul lien, qui invite ET recommande
+  if (!tl && inTeam()) { try { const j = await api("GET", "team"); tl = j && j.team && j.team.link ? j.team : null; } catch (e) { } }
+  if (tl) r.link = tl.link;
   const msgTxt = `Coucou 😊 J'utilise Recharge pour savoir quand relancer mes clients, le message est déjà prêt. ${INVITE_GIFT() ? "Ton 1er mois est offert avec mon lien" : "Regarde avec mon lien"} : ${r.link}`;
   const ST = { en_attente: "en attente", applique_abonnement: "sur mon abonnement", a_verser: "à verser", verse: "versé", annule: "annulé" };
   const hist = (r.history || []).length ? `<div class="card" style="margin-top:12px"><b>Historique</b>${r.history.slice(0, 12).map(h => `<div class="row" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span class="hint" style="margin:0">${new Date(h.available_at || h.created_at).toLocaleDateString("fr-FR")} · ${ST[h.statut] || esc(h.statut)}</span><b>${cents(h.montant)}</b></div>`).join("")}</div>` : "";
@@ -6106,8 +6110,9 @@ async function openRecommend() {
     : `<p class="hint" style="margin-top:10px">Pour recevoir vos gains en argent, ajoutez votre IBAN. <a href="#" data-act="recIbanEdit">Ajouter mon IBAN</a></p><div id="recIbanF" hidden></div>`;
   openSheet(`<div class="shead"><span></span>${closeBtn}</div>${hero(act, need)}
     <a class="btn orange send" style="margin-top:16px" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener" data-act="parrainShare">${I.wa} Recommander sur WhatsApp</a>
-    <button class="btn soft" style="margin-top:8px" data-act="parrainCopy" data-l="${esc(r.link)}">${I.copy} Copier mon lien</button>
-    <p class="hint" style="text-align:center;margin-top:6px">${esc(r.link)}</p>
+    <button class="btn soft" style="margin-top:8px" data-act="msgCopy" data-m="${esc(msgTxt)}">${I.copy} Copier le message avec mon lien</button>
+    <p class="hint" style="text-align:center;margin-top:6px;word-break:break-all;user-select:all">${esc(r.link)}</p>
+    ${tl ? `<p class="hint" style="text-align:center;margin-top:2px">C'est aussi votre lien d'équipe : un seul lien pour inviter et recommander.</p>` : ""}
     <div class="card" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center">
       <div><small class="hint" style="margin:0">Ce mois-ci</small><div style="font-size:1.3em;font-weight:700">${cents(r.month)}</div></div>
       <div><small class="hint" style="margin:0">En attente</small><div style="font-size:1.3em;font-weight:700">${cents(r.pending)}</div></div>
@@ -8867,6 +8872,8 @@ const actions = {
   recIbanSave: async () => { try { await api("POST", "rec/iban", { iban: (document.getElementById("recIban") || {}).value, name: (document.getElementById("recIbanN") || {}).value }); toast("IBAN enregistré."); openRecommend(); } catch (e) { toast(e.message); } },
   upTeamMode: el => { readUpTeam(); upTeam = { ...upTeam, mode: el.dataset.m }; openUpgrade(); },
   teamAsk: async () => { if (session) { upTier = "equipe"; upTeam = { ...upTeam, mode: "create" }; return openUpgrade(); } if (!session) return openAccountForm && openAccountForm("login"); try { await api("POST", "team/lead-request", {}); toast("Demande envoyée : on vous recontacte pour activer votre équipe."); } catch (e) { toast(e.message); } },
+  msgCopy: async el => { rcTrack("parrainage_partage"); const ok = await copyText(el.dataset.m); toast(ok ? "Message copié, avec le lien : collez-le dans WhatsApp, un SMS ou un email." : "Impossible de copier : sélectionnez le lien à la main."); },
+  msgShare: async el => { rcTrack("parrainage_partage"); try { await navigator.share({ text: el.dataset.m }); } catch (e) { if (e && e.name !== "AbortError") { const ok = await copyText(el.dataset.m); toast(ok ? "Message copié, avec le lien." : "Impossible de partager."); } } },
   parrainCopy: async el => { rcTrack("parrainage_partage"); const ok = await copyText(el.dataset.l); toast(ok ? "Lien copié : collez-le dans votre message." : "Impossible de copier : sélectionnez le lien à la main."); },
   tourGo: el => openTour(+el.dataset.i),
   spotNext: () => { spotI++; if (spotI >= SPOT.length) return endSpot(true); showSpot(); },
