@@ -85,6 +85,6 @@ html.mv-down .mv-ring::before { transform: scale(.8); }
 .screen .capshow .capdots { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; z-index: 2; }
 .screen .capshow .capdots i { width: 6px; height: 6px; border-radius: 6px; background: rgba(32,33,36,.25); transition: width .4s, background-color .4s; }
 .screen .capshow .capdots i.on { width: 18px; background: #F47732; }
-@media (max-width: 759px) { .screen .capshow { display: block; } .screen iframe#demo { display: none; } }
+@media (max-width: 759px) { .screen .capshow { display: block; } .screen:has(.capshow) iframe#demo { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

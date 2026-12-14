@@ -223,13 +223,19 @@ if (potSvg) {
   if ("IntersectionObserver" in window) new IntersectionObserver((en, o) => { if (en.some(x => x.isIntersecting)) { go(); o.disconnect(); } }, { threshold: .25 }).observe(potSvg); else go();
 }
 
-/* La pastille « Coach », sur toutes les pages du site */
+/* Pépite (le personnage du coach), dessiné en SVG */
+function PEP_SVG(id) {
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="' + id + '" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFD9BD"/><stop offset=".45" stop-color="#F7924F"/><stop offset="1" stop-color="#D9581A"/></radialGradient></defs><path d="M32 8c9 0 17 4 21 12 4 7 3 16-1 23-5 8-13 11-21 11S16 51 12 44C7 36 7 27 11 19c4-7 12-11 21-11z" fill="url(#' + id + ')"/><path d="M20 17c3-3 7-4 11-4" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round" fill="none"/><g class="pe"><ellipse cx="26" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/><ellipse cx="38" cy="29" rx="2.8" ry="3.6" fill="#3A1A08"/></g><path d="M28 37q4 4 8 0" stroke="#3A1A08" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+}
+/* La pastille « Coach » (Pépite), sur toutes les pages du site */
 (function () {
   const onCoach = location.pathname.startsWith("/coach");
   const a = document.createElement("a");
   a.className = "sfab"; a.href = onCoach ? "/app/#coach" : "/coach/";
   a.setAttribute("aria-label", onCoach ? "Essayer le coach dans l'appli" : "Découvrir le coach des VDI");
-  a.innerHTML = '<span><svg viewBox="40 40 120 120" aria-hidden="true"><defs><linearGradient id="rgSfab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59A4A"/><stop offset=".5" stop-color="#DB6578"/><stop offset="1" stop-color="#7C7CF2"/></linearGradient></defs><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="url(#rgSfab)" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="#7B83F6" stroke="#7B83F6" stroke-width="3" stroke-linejoin="round"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></svg></span>' + (onCoach ? "Essayer" : "Coach");
+  a.innerHTML = '<span class="pepf">' + PEP_SVG("pgSfab") + '</span>' + (onCoach ? "Essayer Pépite" : "Pépite");
+  /* 15/12 · Pépite remplace aussi l'icône du lien « Coach » du menu */
+  document.querySelectorAll("a.lk-coach").forEach(function (l) { l.innerHTML = '<span class="navpep" aria-hidden="true">' + PEP_SVG("pgNav") + '</span>Coach'; });
   document.body.appendChild(a);
 })();
 

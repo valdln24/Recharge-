@@ -1428,6 +1428,7 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 .chfind .chi{margin:0}.chfind>span:nth-child(2){flex:1;display:flex;flex-direction:column}.chfind small{color:var(--ink-3);font-size:.8rem}.chfind .go{font-size:1.6rem;color:#F47732}
 .chback{border:0;background:none;color:#F47732;font-weight:750;font-size:.9rem;padding:4px 0;cursor:pointer}
 .cseg::-webkit-scrollbar{display:none}
+html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.embed ::-webkit-scrollbar{display:none}html.embed body{scrollbar-width:none}
 .cseg{border-radius:20px}
 .cseg button{flex:1 1 0;min-width:0;border:0;background:none;font:inherit;font-weight:600;font-size:.8rem;color:#5f6368;padding:7px 4px;border-radius:16px;white-space:nowrap;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .cseg button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -1714,6 +1715,10 @@ function seed() {
   s.sales.push(makeSale(sandra.id, s.products[1], 1, addDays(t, -28), true));
   // Julie commande souvent : Recharge suggère de lui offrir la carte fidélité
   for (const ago of [-40, -75]) { const o = makeSale(s.clients[3].id, s.products[0], 2, addDays(t, ago), true); o.status = "rachete"; s.sales.push(o); }
+  // Démo : deux mises en relation d'exemple (page Recommandations du site)
+  s.intros = [
+    { id: uid(), type: "reco", status: "rdv", from: "Marie Dupont", to: "Claire Bernard", next: addDays(t, 2), nextWhat: "Rendez-vous découverte jeudi", createdAt: addDays(t, -5) },
+    { id: uid(), type: "directe", status: "demandee", from: "Sandra Lopez", to: "Inès Martin", next: t, nextWhat: "Lui écrire de la part de Sandra", createdAt: addDays(t, -2) }];
   return s;
 }
 /* Visite /demo : 15 clientes (4 à relancer aujourd'hui, 1 fidèle, 2 recommandées), 3 prospects. Dates relatives à aujourd'hui. */
@@ -3975,6 +3980,9 @@ function saleGauge(s) {
 }
 
 /* ---------- Affichage ---------- */
+/* 15/12 · démo affichée dans le téléphone d'une page du site : sans les bandeaux « Exemple », sans import ni aide */
+const EMBED = DEMO && (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (EMBED) document.documentElement.classList.add("embed");
 const DEMO_TAB = DEMO ? new URLSearchParams(location.search).get("tab") : null;
 /* Démo « coach seul » (bouton « Essayer » de la page Coach) : uniquement l'interface du coach, rien d'autre de l'appli */
 const DEMO_ONLY = DEMO && new URLSearchParams(location.search).get("only") === "coach";
@@ -4098,6 +4106,7 @@ function fitAreas(root = document) {
   root.querySelectorAll(".bubble textarea").forEach(ta => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; });
 }
 function exampleNotice() {
+  if (EMBED) return "";
   return S.clients.some(c => c.example) || S.prospects.some(x => x.example)
     ? `<div class="notice"><span>Les fiches <span class="tag" style="margin:0">Exemple</span> servent à découvrir l'appli.</span><button class="btn sm primary" data-act="clearExamples">Les effacer</button></div>` : "";
 }
@@ -4120,7 +4129,7 @@ const dayBlock = () => { const d = parse(today()); return `<span class="dblk"><b
 /* Pastille d'une personne : ses initiales dans un anneau dont la couleur dit le type d'action (suivi, recommandation, promo…) */
 const pAv = (name, k) => `<span class="avatar pv k-${k}" style="width:52px;height:52px">${esc(initials(name || "?"))}</span>`;
 const VOXSVG = `<svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg>`;
-const exTag = c => c && c.example ? `<span class="tag">Exemple</span>` : "";
+const exTag = c => c && c.example && !EMBED ? `<span class="tag">Exemple</span>` : "";
 const section = (title, count) => `<div class="section"><h2>${title}</h2>${count != null ? `<span class="pill num">${count}</span>` : ""}</div>`;
 
 function tipCard() {
@@ -5102,7 +5111,7 @@ function viewClients() {
   if (ctab === "find") return h + viewFind();
   h += `<div class="seg" style="display:none"><button class="${ctab === "prospects" ? "on" : ""}" data-act="ctab" data-c="prospects">Prospects · ${openP}</button><button class="${ctab === "clients" ? "on" : ""}" data-act="ctab" data-c="clients">Clients · ${S.clients.length}</button></div>`;
   h += `<label class="search">${I.search}<input id="search" type="search" placeholder="Rechercher un nom, un numéro, une ville" value="${esc(query)}" autocomplete="off"></label>`;
-  if (nReal < 3) h += `<button class="btn outline" style="margin-top:12px" data-act="openImport">${I.up} Importer mes clients (photo, Excel)</button>`;
+  if (nReal < 3 && !EMBED) h += `<button class="btn outline" style="margin-top:12px" data-act="openImport">${I.up} Importer mes clients (photo, Excel)</button>`;
   h += exampleNotice();
   if (ctab === "prospects") return h + viewProspects(q);
   const t = today(), CF = [["all", "Tous", () => true], ["due", "À relancer", c => S.sales.some(sl => sl.clientId === c.id && sl.status === "open" && diff(sl.end, t) <= (S.settings.relanceDays || 5))],
@@ -8876,6 +8885,18 @@ if (DEMO && new URLSearchParams(location.search).get("s") === "team") setTimeout
   const h = [...document.querySelectorAll(".section h2")].find(x => x.textContent.startsWith("Mon équipe"));
   if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 110);
 }, 150);
+/* 15/12 · démo « Équipe » des pages du site : le cockpit d'équipe avec une équipe d'exemple (rien n'est enregistré) */
+if (DEMO && new URLSearchParams(location.search).get("s") === "tc") setTimeout(() => {
+  const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const st = o => ({ rap: 0, r7: 3, dev7: 4, hot7: 1, hot: 1, warm: 2, cold: 1, cl: 12, v: 2, ca: 80, nc: 1, np: 1, rec: 0, list: 10, dayDone: 0, dayTot: 6, streak: 0, full7: 3, satOk: 0, satKo: 0, ai7: 0, aiP7: 0, last: d(0), yFull: true, tod: { done: 0, tot: 6, dev: 0, hot: 0, rel: 0, nc: 0, rec: 0 }, ...o });
+  spiderTeam = { owner: true, name: "Les Étoiles", members: [
+    { email: "moi@x", owner: true, me: true, name: "Moi", stats: st({ dayDone: 6, tod: { done: 6, tot: 6, dev: 2, hot: 1, rel: 3, nc: 1, rec: 0 } }) },
+    { email: "a@x", name: "Sophie", up: "moi@x", joined: d(90), stats: st({ dayDone: 4, ca: 240, v: 4, tod: { done: 4, tot: 8, dev: 1, hot: 0, rel: 3, nc: 0, rec: 1 } }) },
+    { email: "b@x", name: "Karim", up: "moi@x", joined: d(60), stats: st({ last: d(16), full7: 0, tod: { done: 0, tot: 0 } }) },
+    { email: "c@x", name: "Julie", up: "moi@x", joined: d(120), stats: st({ dayDone: 7, dayTot: 7, full7: 7, ca: 310, v: 5, tod: { done: 7, tot: 7, dev: 3, hot: 2, rel: 2, nc: 2, rec: 0 } }) },
+    { email: "e@x", name: "Nadia", up: "moi@x", joined: d(200), stats: st({ dayDone: 2, full7: 5 }) } ] };
+  try { tmNamesSet(spiderTeam); tcView.e = null; tcView.tab = "today"; tcRender(); } catch (e) {}
+}, 200);
 if (teamNotice) setTimeout(() => toast(teamNotice), 300);
 let obSkipFlag = false; try { obSkipFlag = localStorage.getItem("recharge.ob") === "skip"; } catch (e) {}
 const loginParam = DEMO ? null : new URLSearchParams(location.search).get("login");

@@ -938,3 +938,21 @@ h2{letter-spacing:-.035em}
 .res-band.r4{grid-template-columns:repeat(4,1fr)}
 @media (max-width:1000px){.res-band.r4{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.res-band.r4{grid-template-columns:1fr}}
+
+/* 15/12 · téléphones des pages : étiquettes posées sur le bord du téléphone, jamais sur les titres de l'écran ; reflet sur la vitre */
+.phero .chipf.c1{top:auto;bottom:34%;left:-24%}
+.phero .chipf.c2{top:13%;right:-20%}
+.phero .chipf.c3{bottom:7%;left:-18%}
+@media (max-width:1180px){.phero .chipf.c2{right:0;top:-4%}.phero .chipf.c1{left:-18%}.phero .chipf.c3{left:-12%}}
+@media (max-width:860px){.phero .chipf{font-size:.7rem;padding:7px 11px 7px 7px}.phero .chipf .i{width:26px;height:26px}.phero .chipf.c1{display:none}.phero .chipf.c2{right:-9%;top:2%}.phero .chipf.c3{left:-9%;bottom:2%}}
+.phero .phone .screen{position:relative}
+.phero .phone .screen::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(115deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 70%,rgba(255,255,255,.08) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -30px 40px -30px rgba(0,0,0,.18)}
+.phero .phone{box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 50px 90px -30px rgba(120,50,10,.45),0 0 0 10px rgba(255,255,255,.35)}
+/* Pépite à la place du logo dans la pastille « Coach » et dans le menu */
+.sfab .pepf{width:40px;height:40px;background:none;animation:pfBob 2.8s ease-in-out infinite}
+.sfab .pepf svg{width:40px;height:40px;overflow:visible}
+@keyframes pfBob{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px) scale(.97,1.04)}55%{transform:translateY(0) scale(1.06,.94)}70%{transform:translateY(-2px)}}
+.sfab .pepf .pe{transform-origin:32px 29px;animation:pfBlink 4s infinite}@keyframes pfBlink{0%,93%,100%{transform:none}96%{transform:scaleY(.1)}}
+.lk-coach .navpep{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:6px;animation:pfBob 2.8s ease-in-out infinite}.lk-coach .navpep svg{width:100%;height:100%;overflow:visible}
+@media (prefers-reduced-motion:reduce){.sfab .pepf,.sfab .pepf .pe,.lk-coach .navpep{animation:none}}

@@ -410,7 +410,7 @@ html:not(.mv) .fco{position:relative;opacity:1;transform:none;filter:none;displa
 #rapporte .calc input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #F47732;cursor:grab}
 
 /* ---------- 15/12 · Assistant vocal Pépite : scène fixée (comme le film) ---------- */
-.vo{position:relative;height:560vh;color:#FFF6EE;background:linear-gradient(to bottom,var(--bg) 0,#17110D 18vh,#120D0A calc(100% - 18vh),var(--bg) 100%)}
+.vo{position:relative;height:620vh;color:#FFF6EE;background:linear-gradient(to bottom,var(--bg) 0,#17110D 18vh,#120D0A calc(100% - 18vh),var(--bg) 100%)}
 .vo-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:clip;display:grid;grid-template-columns:1fr 1fr;align-items:center;max-width:1180px;margin:0 auto;padding:0 28px}
 .vo-stage::before{content:"";position:absolute;left:72%;top:50%;width:min(820px,120vw);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
   background:radial-gradient(closest-side,rgba(244,119,50,.42),rgba(244,119,50,.1) 50%,transparent 72%);filter:blur(10px);opacity:calc(.5 + var(--vbig,1) * .5)}
@@ -459,7 +459,7 @@ html:not(.mv) .fco{position:relative;opacity:1;transform:none;filter:none;displa
 .vo-dots{position:absolute;right:26px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3;opacity:calc(1 - var(--vbig,1))}
 .vo-dots i{width:6px;height:6px;border-radius:6px;background:rgba(255,240,228,.25);transition:height .4s,width .4s,background-color .4s}.vo-dots i.on{height:22px;background:#F47732}
 @media (max-width:860px){
-  .vo{height:520vh}
+  .vo{height:580vh}
   .vo-stage{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-items:start;padding:calc(84px + env(safe-area-inset-top)) 20px 122px;text-align:center}
   .vo-stage::before{left:50%;top:60%;width:150vw}
   .vo-copy{height:150px}.vco{justify-content:flex-start}.vo h2{font-size:clamp(1.5rem,6.8vw,2rem);margin:6px 0 6px}.vco p{font-size:.9rem;margin:0 auto}
