@@ -77,7 +77,7 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   const addons = (Array.isArray(offer.addons) ? offer.addons : []).filter((k, i, a) => ADDONS[k] && a.indexOf(k) === i);
   addons.forEach((k, i) => { items[i + 1] = { quantity: 1, price_data: { currency: "eur", unit_amount: ADDONS[k].price, product_data: { name: `Recharge · ${ADDONS[k].name}` } } }; });
   // team_code : l'équipe à rejoindre (filleul) ; team_name seul : l'équipe à créer (tête de réseau)
-  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "", addons: addons.join(","), first_euro: 0 };
+  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "", addons: addons.join(","), first_euro: 0, reserved: offer.special ? 1 : 0 };   // reserved : prix du réseau ou code privé → pas de 25 % (gains.js)
   // Pas d'essai gratuit : on paie dès le 1er jour. Seuls les mois offerts du parrainage décalent le 1er prélèvement :
   // +30 jours pour une invitée, +30 jours par mois gagné en tant que marraine
   if (oneEuro) meta.first_euro = 1;

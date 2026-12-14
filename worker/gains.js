@@ -16,6 +16,16 @@ const PENDING_DAYS = REC.pendingDays || 30;
 const PAID = ["recharge", "fondatrice", "equipe", "starter", "pro", "essentiel", "offert"];
 export const isActive = u => !!u && PAID.includes(u.plan) && !(u.pay_status && ["unpaid", "incomplete"].includes(u.pay_status));
 const MONTH = 30.44 * 864e5;
+/* Pas de 25 % sur un abonnement à prix réservé (prix d'un réseau, ex. 4,90 €, ou code privé) : marge trop fine (14/12/2026).
+   Repéré par la marque posée au paiement (reserved / private_code), ou, pour les abonnements plus anciens,
+   par un prix de base plus bas que le plus petit prix normal de l'année ou du mois. */
+const LOWEST = iv => Math.min(...Object.values(PRICING.tiers || {}).map(t => t[iv]).filter(x => x > 0));
+export function reservedPrice(inv, line, interval) {
+  const md = Object.assign({}, inv.subscription_details && inv.subscription_details.metadata, line && line.metadata);
+  if (md.reserved === "1" || md.reserved === 1 || (md.private_code && String(md.private_code).length)) return true;
+  const ua = line && line.price && line.price.unit_amount;
+  return ua > 0 && ua < LOWEST(interval === "year" ? "year" : "month");
+}
 const uid = () => crypto.randomUUID();
 
 /* 25 % du montant payé, arrondi au centime. À l'année : réparti en 12 parts (une par mois), le reste des centimes sur la dernière. */
@@ -53,6 +63,7 @@ export async function onInvoicePaid(env, inv, opts = {}) {
   if ((ben.stripe_customer && ben.stripe_customer === ref.stripe_customer) || (ben.email && ben.email === ref.email) || (fp && ben.card_fp && fp === ben.card_fp)) return { skip: "auto-recommandation" };
   const line = inv.lines && inv.lines.data && inv.lines.data.find(l => l.price && l.price.recurring) || (inv.lines && inv.lines.data && inv.lines.data[0]);
   const interval = line && line.price && line.price.recurring && line.price.recurring.interval === "year" ? "year" : "month";
+  if (reservedPrice(inv, line, interval)) return { skip: "prix réservé : pas de recommandation" };
   const parts = splitGain(inv.amount_paid, interval);
   const before = await db.prepare("SELECT COUNT(*) AS n FROM gains WHERE personne_recommandee_id = ?").bind(ref.id).first();
   const active = isActive(ben);

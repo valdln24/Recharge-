@@ -23,6 +23,18 @@ const gains = db => db.raw.prepare("SELECT * FROM gains ORDER BY part").all();
 const T0 = Date.UTC(2026, 11, 12);
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log("ok  " + name); };
 
+await t("prix réservé (4,90 € ou code privé) : pas de 25 %", async () => {
+  const db = d1(), env = { DB: db }; user(db, "A"); user(db, "B", { ref: "A" });
+  const low = { id: "inL", customer: "cus_B", amount_paid: 490, charge: "ch_L", lines: { data: [{ price: { unit_amount: 490, recurring: { interval: "month" } } }] } };
+  assert.match((await onInvoicePaid(env, low, { now: T0, noMail: true })).skip, /prix réservé/);
+  const mk = { id: "inM", customer: "cus_B", amount_paid: 1990, charge: "ch_M", subscription_details: { metadata: { reserved: "1" } }, lines: { data: [{ price: { unit_amount: 1990, recurring: { interval: "month" } } }] } };
+  assert.match((await onInvoicePaid(env, mk, { now: T0, noMail: true })).skip, /prix réservé/);
+  const yr = { id: "inY", customer: "cus_B", amount_paid: 4900, charge: "ch_Y", lines: { data: [{ price: { unit_amount: 4900, recurring: { interval: "year" } } }] } };
+  assert.match((await onInvoicePaid(env, yr, { now: T0, noMail: true })).skip, /prix réservé/);
+  assert.equal(gains(db).length, 0);
+  const fond = { id: "inF", customer: "cus_B", amount_paid: 1290, charge: "ch_F", lines: { data: [{ price: { unit_amount: 1990, recurring: { interval: "month" } } }] } };   // prix fondateur = coupon sur le prix normal : gain gardé
+  await onInvoicePaid(env, fond, { now: T0, noMail: true }); assert.equal(gains(db).length, 1);
+});
 await t("25 % d'un paiement mensuel", async () => {
   const db = d1(), env = { DB: db }; user(db, "A"); user(db, "B", { ref: "A" });
   await onInvoicePaid(env, inv("in1", "cus_B", 1990), { now: T0, noMail: true });
