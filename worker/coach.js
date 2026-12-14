@@ -28,7 +28,8 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
 export const PROMPT_VERSION = "2026-12-14";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
-const ACT_TYPES = ["rappel", "prospect", "etape", "partenaire", "point", "tache"];
+const ACT_TYPES = ["rappel", "prospect", "etape", "partenaire", "point", "tache", "ouvrir"];
+const OPEN_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "hunt", "team", "results", "coach", "settings", "recommander", "importer", "offre", "agenda", "compte"];
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;
@@ -71,7 +72,7 @@ STYLE (prioritaire) : tu écris comme un excellent copywriter marketing. Court, 
 - « analyse » : UNE phrase de 15 mots au plus, qui donne le déclic (le vrai enjeu ou le levier). Ne reformule JAMAIS la question, ne commence jamais par le prénom de la vendeuse ni par « Vous cherchez… ». Vide si inutile.
 - « conseil » : 3 points au plus, une ligne chacun, commençant par « • », avec un verbe d'action et un chiffre ou un exemple concret (qui, où, combien, quand). Pas de phrase d'introduction, pas de conclusion, pas de généralités.
 - « message » : 2 à 3 phrases, une accroche qui donne envie de répondre (un compliment précis, une curiosité, un bénéfice), puis une seule question facile. Pas de crochets à compléter sauf [prénom] si vraiment inconnu.
-- « actions » : 0 à 2 actions faisables d'un appui dans l'appli, qui découlent de ta réponse (ex. : « rappel » pour recontacter Julie dans 3 jours, « prospect » pour noter une personne citée, « etape » si la personne avance, « partenaire » pour un commerce cité, « point » pour un membre de l'équipe). Jamais de nom inventé : seulement des personnes ou commerces cités. Rien si ce n'est pas utile.
+- « actions » : 0 à 2 actions faisables d'un appui dans l'appli, qui découlent de ta réponse (ex. : « rappel » pour recontacter Julie dans 3 jours, « prospect » pour noter une personne citée, « etape » si la personne avance, « partenaire » pour un commerce cité, « point » pour un membre de l'équipe, « ouvrir » quand elle cherche où faire quelque chose dans l'appli). Jamais de nom inventé : seulement des personnes ou commerces cités. Rien si ce n'est pas utile.
 - Jamais de phrase sur ce que tu ne peux pas faire, sauf si c'est indispensable (alors 6 mots au plus, dans « manque »).
 Règles :
 - Réponds en français, simplement, chaleureusement, sans jargon.
@@ -170,8 +171,9 @@ const FORMAT = {
       manque: { type: "string", description: "Les informations qui manquent pour mieux répondre. Vide si rien ne manque." },
       retenir: { type: "array", items: { type: "string" }, description: "0 à 2 notes courtes à garder dans la mémoire du coach. Vide si rien." },
       actions: { type: "array", description: "0 à 2 actions concrètes que la vendeuse peut faire d'un appui dans l'appli, seulement si elles découlent de ta réponse. Le nom doit être celui d'une personne ou d'un commerce cité dans la question, la capture ou l'activité ; n'invente jamais de nom. Vide si rien.",
-        items: { type: "object", additionalProperties: false, required: ["type", "nom", "jours", "etape", "note"], properties: {
-          type: { type: "string", enum: ACT_TYPES, description: "rappel : me rappeler de recontacter ; prospect : ajouter aux prospects ; etape : changer l'étape d'un prospect ; partenaire : ajouter un commerce ou praticien aux partenaires ; point : prévoir un point avec un membre de l'équipe ; tache : une tâche datée sans personne." },
+        items: { type: "object", additionalProperties: false, required: ["type", "nom", "jours", "etape", "note", "page"], properties: {
+          page: { type: "string", enum: ["", ...OPEN_PAGES], description: "Pour « ouvrir » seulement : la rubrique à ouvrir (settings = réglages, recommander, importer, offre = choisir son offre, agenda, compte = abonnement et factures, hunt = trouver plus). Sinon vide." },
+          type: { type: "string", enum: ACT_TYPES, description: "rappel : me rappeler de recontacter ; prospect : ajouter aux prospects ; etape : changer l'étape d'un prospect ; partenaire : ajouter un commerce ou praticien aux partenaires ; point : prévoir un point avec un membre de l'équipe ; tache : une tâche datée sans personne ; ouvrir : ouvrir la rubrique de l'appli dont tu parles (quand la personne cherche où faire quelque chose)." },
           nom: { type: "string", description: "Prénom et nom tels que cités. Vide pour une tâche sans personne." },
           jours: { type: "integer", description: "Dans combien de jours (0 = aujourd'hui, 30 au plus)." },
           etape: { type: "string", enum: ["", "qualifier", "contacte", "echange", "rdv", "propose"], description: "Pour « etape » seulement, sinon vide." },
@@ -184,7 +186,7 @@ const FORMAT = {
 /* Pépite comprend une phrase dictée (« J'ai un nouveau partenaire, Mathieu, rattaché à moi ») et la range : 1 à 4 actions structurées.
    L'appli montre ce qui a été compris ; la personne valide d'un appui. Rien n'est enregistré côté serveur. */
 const DICT_TYPES = ["vente", "prospect", "partenaire_equipe", "partenaire_pro", "rappel", "page", "question"];
-const DICT_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "team", "results", "coach", "settings", "hunt"];
+const DICT_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "team", "results", "coach", "settings", "hunt", "recommander", "importer", "offre", "agenda", "compte"];
 const DICT_SYSTEM = `Tu es Pépite, l'assistante de l'appli Recharge, utilisée par des vendeuses et vendeurs à domicile (VDI).
 La personne vient de te dicter une phrase (souvent issue de la reconnaissance vocale : fautes, pas de ponctuation). Tu la transformes en 1 à 4 actions à ranger dans l'appli.
 Types :
@@ -336,8 +338,8 @@ export async function coach(request, env, plan = "free") {
   out.retenir = (Array.isArray(out.retenir) ? out.retenir : []).slice(0, 2).map(x => String(x || "").replace(/\s+/g, " ").trim().slice(0, MAX_NOTE)).filter(Boolean);
   if (!THEMES.includes(out.theme)) out.theme = "autre";
   out.actions = (Array.isArray(out.actions) ? out.actions : []).filter(a => a && ACT_TYPES.includes(a.type)).slice(0, 2).map(a => ({ type: a.type, nom: String(a.nom || "").replace(/[<>]/g, "").trim().slice(0, 60),
-    jours: Math.max(0, Math.min(30, parseInt(a.jours, 10) || 0)), etape: ["qualifier", "contacte", "echange", "rdv", "propose"].includes(a.etape) ? a.etape : "", note: String(a.note || "").replace(/[<>]/g, "").trim().slice(0, 120) }))
-    .filter(a => a.type === "tache" ? a.note : a.nom);
+    jours: Math.max(0, Math.min(30, parseInt(a.jours, 10) || 0)), etape: ["qualifier", "contacte", "echange", "rdv", "propose"].includes(a.etape) ? a.etape : "", note: String(a.note || "").replace(/[<>]/g, "").trim().slice(0, 120), page: OPEN_PAGES.includes(a.page) ? a.page : "" }))
+    .filter(a => a.type === "ouvrir" ? a.page : a.type === "tache" ? a.note : a.nom);
   return { ...out, left, model: useModel, v: PROMPT_VERSION };
 }
 

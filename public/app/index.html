@@ -6471,6 +6471,13 @@ const findByName = nom => { const n = String(nom || "").trim().toLowerCase(); if
   const f = all.filter(x => x.name.toLowerCase().split(/\s+/)[0] === n.split(/\s+/)[0]); return f.length === 1 ? f[0] : null; };
 const teamByName = nom => { const n = String(nom || "").trim().toLowerCase().split(/\s+/)[0], t = teamData && (teamData.members || teamData.sub); if (!n || !t) return null;
   const f = t.filter(x => !x.me && tmName(x.email).toLowerCase().split(/\s+/)[0] === n); return f.length === 1 ? f[0] : null; };
+const OPEN_LBL = { today: "Aujourd'hui", clients: "Mes clients", prospects: "Mes prospects", pros: "Mes partenaires pro", recos: "Mes recommandations", find: "Trouver", hunt: "Trouver plus", team: "Mon équipe", results: "Mes résultats", coach: "Le coach", settings: "Les réglages", recommander: "Recommander Recharge", importer: "Importer", offre: "Choisir mon offre", agenda: "Mon agenda", compte: "Mon compte" };
+function openPage(k) {
+  closeSheet();
+  if (k === "settings" || k === "compte") { tab = "settings"; setPage = true; render(); window.scrollTo(0, 0); if (k === "compte") setTimeout(() => actions.goto({ dataset: { t: "settings", c: "Mon compte" } }), 50); return; }
+  if (k === "recommander") return openRecommend(); if (k === "importer") return openImport(); if (k === "offre") return openUpgrade(); if (k === "agenda") return openDaily();
+  pepGo({ to: k });
+}
 function actLabel(a) {
   const nm = a.nom ? firstName(a.nom) : "", quand = a.jours === 0 ? "aujourd'hui" : a.jours === 1 ? "demain" : `dans ${a.jours} jours`;
   switch (a.type) {
@@ -6479,6 +6486,7 @@ function actLabel(a) {
     case "etape": return `Passer ${nm} à « ${lbl(STAGES, a.etape)} »`;
     case "partenaire": return `Ajouter ${a.nom} à mes partenaires`;
     case "point": return `Prévoir un point avec ${nm}`;
+    case "ouvrir": return `Ouvrir : ${OPEN_LBL[a.page] || a.page}`;
     default: return `${a.note} · ${quand}`;
   }
 }
@@ -6488,6 +6496,7 @@ function coachActs(m, i) {
 }
 function addTask(text, date, who) { S.tasks = S.tasks || []; S.tasks.push({ id: uid(), text: text.slice(0, 140), date, who: who || "", createdAt: today() }); }
 function runCoachAct(m, a) {
+  if (a.type === "ouvrir") { openPage(a.page); return ""; }
   const snap = snapshot(), date = addDays(today(), a.jours || 0), p = a.nom ? findByName(a.nom) : null;
   if (a.type === "rappel") {
     if (p && S.prospects.includes(p) && p.status === "open") { p.next = date; save(); toast(`${firstName(p.name)} : rappel le ${fmt(date)}`, snap); calOffer(`Relancer ${p.name}`, date, a.note); return "Rappel prévu"; }
@@ -7672,7 +7681,7 @@ async function pepApply() {
   if (segs.length) { const r = applySegs(segs, true); if (r) { created = r.created; done.unshift(plural(r.nVentes, "vente", "ventes") + (r.nNew ? " · " + plural(r.nNew, "nouveau client", "nouveaux clients") : "")); } }
   rcTrack("pepite_dictee"); save(); closeSheet();
   if (ask) { tab = "coach"; render(); window.scrollTo(0, 0); const ta = document.getElementById("chatQ"); if (ta) { ta.value = ask.trim(); sendChat(); } return; }
-  if (goTo) return pepGo({ to: goTo });
+  if (goTo) return openPage(goTo);
   if (spot) { teamRefresh(); teamAt = 0; tab = inTeam() ? "team" : tab; render();
     openSheet(`<div class="shead"><h3>${esc(spot.name)} est dans votre équipe</h3>${closeBtn}</div><p class="lede" style="margin-top:6px">${esc(done.join(" · "))}.</p>
       <p class="hint">En pointillés dans votre réseau tant que ${esc(firstName(spot.name))} n'a pas Recharge. Appuyez sur sa bulle pour noter ses chiffres du mois.</p>
