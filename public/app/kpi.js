@@ -96,6 +96,22 @@
       noNext: open.filter(x => !x.next).length, late: open.filter(x => x.next && x.next < add(to, -1)).length };
   }
 
+  /* D'où viennent mes clients : prospects ajoutés dans la période, par source, et combien sont devenus clients (à ce jour).
+     Source, dans cet ordre : recommandation (recommandé par quelqu'un, ou bouche-à-oreille), contenu (a répondu à une publication),
+     chaud (un proche), tiède (par quelqu'un ou en ligne), froid (inconnu), non renseigné. Taux affiché seulement à partir de 5 prospects. */
+  const SRC = ["reco", "post", "w", "t", "f", "na"];
+  const srcOf = x => (x.referredBy || x.referredByName || x.where === "bao" || x.src === "reco") ? "reco" : (x.src === "post" || x.where === "post") ? "post" : ["w", "t", "f"].includes(x.mkt) ? x.mkt : "na";
+  function sources(d, from, to) {
+    const ev = d.events || [], won = new Set(ev.filter(e => e.type === "pclient" && e.prospectId).map(e => e.prospectId));
+    const out = {}; for (const k of SRC) out[k] = { added: 0, won: 0, conversion: null };
+    for (const x of d.prospects || []) {
+      if (x.example || !x.createdAt || x.createdAt < from || x.createdAt >= to) continue;
+      const o = out[srcOf(x)]; o.added++; if (x.status === "client" || won.has(x.id)) o.won++;
+    }
+    for (const k of SRC) out[k].conversion = out[k].added >= 5 ? rate(out[k].won, out[k].added) : null;
+    return out;
+  }
+
   /* Série pour les courbes : n tranches égales sur la période (jours, semaines ou mois selon la durée) */
   function series(d, from, to, metric) {
     const n = days(to, from), step = n <= 7 ? 1 : n <= 31 ? 7 : n <= 92 ? 14 : 30.4, out = [];
@@ -151,5 +167,5 @@
     return pool.find(c => c.id !== skipId && ((p && p.length >= 9 && digits(c.phone) === p) || (e && String(c.email || "").trim().toLowerCase() === e) || (n && n.includes(" ") && normName(c.name) === n))) || null;
   }
 
-  root.KPI = { period, clients, prospects, series, M, delta, briefing, findDup, add, days, PERIODS };
+  root.KPI = { period, clients, prospects, sources, srcOf, SRC, series, M, delta, briefing, findDup, add, days, PERIODS };
 })(typeof window !== "undefined" ? window : globalThis);

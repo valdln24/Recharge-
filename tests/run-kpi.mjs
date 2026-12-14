@@ -78,4 +78,13 @@ t("doublons : téléphone, email, nom complet", () => {
   assert.ok(K.findDup(dd, { name: "marie dupont" }));
   assert.equal(K.findDup(dd, { name: "Marie" }), null);   // un prénom seul ne suffit pas
 });
+t("sources : recommandation, contenu, chaud, tiède, froid", () => {
+  const P = [{ id: "r1", createdAt: "2026-11-02", referredByName: "Léa", status: "client" }, { id: "c1", createdAt: "2026-11-03", src: "post", mkt: "f" },
+    { id: "w1", createdAt: "2026-11-04", mkt: "w" }, { id: "f1", createdAt: "2026-11-05", mkt: "f" }, { id: "x1", createdAt: "2026-10-01", mkt: "f" }, { id: "e1", createdAt: "2026-11-06", mkt: "f", example: true }];
+  for (let n = 0; n < 5; n++) P.push({ id: "t" + n, createdAt: "2026-11-1" + n, mkt: "t" });
+  const r = K.sources({ prospects: P, events: [{ type: "pclient", prospectId: "t1", date: "2026-11-20" }] }, "2026-11-01", "2026-12-01");
+  assert.equal(r.reco.added, 1); assert.equal(r.reco.won, 1); assert.equal(r.reco.conversion, null);
+  assert.equal(r.post.added, 1); assert.equal(r.w.added, 1); assert.equal(r.f.added, 1);
+  assert.equal(r.t.added, 5); assert.equal(r.t.won, 1); assert.equal(r.t.conversion, 0.2);
+});
 console.log(`\n${ok} tests réussis`);

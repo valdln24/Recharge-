@@ -162,6 +162,9 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 24px}
 .hstrat p{margin:0 0 8px;line-height:1.45}.hstrat p:last-child{margin:0}
 .hnav{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(transparent,var(--bg,#FFFCF8) 30%)}.hnav .btn{flex:1}
 .ftip{margin-top:6px}
+.hidea{font-size:.88rem;background:#FFFCF8;border-radius:10px;padding:7px 10px;margin-top:6px;border-left:3px solid #FFC59E}
+.srcs .src{margin-bottom:10px}.src-t{display:flex;justify-content:space-between;gap:8px;font-size:.86rem}.src-t span{color:#5f6368;text-align:right}
+.src-b{position:relative;height:8px;border-radius:9px;background:#F3ECE6;margin-top:5px;overflow:hidden}.src-b i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:#FFD2B3}.src-b i.w{background:#F47732}
 .fc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:var(--surface);border-radius:22px;padding:14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;box-shadow:var(--shadow)}
 .fc span{font-size:1.4rem}.fc b{font-size:.95rem;margin-top:6px;line-height:1.2}.fc small{font-size:.76rem;color:var(--ink-2);font-weight:600}
 .nhints{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.nhints span{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:.8rem;font-weight:650}
@@ -1484,7 +1487,7 @@ nav.tabs .plus{background:var(--grad)!important;box-shadow:0 10px 24px -8px rgba
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json,.json" class="hidden">
 
-<script src="kpi.js?v=1"></script>
+<script src="kpi.js?v=2"></script>
 <script>
 "use strict";
 /* ---------- Outils dates & texte ---------- */
@@ -3567,7 +3570,7 @@ function msg(key, name, k, vars = {}) {
   return S.emoji === false ? stripEmoji(m) : m;
 }
 const xMsg = (key, name, k = 0, extra = {}) => msg(key, name, k, extra);
-const WHERE = [["reunion", "Réunion"], ["salon", "Salon"], ["marche", "Marché"], ["reseaux", "Réseaux sociaux"], ["bao", "Bouche-à-oreille"], ["autre", "Autre"]];
+const WHERE = [["reunion", "Réunion"], ["salon", "Salon"], ["marche", "Marché"], ["reseaux", "Réseaux sociaux"], ["post", "Une publication"], ["bao", "Bouche-à-oreille"], ["autre", "Autre"]];
 const LIEU = { reunion: "à la réunion", salon: "au salon", marche: "au marché" };
 const whereLabel = w => (WHERE.find(x => x[0] === w) || [])[1] || "";
 const refNameOf = x => x.referredBy ? (person(x.referredBy) || {}).name || x.referredByName || "" : x.referredByName || "";
@@ -3984,7 +3987,16 @@ function indicatorsHTML() {
   return section("Mes indicateurs") + seg + `<p class="hint" style="margin:6px 4px 0">Comparé aux ${P.n === 365 ? "12 mois" : P.n + " jours"} d'avant. Touchez un chiffre pour voir comment il est calculé.</p>
     <div class="card pad kp-chart"><span class="kp-l">Chiffre d'affaires</span><b class="num kp-big">${c.ca == null ? "Données insuffisantes" : euro(c.ca)}</b>${barsSVG(KPI.series(S, P.from, P.to, KPI.M.ca))}${c.noPrice ? `<small class="hint">${plural(c.noPrice, "vente sans prix non comptée", "ventes sans prix non comptées")}</small>` : ""}</div>
     <h3 class="kp-h">Clients</h3><div class="kpg">${kpiTile("active", "Clients actifs", c.active, cp.active)}${kpiTile("fresh", "Nouveaux clients", c.fresh, cp.fresh)}${kpiTile("retention", "Fidélisation", c.retention, cp.retention, 0, 1)}${kpiTile("rebuy", "Réachat", c.rebuy, cp.rebuy, 0, 1)}${kpiTile("relance", "Relances faites à temps", c.relance, cp.relance, 0, 1)}${kpiTile("inactive", "Clients inactifs", c.inactive, cp.inactive)}${kpiTile("basket", "Panier moyen", c.basket, cp.basket, 1)}</div>
-    <h3 class="kp-h">Prospection</h3><div class="kpg">${kpiTile("padded", "Prospects ajoutés", p.added, pp.added)}${kpiTile("pwon", "Devenus clients", p.won, pp.won)}${kpiTile("conv", "Taux de conversion", p.conversion, pp.conversion, 0, 1)}</div>`;
+    <h3 class="kp-h">Prospection</h3><div class="kpg">${kpiTile("padded", "Prospects ajoutés", p.added, pp.added)}${kpiTile("pwon", "Devenus clients", p.won, pp.won)}${kpiTile("conv", "Taux de conversion", p.conversion, pp.conversion, 0, 1)}</div>` + sourcesHTML(P);
+}
+/* D'où viennent mes clients : par source, les prospects ajoutés sur la période et combien sont devenus clients */
+function sourcesHTML(P) {
+  const r = KPI.sources(S, P.from, P.to), L = { reco: "Recommandation", post: "Mes publications", w: "Chaud (proches)", t: "Tiède", f: "Froid", na: "Non renseigné" };
+  const rows = KPI.SRC.filter(k => r[k].added), max = Math.max(1, ...rows.map(k => r[k].added));
+  if (!rows.length) return `<h3 class="kp-h">D'où viennent mes clients</h3><p class="hint" style="margin:0 4px">Données insuffisantes : aucun prospect ajouté sur la période. Notez d'où vient chaque personne (proche, par quelqu'un, inconnu, publication) quand vous l'ajoutez.</p>`;
+  const best = rows.filter(k => r[k].conversion != null).sort((a, b) => r[b].conversion - r[a].conversion)[0];
+  return `<h3 class="kp-h">D'où viennent mes clients</h3><div class="card pad srcs">${rows.map(k => `<div class="src"><div class="src-t"><b>${L[k]}</b><span>${plural(r[k].added, "prospect", "prospects")} · ${plural(r[k].won, "devenu client", "devenus clients")}${r[k].conversion != null ? ` · <b>${pctTxt(r[k].conversion)}</b>` : ""}</span></div><div class="src-b"><i style="width:${Math.round(r[k].added / max * 100)}%"></i><i class="w" style="width:${Math.round(r[k].won / max * 100)}%"></i></div></div>`).join("")}
+    <p class="hint" style="margin:8px 0 0">${best ? `Ce qui convertit le mieux chez vous en ce moment : <b>${L[best].toLowerCase()}</b>.` : "Le taux s'affiche à partir de 5 prospects par source."} Prospects ajoutés sur la période, devenus clients à ce jour.</p></div>`;
 }
 let query = "";
 const app = document.getElementById("app");
@@ -4820,7 +4832,20 @@ function viewFind() {
    1. Que cherchez-vous ? 2. Recommandations 3. Liste de noms de A à Z 4. « Êtes-vous bien sûr ? » 5. Contacts tièdes
    6. Contacts froids : les profils à chercher selon ce qu'on vend, sur les réseaux choisis, et une stratégie simple.
    Rien n'est envoyé ni publié : des pistes, des liens et des listes. Avancement gardé dans S.hunt. */
-const HUNT_STEPS = ["goal", "reco", "names", "sure", "tiede", "froid"];
+const HUNT_STEPS = ["goal", "reco", "names", "sure", "tiede", "froid", "contenu"];
+/* Communication : faire venir les gens à soi. 4 piliers, des idées selon ce que l'on vend, un mot-clé à écrire en message privé.
+   Règles : pas de promesse de revenus ni de santé, l'avis d'une cliente seulement avec son accord. */
+const POST_PILLARS = [["conseil", "Un conseil utile", "Attire les gens qui ne vous connaissent pas encore."], ["coulisses", "Vous, en vrai", "Crée la confiance : on achète à quelqu'un qu'on connaît."],
+  ["preuve", "La preuve", "Rassure : ce sont les autres qui en parlent."], ["invit", "L'invitation", "Transforme l'intérêt en conversation privée."]];
+const POST_IDEAS = {
+  bien: { conseil: ["3 gestes simples pour mieux dormir cette semaine", "Ma routine énergie du matin, en 30 secondes"], coulisses: ["Pourquoi j'ai commencé cette activité", "Ce que j'utilise vraiment au quotidien"], preuve: ["Le retour d'une cliente après un mois (avec son accord)"], kw: "ÉNERGIE", gift: "ma routine du matin" },
+  soin: { conseil: ["L'erreur que beaucoup font en se démaquillant", "Ma routine du soir en 3 étapes"], coulisses: ["Ma trousse de toilette, sans filtre"], preuve: ["Le retour d'une cliente, avec son accord"], kw: "PEAU", gift: "une routine adaptée à votre peau" },
+  maison: { conseil: ["Une salle de bain nickel en 5 minutes", "Les 3 produits qui remplacent tout un placard"], coulisses: ["Mon ménage du dimanche, en vrai"], preuve: ["Un avant / après réel (four, vitres, joints)"], kw: "ASTUCE", gift: "ma liste des produits essentiels" },
+  cuisine: { conseil: ["Un repas en 15 minutes pour ce soir", "Mon batch cooking du dimanche"], coulisses: ["Ma cuisine, en vrai, un soir de semaine"], preuve: ["La recette testée par une cliente (avec son accord)"], kw: "RECETTE", gift: "la recette complète" },
+  parfum: { conseil: ["Quelle odeur pour quelle pièce ?", "Une ambiance cocooning en 2 minutes"], coulisses: ["Ma soirée cocooning"], preuve: ["La réaction à un coffret offert"], kw: "COCOON", gift: "mes accords parfum préférés" },
+  mode: { conseil: ["3 façons de porter le même bijou", "Le look simple de la semaine"], coulisses: ["Mes coups de cœur du moment"], preuve: ["Une cliente qui le porte (avec son accord)"], kw: "LOOK", gift: "ma sélection du moment" },
+  autre: { conseil: ["Le conseil que vos clients vous demandent le plus", "L'erreur la plus courante dans votre domaine"], coulisses: ["Une journée avec vous"], preuve: ["Le retour d'une cliente (avec son accord)"], kw: "INFO", gift: "mes conseils" }
+};
 const HUNT_FORGOT = [["f1", "la famille de votre conjoint"], ["f2", "vos anciens voisins"], ["f3", "les parents du club ou des activités de vos enfants"], ["f4", "vos anciens employeurs et clients"],
   ["f5", "votre nounou, votre ancienne baby-sitter"], ["f6", "les mamans ou papas rencontrés à la maternité"], ["f7", "vos amis de vacances, de colonie, d'Erasmus"], ["f8", "votre médecin, votre kiné, votre pharmacienne"],
   ["f9", "les commerçants chez qui vous êtes cliente ou client"], ["f10", "les gens de votre immeuble ou de votre rue"], ["f11", "vos contacts d'anciens réseaux (anciennes marques, groupes)"], ["f12", "les personnes à qui vous avez déjà acheté quelque chose"]];
@@ -4886,6 +4911,19 @@ function openHunt(step) {
       huntTicks(TIEDE.map(([t, , l]) => [t, "", l]), H.tiede) +
       `<div class="btns" style="margin-top:10px"><button class="btn soft sm" data-act="introNew">Noter une mise en relation</button><button class="btn soft sm" data-act="huntGo" data-n="1">Revoir les recommandations</button></div>
       <p class="hint">Une présentation par une amie vaut dix messages à des inconnus. Demandez : « Tu pourrais me présenter à … ? »</p>`;
+  } else if (k === "contenu") {
+    const c0 = cats().find(c => POST_IDEAS[c]) || "autre", I = POST_IDEAS[c0], nets = H.net.length ? H.net : ["ig", "fb"];
+    const ideas = { conseil: I.conseil, coulisses: I.coulisses.concat(partner || both ? ["Une journée type de mon activité, en vrai"] : []), preuve: I.preuve,
+      invit: [`« Écrivez-moi ${I.kw} en message privé et je vous envoie ${I.gift}. »`].concat(partner || both ? ["« Curieuse ou curieux de mon activité ? Écrivez-moi INFO pour une présentation sans engagement. »"] : []) };
+    const fmt = { ig: "Instagram : un carrousel pour le conseil, une story sondage, un Reel de 15 secondes", fb: "Facebook : le conseil dans un groupe de votre ville, sans lien de vente", tt: "TikTok : la même idée en vidéo courte, filmée au téléphone", li: "LinkedIn : vos coulisses racontées comme un vrai métier", gm: "Dans la vraie vie : le même conseil en atelier ou sur un stand" };
+    b = say(`Le meilleur froid, c'est celui qui <b>vient à vous</b>. Une bonne publication fait lever la main aux personnes intéressées : vous n'écrivez plus à des inconnus, vous répondez à des gens qui vous ont écrit.`) +
+      `<p class="hlab">Les 4 publications qui marchent</p><div class="hprofs">${POST_PILLARS.map(([pk, t, w]) => `<div class="hprof"><b>${t}</b><p>${w}</p>${ideas[pk].map(x => `<div class="hidea">${esc(x)}</div>`).join("")}</div>`).join("")}</div>
+      <p class="hlab">Le rythme conseillé</p><div class="card pad hstrat"><p><b>Lundi</b> : un conseil. <b>Mercredi</b> : vous, en vrai. <b>Vendredi</b> : une preuve. <b>Dimanche</b> : une invitation.</p><p>Trois publications régulières valent mieux que dix d'un coup puis plus rien.</p></div>
+      <p class="hlab">Où publier</p><div class="card pad hstrat">${nets.filter(n => fmt[n]).map(n => `<p>${fmt[n]}</p>`).join("")}</div>
+      <p class="hlab">Quand quelqu'un répond</p><div class="card pad hstrat"><p>Répondez vite, avec une question sur elle ou lui, pas avec un prix. Envoyez ce que vous aviez promis, puis prenez des nouvelles quelques jours après.</p><p>Chaque personne qui commente ou écrit devient un prospect : notez-la, Recharge vous dira quand la relancer.</p></div>
+      <button class="btn soft" style="margin-top:10px" data-act="newProspect" data-where="post" data-mkt="t">Noter une personne qui a répondu</button>
+      <p class="hint">À éviter : promettre des revenus ou des effets sur la santé, publier l'avis ou la photo d'une cliente sans son accord, copier les visuels de la marque sans autorisation.</p>
+      ${hasAI() ? `<button class="btn orange" style="margin-top:8px" data-act="huntPost">Écrire ma publication de la semaine avec ${COACH_NAME}</button>` : ""}`;
   } else {
     const myCats = cats().filter(c => HUNT_PROFILES[c]), profs = (partner ? HUNT_PARTNER_PROFILES : []).concat(partner ? [] : (myCats.length ? myCats : ["autre"]).flatMap(c => HUNT_PROFILES[c]).slice(0, 5)).concat(both ? HUNT_PARTNER_PROFILES.slice(0, 2) : []);
     const nets = H.net.length ? H.net : ["ig", "fb"], v = city || "ma ville";
@@ -4901,7 +4939,7 @@ function openHunt(step) {
   }
   const last = i === HUNT_STEPS.length - 1, canNext = k !== "goal" || H.goal;
   openSheet(`<div class="shead"><h3>Trouver plus</h3>${closeBtn}</div>
-    <div class="hbar"><span style="width:${Math.round((i + 1) / HUNT_STEPS.length * 100)}%"></span></div><p class="hstep">Étape ${i + 1} sur ${HUNT_STEPS.length} · ${["Votre objectif", "Recommandations", "Liste de noms", "Êtes-vous sûr ?", "Contacts tièdes", "Contacts froids"][i]}</p>
+    <div class="hbar"><span style="width:${Math.round((i + 1) / HUNT_STEPS.length * 100)}%"></span></div><p class="hstep">Étape ${i + 1} sur ${HUNT_STEPS.length} · ${["Votre objectif", "Recommandations", "Liste de noms", "Êtes-vous sûr ?", "Contacts tièdes", "Contacts froids", "Communication"][i]}</p>
     <div class="hbody">${b}</div>
     <div class="hnav">${i ? `<button class="btn soft" data-act="huntGo" data-n="${i - 1}">Retour</button>` : ""}<button class="btn primary" data-act="${last ? "huntDone" : "huntGo"}" data-n="${i + 1}" ${canNext ? "" : "disabled"}>${last ? "C'est parti" : k === "names" ? "Ma liste est faite" : k === "sure" ? "Oui, j'en suis sûr" : "Continuer"}</button></div>`);
 }
@@ -5548,7 +5586,7 @@ function drawWhere() {
 }
 function openProspectForm(id, opts = {}) {
   const x = id ? prospect(id) : null;
-  pform = { where: x ? x.where || "" : opts.where || (opts.refId ? "bao" : ""), mkt: x ? x.mkt || "" : opts.refId ? "t" : "", touched: !!x, kind: "client", heat: x ? pHeat(x) : "tiede", every: x ? pEvery(x) : HEAT.tiede[3], stage: x ? stageOf(x) : "qualifier" };
+  pform = { where: x ? x.where || "" : opts.where || (opts.refId ? "bao" : ""), mkt: x ? x.mkt || "" : opts.mkt || (opts.refId ? "t" : ""), touched: !!x, kind: "client", heat: x ? pHeat(x) : "tiede", every: x ? pEvery(x) : HEAT.tiede[3], stage: x ? stageOf(x) : "qualifier" };
   const ref = x ? refNameOf(x) : opts.refId ? (person(opts.refId) || {}).name || "" : "";
   const names = S.clients.concat(S.prospects.filter(y => !x || y.id !== x.id)).map(c => `<option value="${esc(c.name)}">`).join("");
   const prods = realProducts().map(pp => `<option value="${esc(pp.name)}">`).join("");
@@ -7715,6 +7753,10 @@ const actions = {
   huntNet: el => { const H = huntS(), n = el.dataset.n; H.net = H.net.includes(n) ? H.net.filter(x => x !== n) : H.net.concat(n); save(); openHunt(); },
   huntHow: el => { const H = huntS(), n = el.dataset.n; H.how = H.how.includes(n) ? H.how.filter(x => x !== n) : H.how.concat(n); save(); openHunt(); },
   huntCopy: el => copyText(el.dataset.t),
+  huntPost: () => { const H = huntS(), c0 = cats().find(c => POST_IDEAS[c]) || "autre"; closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
+    const ta = document.getElementById("chatQ"); if (!ta) return;
+    ta.value = `Écris-moi une publication pour ${H.net.includes("fb") && !H.net.includes("ig") ? "Facebook" : "Instagram"} cette semaine. Je vends ${cats().map(c => UNIVERS[c] || c).join(", ") || "des produits en vente directe"}${myCity() ? ", à " + myCity() : ""}. Un conseil utile, naturel, sans vendre, qui finit par « Écrivez-moi ${POST_IDEAS[c0].kw} en message privé ». Pas de promesse de revenus ni de santé.`;
+    ta.focus(); },
   huntDone: () => { const H = huntS(); H.doneAt = today(); H.step = 0; save(); closeSheet(); render(); toast(`${COACH_NAME} : votre plan de prospection est prêt. On s'y tient, un petit peu chaque jour.`); },
   huntCoach: () => { const H = huntS(); closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0);
     const ta = document.getElementById("chatQ"); if (!ta) return;
@@ -8238,7 +8280,7 @@ const actions = {
   nextAsk: el => { const w = person(el.dataset.id); w.askMsg = (w.askMsg || 0) + 1; save(); const ta = document.getElementById("msg-ask"); ta.value = xMsg("ask", w.name, w.askMsg); fitAreas(ta.parentNode); },
   askWa: el => { const w = person(el.dataset.id); el.href = `https://wa.me/${waNumber(w.phone)}?text=${encodeURIComponent(document.getElementById("msg-ask").value)}`; logAskFor(w); setTimeout(() => toast("Demande de contacts notée"), 300); return true; },
   askCopy: async el => { const w = person(el.dataset.id); const ok = await copyText(document.getElementById("msg-ask").value); if (ok) logAskFor(w); toast(ok ? "Message copié. Demande de contacts notée." : "Impossible de copier."); },
-  newProspect: el => { const ref = el.dataset.ref, kind = el.dataset.kind; closeSheet(); openProspectForm(null, { refId: ref, kind }); },
+  newProspect: el => { const ref = el.dataset.ref, kind = el.dataset.kind; closeSheet(); openProspectForm(null, { refId: ref, kind, where: el.dataset.where, mkt: el.dataset.mkt }); },
   pfiche: el => openProspectForm(el.dataset.id),
   nextPMsg: el => { const x = prospect(el.dataset.id); x.msg = (x.msg || 0) + 1; save(); const ta = document.getElementById("pmsg-" + x.id); ta.value = prospectMessage(x); fitAreas(ta.parentNode); },
   pWa: el => {
