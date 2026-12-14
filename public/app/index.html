@@ -1475,6 +1475,7 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
 /* Pépite */
 .pep{display:inline-block;flex:none;line-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pep svg{width:100%;height:100%;overflow:visible}
+.pephelp{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.pephelp li::marker{color:var(--orange);font-weight:700}
 .pep.xs{width:24px;height:24px}.micbtn.pepmic{padding-left:6px}.micbtn.pepmic .pep{width:28px;height:28px}.pephead{display:flex;align-items:center;gap:10px}.pephead .pep{width:34px;height:34px}.pep.sm{width:42px;height:42px}.pep.big{width:132px;height:132px;display:block;margin:4px auto 18px;filter:drop-shadow(0 22px 30px rgba(244,119,50,.35))}
 .pep .pb{transform-origin:32px 54px;animation:pepB 4.2s ease-in-out infinite}
 .pep .pe{transform-origin:32px 29px;animation:pepE 5s infinite}
@@ -6655,7 +6656,7 @@ function viewCoach() {
       <button class="ai-new" data-act="chatNew" aria-label="Nouvelle conversation">${CX.plus}<span>Nouveau</span></button></div>
     <div class="chatlog ai-log" id="chatlog">${msgs.map((m, i) => m.role === "user"
       ? `<div class="cm me">${(m.imgs || (m.img ? [m.img] : [])).map(x => `<img src="${x}" alt="Capture envoyée">`).join("")}${m.text ? `<p>${esc(m.text)}</p>` : ""}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div>`
-      : `<div class="cm bot"><span class="cm-av pepav">${pep("xs", m.pending ? "think" : "idle", false)}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Créer mon compte</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + coachActs(m, i) + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
+      : `<div class="cm bot"><span class="cm-av pepav">${pep("xs", m.pending ? "think" : "idle", false)}</span><div class="cm-b">${m.pending ? `<p class="typing"><i></i><i></i><i></i></p>${m.local ? `<p class="hint" style="margin:6px 0 0">Je cherche autour de ${esc(myCity() || "chez vous")}… cela peut prendre une trentaine de secondes.</p>` : ""}` : m.err ? `<p>${esc(m.err)}</p>${m.demoCta ? `<a class="btn sm orange" style="margin-top:10px" href="/app/#inscription" target="_top">Créer mon compte</a>` : ""}${m.limit ? `<a class="btn sm orange" style="margin-top:10px" href="#" data-act="accUpgrade">Voir l'abonnement</a>` : ""}` : chatRes(m.res, i) + coachActs(m, i) + (m.help != null && HELP[m.help] ? `<div class="cacts"><button class="cact" data-act="helpGo" data-h="${m.help}">${icn("spark")}<span>${esc(helpLabel(HELP[m.help]))}</span></button></div>` : "") + (m.mem && m.mem.length ? `<div class="memnote">Gardé dans la mémoire du coach : ${m.mem.map(x => "« " + esc(x) + " »").join(" · ")}</div>` : "")}${m.ex ? `<span class="tag">Exemple</span>` : ""}</div></div>`).join("")}</div>
     <div class="ai-dock">${box}${chatBusy ? "" : chips(CHAT_IDEAS.slice(0, 4))}</div>`;
   }
   const lastBot = msgs.filter(m => m.role === "assistant").slice(-1)[0];
@@ -6807,6 +6808,9 @@ async function sendChat() {
     chat.push({ role: "user", text: q, imgs }, { role: "assistant", err: "Dans la démo, le coach montre des exemples. Pour une vraie réponse, personnalisée avec vos clients, créez votre compte : la version gratuite est sans carte, le coach est inclus dans le Pro.", demoCta: true });
     chatImgs = []; render(); scrollChat(); return;
   }
+  { const hp = !imgs.length && q ? pepHelpParse(q, norm(q)) : null;   // une question sur l'appli : Pépite répond tout de suite, pour tout le monde
+    if (hp && !(hp.coachy && hasAI())) { chat.push({ role: "user", text: q, imgs: [] }, { role: "assistant", res: { analyse: hp.t, message: "", conseil: hp.s().map(x => "• " + x).join("\n"), manque: "", actions: [] }, help: HELP.indexOf(hp) });
+      if (ta) ta.value = ""; render(); scrollChat(); return; } }
   if (!COACH_OK) return toast("Le coach IA sera bientôt activé.");
   if (!hasAI() && !DEMO) { toast("Le coach IA est inclus dans le Pro, sans engagement."); return setTimeout(() => openUpgrade(), 500); }
   const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, m.res.message, m.res.conseil].filter(Boolean).join("\n") }));
@@ -7362,6 +7366,70 @@ function pepRemindParse(raw, n) {
   const who = S.clients.concat(S.prospects || []).find(x => x.name && norm(text).includes(norm(firstName(x.name))));
   return { text, date, hour, who: who ? who.id : "" };
 }
+/* ---------- Pépite connaît l'appli par cœur ----------
+   « Trouve-moi les réglages », « comment je crée une équipe », « comment je recommande Recharge »… : Pépite explique en 2 à 4 étapes
+   et ouvre le bon endroit d'un appui. Tout se passe dans le téléphone, pour tout le monde (sans IA). */
+const HELP = [
+  { k: /reglage|parametre|mon compte|mon profil/, t: "Les réglages", s: () => ["Touchez « Menu » (en haut à droite, ou dans la barre du bas).", "Puis « Réglages » : profil, compte, relances, ton des messages, rappels…"], b: "Ouvrir les réglages", go: () => { closeSheet(); tab = "settings"; setPage = true; render(); window.scrollTo(0, 0); } },
+  { k: /(creer|cree|monter|lancer|demarrer|ouvrir|activer|faire) (une |mon |ma |un )?(equipe|reseau)|responsable d equipe|tete de reseau/, t: "Créer votre équipe", s: () => inTeam()
+      ? ["Vous êtes déjà dans une équipe.", "Toute personne qui s'inscrit avec votre lien d'équipe arrive sous vous : vous devenez responsable de votre propre équipe.", "Votre lien : onglet Équipe › Gérer › Inviter. Ou dites-moi « J'ai un partenaire qui s'appelle … »."]
+      : ["Les équipes sont activées par Recharge.", "Appuyez sur « Je suis responsable d'équipe » : on vous recontacte vite.", "Ensuite, vous recevez votre lien d'équipe : chaque personne qui rejoint par ce lien est rangée sous vous."],
+    b: () => inTeam() ? "Ouvrir mon équipe" : "Je suis responsable d'équipe", go: () => { closeSheet(); inTeam() ? openTeam() : actions.teamAsk(); } },
+  { k: /(passe|passer|bascule|basculer|change|changer|mettre) (en |a |au |vers |sur )?(l |mon |ma )?(compte |offre |abonnement |formule )?equipe|offre equipe|abonnement equipe|compte equipe|rejoindre (une |mon |l |son )?equipe|code (de l |d )?equipe|lien d equipe/, t: "Passer en compte Équipe", s: () => [
+      "Demandez le lien ou le code de l'équipe à votre responsable.", "Ouvrez son lien : un seul écran, vous rejoignez l'équipe. Ou Menu › Choisir mon offre › Équipe, puis tapez le code.",
+      `Prix : ${eur(PRICING.tiers.equipe.month)} par mois et par personne${PRICING.tiers.equipe.founderMonth ? ` (${eur(PRICING.tiers.equipe.founderMonth)} pour les équipes fondatrices)` : ""}, sans engagement. Vos clients restent à vous.`],
+    b: "Choisir l'offre Équipe", go: () => { closeSheet(); openUpgrade("equipe"); } },
+  { k: /(affilie|rattache|relie|place|range)e?s?.{0,25}(au dessus|responsable|marraine|parrain|sponsor|upline|quelqu un|une personne|sous (elle|lui))|au dessus de moi|personne au dessus|mal place|pas sous (la bonne|moi)|changer de (responsable|marraine|parrain)/, t: "Être rattaché à la personne au-dessus de vous", s: () => inTeam()
+      ? ["Vous êtes déjà dans l'équipe. Si vous n'êtes pas sous la bonne personne, faites une demande : la responsable vous range d'un appui.", "Onglet Équipe › Gérer › « Mes personnes ne sont pas sous moi ».", "Ou demandez directement à votre responsable de vous déplacer."]
+      : ["Demandez son lien d'équipe à la personne au-dessus de vous.", "Ouvrez ce lien : vous arrivez directement sous elle.", "Déjà inscrit ? Menu › Mon équipe › « Collez votre lien d'équipe »."],
+    b: () => inTeam() ? "Demander à être déplacé" : "Coller mon lien d'équipe", go: () => { closeSheet(); inTeam() ? openPlaceReq() : openTeam(); } },
+  { k: /recommand.{0,25}recharge|recharge.{0,25}recommand|parrain.{0,25}recharge|25 ?%|25 pour ?cent|gagner (de l argent )?avec recharge|lien de recommandation|programme de recommandation/, t: "Recommander Recharge", s: () => [
+      "Menu › Recommander : vous y trouvez votre lien personnel.", "Envoyez-le (WhatsApp, message…) à une personne qui vend à domicile.",
+      `Vous touchez ${Math.round(PRICING.recommendation.rate * 100)} % de ce qu'elle paie, chaque mois, tant qu'elle reste abonnée : d'abord en réduction de votre abonnement, puis par virement dès 20 €.`],
+    b: "Recommander Recharge", go: () => { closeSheet(); openRecommend(); } },
+  { k: /(ajouter|noter|creer|enregistrer|mettre).{0,15}(un |une |mes |des )?(prospect|rencontre)/, t: "Noter un prospect", s: () => ["Dites-moi simplement : « Je viens de rencontrer Léa au marché, elle est chaude ».", "Ou appuyez sur + › Une rencontre.", "Je vous rappelle de la recontacter au bon moment, avec le message prêt."], b: "Noter un prospect", go: () => { closeSheet(); openProspectForm(null); } },
+  { k: /(ajouter|noter|creer|enregistrer|saisir).{0,15}(un |une |mes |des )?(vente|commande|client)/, t: "Noter une vente", s: () => ["Dites-moi : « Julie a pris 2 thés détox hier ».", "Ou appuyez sur + › Une vente.", "Recharge calcule quand le produit sera fini et vous dit quand relancer."], b: "Noter une vente", go: () => { closeSheet(); openNewSale(null); } },
+  { k: /import|photo de (mes |ma )?(commande|client)|fichier|excel/, t: "Importer vos clients", s: () => ["Menu › Importer.", "Une capture d'écran de vos commandes, un copier-coller ou un fichier Excel.", "Vous vérifiez avant que rien ne soit ajouté."], b: "Importer", go: () => { closeSheet(); openImport(); } },
+  { k: /resili|desabonn|annuler (mon |l )?abonnement|arreter (mon |l )?abonnement|mettre en pause|pause/, t: "Mettre en pause ou résilier", s: () => ["Menu › Réglages › Mon compte › Gérer mon abonnement.", "Vous pouvez faire une pause ou résilier en ligne, sans engagement.", "Avant de partir, vous gardez vos clients (PDF ou Excel)."], b: "Gérer mon abonnement", go: () => { closeSheet(); session ? openCancel() : openAccountForm("login"); } },
+  { k: /carte bancaire|ma carte|paiement|facture|moyen de paiement|prelevement/, t: "Paiement et factures", s: () => ["Menu › Réglages › Mon compte.", "« Factures et carte » ouvre votre espace de paiement sécurisé (Stripe)."], b: "Factures et carte", go: () => { closeSheet(); actions.accPortal(); } },
+  { k: /agenda|calendrier|rappel (tous les jours|quotidien|chaque jour)|notification/, t: "Recharge dans votre agenda", s: () => ["Un point Recharge de 5 minutes chaque jour, à l'heure choisie.", "Google Agenda, Apple ou Outlook : votre agenda vous le rappelle.", "Pour un rappel précis, dites-moi « Rappelle-moi d'appeler Karim jeudi à 14 h »."], b: "Ajouter à mon agenda", go: () => { closeSheet(); openDaily(); } },
+  { k: /(inviter|ajouter|recruter).{0,20}(equipe|partenaire|personne|membre)|nouveau partenaire|nouvelle recrue/, coachy: true, t: "Ajouter quelqu'un à votre équipe", s: () => ["Dites-moi : « J'ai un partenaire qui s'appelle Mathieu, rattaché à moi » (ou « sous Julie »).", "Ou onglet Équipe › Gérer › Inviter : votre lien ou une invitation par email.", "La personne arrive sous vous dès qu'elle s'inscrit avec votre lien."], b: "Ouvrir mon équipe", go: () => { closeSheet(); inTeam() ? openTeam() : actions.teamAsk(); } },
+  { k: /defi|challenge|concours/, t: "Lancer un défi d'équipe", s: () => ["Onglet Équipe › Gérer › Défis et challenges.", "Choisissez la mesure (plan, prospection, relances…), la durée et une récompense si vous voulez.", "Toute l'équipe voit la barre commune."], b: "Ouvrir mon équipe", go: () => { closeSheet(); inTeam() ? openTeam() : toast("Il faut d'abord une équipe."); } },
+  { k: /(ou|voir|trouver|consulter|vois|trouve|sont) (mes |les )?(resultats|chiffres|statistiques|stats|indicateurs)|combien j ai vendu/, t: "Vos résultats", s: () => ["Menu › Résultats.", "Chiffre d'affaires, clients actifs, réachat, d'où viennent vos clients, sur 7 jours à 12 mois."], b: "Voir mes résultats", go: () => pepGo({ to: "results" }) },
+  { k: /tutoie|vouvoie|tutoyer|vouvoyer|ton des messages/, t: "Tutoyer ou vouvoyer vos clients", s: () => ["Menu › Réglages › Ton des messages.", "Tous les messages proposés suivent ce choix."], b: "Ouvrir les réglages", go: () => { closeSheet(); tab = "settings"; setPage = true; render(); setTimeout(() => actions.goto({ dataset: { t: "settings", c: "Ton des messages" } }), 50); } },
+  { k: /sauvegard|export|telecharger mes clients|garder mes clients|pdf/, t: "Sauvegarder vos clients", s: () => ["Avec un compte, tout est sauvegardé tout seul.", "Menu › Réglages › Sauvegarder mes clients : un fichier à garder (PDF ou Excel)."], b: "Sauvegarder", go: () => { closeSheet(); tab = "settings"; setPage = true; render(); setTimeout(() => actions.goto({ dataset: { t: "settings", c: "Sauvegarder mes clients" } }), 50); } },
+  { k: /installer|ecran d accueil|telecharger l app|app store|play store/, t: "Recharge sur votre écran d'accueil", s: () => ["Pas besoin d'App Store.", "iPhone : Partager › « Sur l'écran d'accueil ». Android : menu ⋮ › « Installer l'application »."], b: "Voir comment faire", go: () => { closeSheet(); openHomeScreen(true); } },
+  { k: /trouver (des |de nouveaux |plus de )?(prospect|client|contact)|prospecter|ou trouver/, coachy: true, t: "Trouver de nouveaux contacts", s: () => ["« Trouver plus » vous guide en 7 étapes : recommandations, liste de noms, contacts tièdes, froids, publications.", "Rien n'est envoyé ni publié sans vous."], b: "Trouver plus", go: () => { closeSheet(); openHunt(); } },
+  { k: /mot de passe|connexion|me connecter|connecter|identifiant/, t: "Vous connecter", s: () => ["Pas de mot de passe : vous tapez votre email, vous recevez un lien, vous touchez le lien.", "Même email sur tous vos appareils : vous retrouvez tout."], b: () => session ? "C'est déjà fait" : "Me connecter", go: () => { closeSheet(); if (!session) openAccountForm("login"); } },
+  { k: /contacter recharge|joindre recharge|support|service client|un humain|parler a quelqu un/, t: "Contacter Recharge", s: () => ["Par email : bonjour@getrecharge.fr.", "On vous répond vite, en français."], b: "Écrire un email", go: () => { location.href = "mailto:bonjour@getrecharge.fr"; } },
+  { k: /profil coach|ou est (le )?coach|parler a pepite|qui est pepite|c est quoi pepite|ou est pepite/, t: "Parler à " + COACH_NAME, s: () => ["Onglet Coach : posez votre question, ou envoyez une capture d'une conversation.", "« Mon profil coach » m'aide à vous connaître (débutant, expérimenté, expert)."], b: "Ouvrir le coach", go: () => pepGo({ to: "coach" }) }
+];
+HELP.push(HELP.shift());   // « les réglages » (mon compte, mon profil) en dernier : les demandes précises passent avant
+const HELP_Q = /^(comment|ou |ou est|c est ou|trouve|montre moi comment|explique|aide|je veux|je voudrais|j aimerais|je peux|est ce que|peux tu|tu peux|dis moi|c est quoi|qu est ce|quoi|il faut faire quoi|je fais comment|je dois faire quoi)|\?\s*$|comment (je|on|faire|ca)|je (ne )?(trouve|sais) (pas|plus)/;
+function pepHelpParse(raw, n) {
+  if (!HELP_Q.test(n) && !/\?\s*$/.test(raw)) return null;
+  const h = HELP.find(x => x.k.test(n)); return h || null;
+}
+function helpLabel(h) { return typeof h.b === "function" ? h.b() : h.b; }
+function openHelp(h) {
+  openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>${esc(h.t)}</span></h3>${closeBtn}</div>
+    <ol class="pephelp">${h.s().map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    <button class="btn orange" style="margin-top:12px" data-act="helpGo" data-h="${HELP.indexOf(h)}">${esc(helpLabel(h))}</button>
+    <button class="linkbtn" data-act="voice">Demander autre chose à ${COACH_NAME}</button>`);
+}
+/* « Je viens de rencontrer Machin, c'est un gars chaud, note-le » → un prospect, déjà classé chaud */
+function pepHeat(n) { return /\b(tres chaud|chaud|chaude|motive|motivee|pret|prete|veut acheter|veut commander|tres interesse|tres interessee)\b/.test(n) ? "chaud" : /\b(froid|froide|pas interesse|pas interessee|pas maintenant|bof)\b/.test(n) ? "froid" : /\b(tiede|hesite|hesitante?|interesse|interessee|curieux|curieuse)\b/.test(n) ? "tiede" : ""; }
+function pepProsParse(raw, n) {
+  if (!/rencontr|prospect|\bnote[sz]? (le|la)\b|\bnoter\b|interess|croise/.test(n) || /\b(a pris|achete|commande|partenaire)\b/.test(n)) return null;
+  const STOP = new Set(["un", "une", "la", "le", "les", "de", "du", "nouveau", "nouvelle", "personne", "dame", "monsieur", "madame", "femme", "homme", "gars", "mec", "fille", "copine", "amie", "ami", "voisine", "voisin", "collegue", "prospect", "qui", "s", "appelle", "il", "elle", "c", "est", "au", "a", "en", "chez", "ce", "cette", "matin", "soir", "aujourd", "hui", "hier", "tres", "chaud", "chaude", "froid", "tiede", "interesse", "interessee", "et", "tu", "peux", "me", "le", "noter", "note"]);
+  const m = raw.match(/(?:s['’ ]?appel+e|rencontr[ée]e?s?r?|prospect|not(?:e|er)(?: un prospect)?|croisé)\s*:?\s+(.+)$/i); if (!m) return null;
+  const ws = m[1].split(/[\s,.;!?]+/).filter(Boolean); let name = [];
+  for (const w of ws) { if (/^\p{L}[\p{L}'’-]*$/u.test(w) && !STOP.has(norm(w))) { name.push(w); if (name.length === 2 || !(ws[ws.indexOf(w) + 1] && /^\p{Lu}/u.test(ws[ws.indexOf(w) + 1]))) break; } else if (name.length) break; }
+  const sm = raw.match(/s['’ ]?appel+e\s+([\p{L}'’-]+)/iu); if (sm) name = [sm[1]];
+  if (!name.length) return null;
+  const v = parseVoice(raw), lieu = v.where && v.where !== "autre" ? lbl(WHERE, v.where) : "";
+  return { kind: "prospectNote", name: name.map(w => w[0].toUpperCase() + w.slice(1)).join(" "), heat: pepHeat(n), where: v.where || "", lieu, interest: /int[ée]ress[ée]e? par/i.test(raw) ? v.interest : "" };
+}
 /* Pépite : « J'ai un nouveau partenaire qui s'appelle Mathieu, rattaché à moi » → une place dans mon équipe, sous moi (ou sous Julie) */
 const PRO_WORDS = /\b(commerce|commercant|boutique|institut|salon|pharmacie|magasin|praticien|praticienne|coiffeu|esthetici|kine|naturopathe|osteo|salle de sport|restaurant|cafe|entreprise|societe)\b/;
 function pepPartParse(raw, n) {
@@ -7383,8 +7451,10 @@ function pepPartParse(raw, n) {
 function parseSaisie(text) {
   const raw = (text || "").trim(), n = norm(raw);
   if (!raw) return { kind: "sale", segs: [] };
+  const hp = pepHelpParse(raw, n); if (hp) return { kind: "help", help: hp };
   const go = pepGoParse(n); if (go) return { kind: "go", go };
   const pt = pepPartParse(raw, n); if (pt) return pt;
+  const pn = pepProsParse(raw, n); if (pn) return pn;
   const rp = pepRemindParse(raw, n); if (rp) return { kind: "rappel", ...rp };
   if (/^promo/.test(n)) return { kind: "promo" };
   if (/\bprospect\b|rencontr|interess/.test(n) && !/\b(pris|achete|commande)\b/.test(n)) return { kind: "prospect" };
@@ -7412,6 +7482,11 @@ function saisiePreview(text) {
   if (r.kind === "rappel") {
     box.innerHTML = `<div class="sx"><div class="sx-h"><span class="grow"><b>Rappel : ${esc(r.text)}</b><small>${r.date === today() ? "aujourd'hui" : esc(fmtLong(r.date))}${r.hour ? " à " + esc(r.hour) : ""} · dans « À faire aujourd'hui » le jour venu</small></span></div></div>`;
     go.textContent = "Noter le rappel"; go.disabled = false; go.dataset.k = r.kind; return;
+  }
+  if (r.kind === "help") { box.innerHTML = `<p class="hint" style="margin:0">${COACH_NAME} vous explique : <b>${esc(r.help.t)}</b></p>`; go.textContent = "Voir comment faire"; go.disabled = false; go.dataset.k = r.kind; return; }
+  if (r.kind === "prospectNote") {
+    box.innerHTML = `<div class="sx"><div class="sx-h"><span class="avatar">${esc(initials(r.name))}</span><span class="grow"><b>Nouveau prospect : ${esc(r.name)}</b><small>${esc([r.heat ? HEAT[r.heat][1] : "", r.lieu && "rencontré : " + r.lieu, r.interest].filter(Boolean).join(" · ") || "à suivre dans Prospects")}</small></span></div></div>`;
+    go.textContent = `Noter ${r.name.split(" ")[0]}`; go.disabled = false; go.dataset.k = r.kind; return;
   }
   if (r.kind === "partenaire") {
     const up = r.under ? (teamByName(r.under) ? tmName(teamByName(r.under).email) : r.under) : "";
@@ -7443,7 +7518,7 @@ function saisiePreview(text) {
 function openVoice() {
   openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>Dites-le à ${COACH_NAME}</span></h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">Une vente, une rencontre, un partenaire, un rappel, une page à ouvrir ou une question : parlez comme d'habitude, ${COACH_NAME} range tout au bon endroit.</p>
-    <div class="sx-ex">${["Julie a pris 2 thés détox hier", "Rappelle-moi d'appeler Karim jeudi", "J'ai rencontré Léa au marché, intéressée par la crème", "J'ai un nouveau partenaire qui s'appelle Mathieu, rattaché à moi", "Ouvre mes prospects", "Je lui écris quoi pour relancer sans déranger ?"].map(t => `<button type="button" data-act="saisieEx">${esc(t)}</button>`).join("")}</div>
+    <div class="sx-ex">${["Julie a pris 2 thés détox hier", "Rappelle-moi d'appeler Karim jeudi", "J'ai rencontré Léa au marché, intéressée par la crème", "J'ai un nouveau partenaire qui s'appelle Mathieu, rattaché à moi", "Je viens de rencontrer Paul, il est chaud, note-le", "Comment je crée une équipe ?", "Trouve-moi les réglages", "Je lui écris quoi pour relancer sans déranger ?"].map(t => `<button type="button" data-act="saisieEx">${esc(t)}</button>`).join("")}</div>
     <div class="sx-in"><textarea class="input" id="voiceText" rows="3" placeholder="ex. : Julie a pris 2 thés détox hier" aria-label="Ce que vous voulez dire à Pépite"></textarea>
       ${SR ? `<button class="sx-mic" data-act="voiceStart" id="voiceGo" aria-label="Dicter"><svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg></button>` : ""}</div>
     ${SR ? "" : `<p class="hint" style="margin:6px 0 0">Astuce : le micro 🎙️ de votre clavier marche très bien.</p>`}
@@ -7483,6 +7558,8 @@ function saveSaisie() {
   const ta = document.getElementById("voiceText"), text = ta ? ta.value : "", r = parseSaisie(text);
   if (pepAI() && ((r.kind === "sale" && !saleSure(r)) || r.kind === "prospect" || (r.kind === "partenaire" && !r.name))) return pepDictee(text);
   if (r.kind === "partenaire") return addPartner(r.name, r.under, r.pro);
+  if (r.kind === "help") { closeSheet(); return openHelp(r.help); }
+  if (r.kind === "prospectNote") { pepPlan = { text, actions: [{ type: "prospect", nom: r.name, chaleur: r.heat, note: r.interest, lieu: r.lieu, where: r.where, produits: [], date: "", heure: "", sous: "", page: "" }] }; return pepApply(); }
   if (r.kind !== "sale") return runVoice(text);
   const segs = r.segs.filter(sg => sg.name && sg.items.length); if (!segs.length) return toast("Dites le nom du client et le produit.");
   return applySegs(segs);
@@ -7542,7 +7619,7 @@ function pepLine(a) {
   const d = a.date ? (a.date === today() ? "aujourd'hui" : fmtLong(a.date)) : "", nm = esc(a.nom || "");
   switch (a.type) {
     case "vente": return [`Vente : ${esc(capName(a.nom)) || "client à préciser"}`, (a.produits.map(p => `${p.qte} × ${p.nom}`).join(", ") || "produit à préciser") + (d ? " · " + d : "")];
-    case "prospect": return [`Nouveau prospect : ${esc(capName(a.nom))}`, [a.note, a.lieu && "rencontré : " + a.lieu].filter(Boolean).join(" · ") || "à suivre dans Prospects"];
+    case "prospect": return [`Nouveau prospect : ${esc(capName(a.nom))}`, [HEAT[a.chaleur] && HEAT[a.chaleur][1], a.note, a.lieu && "rencontré : " + a.lieu].filter(Boolean).join(" · ") || "à suivre dans Prospects"];
     case "partenaire_equipe": { const x = a.sous && teamByName(a.sous); return [`Partenaire d'équipe : ${nm}`, inTeam() ? (a.sous ? `rattaché à ${esc(x ? tmName(x.email) : a.sous)}` : "rattaché directement à vous") : "pas encore d'équipe : rangé dans vos partenaires"]; }
     case "partenaire_pro": return [`Partenaire pro : ${nm}`, a.note || "proposer un partenariat"];
     case "rappel": return [`Rappel : ${esc(a.note || a.nom)}`, (d || "aujourd'hui") + (a.heure ? " à " + a.heure : "")];
@@ -7558,8 +7635,9 @@ function pepShow() {
     <button class="btn orange" style="margin-top:12px" data-act="pepApply">C'est bon, je range tout</button>
     <button class="linkbtn" data-act="pepFix">Corriger ma phrase</button>`);
 }
+let lastPros = null;
 async function pepApply() {
-  const P = pepPlan; if (!P) return; pepPlan = null;
+  const P = pepPlan; if (!P) return; pepPlan = null; lastPros = null;
   const snap = snapshot(), done = [], segs = []; let goTo = null, ask = null, cal = null, spot = null;
   S.contacts = S.contacts || [];
   for (const a of P.actions) {
@@ -7571,8 +7649,11 @@ async function pepApply() {
     } else if (a.type === "prospect") {
       if (!a.nom) continue;
       if (sameContact(a.nom)) { done.push(`${capName(a.nom)} était déjà dans vos contacts`); continue; }
-      S.prospects.push({ id: uid(), name: capName(a.nom), phone: "", contacts: 0, status: "open", stage: "qualifier", createdAt: today(), next: addDays(today(), 1), msg: 0, example: false, where: "autre", interest: a.note || "", note: a.lieu ? "Rencontré : " + a.lieu : "" });
-      done.push(`prospect ${capName(a.nom)}`);
+      const ht = HEAT[a.chaleur] ? a.chaleur : "tiede", wh = a.where || (WHERE.find(([k, l]) => a.lieu && norm(a.lieu).includes(norm(l))) || ["autre"])[0];
+      S.prospects.push({ id: uid(), name: capName(a.nom), phone: "", contacts: 0, status: "open", stage: "qualifier", createdAt: today(), next: addDays(today(), ht === "chaud" ? 1 : HEAT[ht][3] > 7 ? 7 : 3), msg: 0, example: false, kind: "client",
+        heat: ht, every: HEAT[ht][3], where: wh, interest: a.note || "", note: a.lieu && wh === "autre" ? "Rencontré : " + a.lieu : "" });
+      lastPros = S.prospects[S.prospects.length - 1].id;
+      done.push(`prospect ${capName(a.nom)}${a.chaleur ? " (" + HEAT[ht][1].toLowerCase() + ")" : ""}`);
     } else if (a.type === "partenaire_equipe" && inTeam() && !teamDemo) {
       const x = a.sous ? teamByName(a.sous) : null;
       try { const r = await api("POST", "team/spot", { name: capName(a.nom), under: x ? x.email : "" }); spot = { name: capName(a.nom), link: r.link }; done.push(`partenaire ${capName(a.nom)} dans votre équipe`); }
@@ -7597,6 +7678,7 @@ async function pepApply() {
       <p class="hint">En pointillés dans votre réseau tant que ${esc(firstName(spot.name))} n'a pas Recharge. Appuyez sur sa bulle pour noter ses chiffres du mois.</p>
       <div class="tc-h">Si ${esc(firstName(spot.name))} veut Recharge</div>${spotShare(spot.name, spot.link, (spiderTeam || {}).name || "")}`);
     return; }
+  if (lastPros && P.actions.length === 1) { tab = "clients"; ctab = "prospects"; window.scrollTo(0, 0); }
   render();
   toast(done.length ? "C'est rangé : " + done.join(" · ") : "Rien à ranger.", snap);
   if (created.length) setTimeout(() => openDurations(created), 500);
@@ -8248,6 +8330,7 @@ const actions = {
   voiceGo: () => runVoice(document.getElementById("voiceText").value),
   saisieSave: () => saveSaisie(),
   pepApply: () => pepApply(),
+  helpGo: el => { const h = HELP[+el.dataset.h]; if (h) h.go(); },
   pepFix: () => { const t = pepPlan ? pepPlan.text : ""; pepPlan = null; openVoice(); const ta = document.getElementById("voiceText"); if (ta) { ta.value = t; saisiePreview(t); } },
   endAdj: el => { openEndAdjust(el.dataset.id); },
   endUseAvg: el => { const sl = sale(endAdj.id); document.getElementById("endIn").value = addDays(sl.date, +el.dataset.d * Math.max(1, sl.qty)); endInfo(); },
