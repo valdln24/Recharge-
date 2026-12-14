@@ -1917,7 +1917,7 @@ async function openUpgrade(tier) {
   if (!PRICING) await pricingReady;
   if (!PRICING) return toast("Les offres ne se chargent pas. Vérifiez votre connexion.");
   if (!OFFERS[upTier]) upTier = "pro";   // l'ancienne offre Starter n'est plus proposée
-  if (upTier === "equipe" && upTeam.mode !== "join" && !(privInfo && privInfo.team)) upTier = "pro";   // Équipe : seulement avec un lien d'équipe
+  if (upTier === "equipe" && !(privInfo && privInfo.team)) upTeam = { ...upTeam, mode: "join" };   // Équipe : proposée à tous, payée avec le code de son équipe (14/12)
   if (!privInfo && API_OK && !DEMO && readLS(CODE_KEY)) { if (await loadPriv(readLS(CODE_KEY), true) && privInfo.team) upTier = "equipe"; }
   if (privInfo && privInfo.team && upTier === "equipe") upTeam = { ...upTeam, mode: "join", code: privInfo.team.code };   // code bêta rattaché à une équipe : on la rejoint
   const pp = privPrice();
@@ -1928,24 +1928,27 @@ async function openUpgrade(tier) {
       <span class="ofh"><b>${o.n}</b>${badge ? `<i>${esc(badge)}</i>` : ""}${fk ? `<i class="ofsp">Tarif fondateur</i>` : ""}<span class="ofdot"></span></span>
       <span class="ofp"><b class="num">${eur(pr.total)}</b><span>${upPeriod === "year" ? "/ an" : "/ mois"}${o.pp ? " / pers." : ""}</span></span>
       <small>${pp && k === upTier ? `Prix privé (code ${esc(privInfo.code)}) : ${eur(pp)}${per}. Prix normal : ${eur(pr.totalNormal)}${per}.` : fk ? `Prix fondateur : ${eur(pr.total)}${per}${o.pp ? " par personne" : ""}. Prix normal ensuite : ${eur(pr.totalNormal)}${per}${o.pp ? " par personne" : ""}.` : firstEuro(k) ? `1er mois à 1 €, puis ${eur(pr.total)}${per}. Sans engagement.` : upPeriod === "year" ? "Facturé une fois par an" : "Sans engagement"}${fk && firstEuro(k) ? " 1er mois à 1 €." : ""}</small>
+      ${k === "equipe" && !fk && founderNow() && o.fm && !(offersInfo && offersInfo.teamFounderLeft === 0) ? `<small class="ofpitch"><b>${eur(upPeriod === "year" ? o.fy : o.fm)}${per} par personne</b> pour les équipes fondatrices (les 20 premières) : le code de votre équipe le confirme.</small>` : ""}
       ${on ? `<ul class="ofl">${o.perks.map(x => `<li>${x}</li>`).join("")}</ul>` : `<small class="ofpitch">${o.pitch}</small>`}</button>`; };
   const team = upTier !== "equipe" || privInfo && privInfo.team ? "" : `<div class="ofteam">
       <p class="hint" style="margin:0">Avec le lien de votre responsable : <b>1 mois offert</b>, puis le prix Équipe, le plus bas, sans engagement.</p>
-      <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label></div>`;
+      <label class="field"><span>Code de l'équipe</span><input class="input" id="upTeamCode" value="${esc(upTeam.code)}" placeholder="ex. : K7M2QX9A" autocapitalize="characters" maxlength="12"></label>
+      <p class="hint" style="margin:8px 0 0">Pas encore de code ? Demandez le lien à votre responsable d'équipe.</p>
+      <button type="button" class="btn soft sm" style="margin-top:8px;white-space:normal;height:auto;line-height:1.25;padding:10px 14px" data-act="teamAsk">Je suis responsable : faire activer mon équipe</button></div>`;
   const join = upTier === "equipe" && upTeam.mode === "join";
   const nC = S.clients.filter(c => !c.example).length, nP = (S.prospects || []).filter(x => !x.example).length;
   const ready = pwFlow && nC + nP ? `<p class="lede" style="margin-top:8px">Votre espace est prêt : <b>${plural(nC, "client", "clients")}</b>${nP ? ` et <b>${plural(nP, "prospect", "prospects")}</b>` : ""}. Passez au Pro pour que Recharge vous prévienne au bon moment, avec le message prêt.</p>` : "";
   const AD = (PRICING.addons || {}), seance = AD.seance && AD.seance.price > 0 ? AD.seance : null;   // option sans prix : cachée
   const invited = !session && !!readRef();
-  const yearSave = k => { const o = OFFERS[k], fk = founderNow() && !(pp && k === upTier); const m = fk ? o.fm : o.m, y = fk ? o.fy : o.y; return { m, y, save: m * 12 - y, months: Math.round((m * 12 - y) / m) }; };
+  const yearSave = k => { const o = OFFERS[k], fk = fkFor(k) && !(pp && k === upTier); const m = fk ? o.fm : o.m, y = fk ? o.fy : o.y; return { m, y, save: m * 12 - y, months: Math.round((m * 12 - y) / m) }; };
   const ys = OFFERS[upTier] && !pp ? yearSave(upTier) : null;
   const html = `<div class="shead"><h3>${pwFlow ? "Passez au Pro" : "Choisir mon offre"}</h3>${closeBtn}</div>${ready}
     ${(() => { const an = S.analyse || readAnalyse(); return an && an.totalAn && !join ? `<p class="devnet" style="margin-top:8px">${myName() ? esc(myName()) + ", votre" : "Votre"} estimation : jusqu'à <b>~${an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher.${an.team && upTier === "equipe" ? ` Avec vos filleuls : ${eur(founder ? OFFERS.equipe.fm : OFFERS.equipe.m)} par mois chacun${founder ? " (prix fondateur)" : ""}.` : ""}</p>` : ""; })()}
     <p class="lede" style="margin-top:8px">${invited ? `<b>Invitation : 1 mois offert</b>, rien n'est prélevé pendant ce mois. Ensuite, sans engagement` : `${firstEuro(upTier) ? "<b>1er mois à 1 €</b>, puis sans engagement" : "<b>Sans engagement</b>"} : tout est débloqué dès aujourd'hui`}, et vous résiliez en ligne en 3 clics quand vous voulez.</p>
     ${founder ? `<div class="ofound"><span><b>${esc(F.label)}</b>${esc(F.terms)}</span></div>` : ""}
     <div class="seg oftog" hidden><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
-    <div class="ofrs">${(upTier === "equipe" ? ["equipe"] : Object.keys(OFFERS).filter(k => k !== "equipe")).map(card).join("")}</div>
-    ${upTier !== "equipe" ? `<p class="hint" style="margin:8px 2px 0">Vous êtes dans une équipe ? L'offre Équipe (${eur(OFFERS.equipe ? (fkFor("equipe") ? OFFERS.equipe.fm : OFFERS.equipe.m) : 0)}/mois) se prend avec le lien de votre responsable.</p>` : ""}
+    <div class="ofrs">${(privInfo && privInfo.team && upTier === "equipe" ? ["equipe"] : Object.keys(OFFERS)).map(card).join("")}</div>
+    ${false && upTier !== "equipe" ? `<p class="hint" style="margin:8px 2px 0">Vous êtes dans une équipe ? L'offre Équipe (${eur(OFFERS.equipe ? (fkFor("equipe") ? OFFERS.equipe.fm : OFFERS.equipe.m) : 0)}/mois) se prend avec le lien de votre responsable.</p>` : ""}
     ${ONE_PRICE() && !(privInfo && privInfo.team) ? `<label class="ofopt ${upTier === "equipe" ? "on" : ""}" style="margin-top:10px"><input type="checkbox" data-act="upTeamTog" ${upTier === "equipe" ? "checked" : ""}><span><b>J'ai une équipe, ou je veux en créer une</b><small>Même prix. Vous recevez votre lien d'équipe, chaque personne paie sa part, et dès ${(PRICING.leader && PRICING.leader.freeAt) || 5} personnes qui paient, votre abonnement est offert.</small></span></label>` : ""}
     ${team}
     <div class="ofopts">
