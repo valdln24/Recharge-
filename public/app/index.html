@@ -4470,7 +4470,7 @@ function viewToday() {
   h += followToday();
   h += briefingHTML();
   h += copDueHTML();
-  h += tasksHTML();
+  h += dailyCard() + tasksHTML();
   const keys = list.map(x => x.k);
   if (!keys.includes(openCard) && openCard !== "none") openCard = keys[0] || null;
   if (coachF) h += `<p class="hint" style="margin-top:14px">Filtre : <b>${DOMAINS[coachF][1]}</b> · <button class="linkbtn" style="display:inline;margin:0" data-act="coachF" data-d="${coachF}">tout afficher</button></p>`;
@@ -5258,6 +5258,7 @@ function viewSettings() {
   h += section("Rappels et appli") + `<div class="card pad">
     ${session && session.paid ? `${tog("setDigest", "Recevoir mon plan du jour par email le matin, quand il y a des clients à relancer", S.digestOn !== false)}` : ""}
     ${tog("setBkReminder", "Me rappeler de sauvegarder après 7 jours", S.settings.bkReminder !== false)}
+    <button class="btn soft" style="margin-top:12px" data-act="dailyOpen">Mon point Recharge dans mon agenda${S.settings.dailyCal ? " · " + esc(S.settings.calTime || "09:00") : ""}</button>
     <button class="btn soft" style="margin-top:12px" data-act="homeHelp">📲 Installer l'appli sur l'écran d'accueil</button>
     <button class="btn soft" style="margin-top:8px" data-act="obOpen">👋 Revoir l'accueil de démarrage</button></div>`;
   h += section("Mes produits", realProducts().length) + `<div class="card pad">
@@ -6450,22 +6451,25 @@ function actLabel(a) {
 }
 function coachActs(m, i) {
   const A = (m.res && m.res.actions) || []; if (!A.length || m.ex) return "";
-  return `<div class="cacts">${A.map((a, j) => a.done ? `<span class="cact done">${icn("check")} ${esc(a.done)}</span>` : `<button class="cact" data-act="coachAct" data-i="${i}" data-j="${j}">${icn("spark")}<span>${esc(actLabel(a))}</span></button>`).join("")}</div>`;
+  return `<div class="cacts">${A.map((a, j) => a.done ? `<span class="cact done">${icn("check")} ${esc(a.done)}</span>${a.cal ? `<button class="cact" data-act="cal" data-t="${esc(a.cal.title)}" data-d="${esc(a.cal.date)}" data-n="${esc(a.cal.notes || "")}"><span>Ajouter à mon agenda</span></button>` : ""}` : `<button class="cact" data-act="coachAct" data-i="${i}" data-j="${j}">${icn("spark")}<span>${esc(actLabel(a))}</span></button>`).join("")}</div>`;
 }
 function addTask(text, date, who) { S.tasks = S.tasks || []; S.tasks.push({ id: uid(), text: text.slice(0, 140), date, who: who || "", createdAt: today() }); }
 function runCoachAct(m, a) {
   const snap = snapshot(), date = addDays(today(), a.jours || 0), p = a.nom ? findByName(a.nom) : null;
   if (a.type === "rappel") {
-    if (p && S.prospects.includes(p) && p.status === "open") { p.next = date; save(); toast(`${firstName(p.name)} : rappel le ${fmt(date)}`, snap); return "Rappel prévu"; }
-    addTask(`Recontacter ${a.nom}${a.note ? " : " + a.note : ""}`, date, p ? p.id : ""); save(); toast(`Rappel ajouté pour le ${fmt(date)}`, snap); return "Rappel prévu";
+    if (p && S.prospects.includes(p) && p.status === "open") { p.next = date; save(); toast(`${firstName(p.name)} : rappel le ${fmt(date)}`, snap); calOffer(`Relancer ${p.name}`, date, a.note); return "Rappel prévu"; }
+    addTask(`Recontacter ${a.nom}${a.note ? " : " + a.note : ""}`, date, p ? p.id : ""); save(); toast(`Rappel ajouté pour le ${fmt(date)}`, snap); calOffer(`Recontacter ${a.nom}`, date, a.note); return "Rappel prévu";
   }
   if (a.type === "prospect") { if (p) { openSheet(""); closeSheet(); S.prospects.includes(p) ? openProspectForm(p.id) : openFiche(p.id); return ""; } openProspectForm(null, { name: a.nom, interest: a.note }); return ""; }
   if (a.type === "etape") { if (!p || !S.prospects.includes(p)) { toast(`${firstName(a.nom)} n'est pas dans vos prospects.`); return ""; } p.stage = a.etape; save(); toast(`${firstName(p.name)} : ${lbl(STAGES, a.etape)}`, snap); return "Étape changée"; }
   if (a.type === "partenaire") { proPre = null; openProForm(null, { name: a.nom, activity: a.note, nextWhat: "Proposer un partenariat", next: date }); return ""; }
-  if (a.type === "point") { const x = teamByName(a.nom); if (x) { fuSet(x.email, { at: date, goal: a.note || "" }); toast(`Point prévu avec ${firstName(a.nom)} le ${fmt(date)}`, snap); return "Point prévu"; }
+  if (a.type === "point") { const x = teamByName(a.nom); if (x) { fuSet(x.email, { at: date, goal: a.note || "" }); toast(`Point prévu avec ${firstName(a.nom)} le ${fmt(date)}`, snap); calOffer(`Point avec ${a.nom}`, date, a.note); return "Point prévu"; }
     addTask(`Point avec ${a.nom}${a.note ? " : " + a.note : ""}`, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); return "Ajouté"; }
-  addTask(a.note, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); return "Ajouté";
+  addTask(a.note, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); calOffer(a.note, date); return "Ajouté";
 }
+/* Après une action de Pépite datée : proposer de la mettre aussi dans l'agenda */
+let calLast = null;
+function calOffer(title, date, notes) { calLast = title ? { title, date, notes: notes || "" } : null; }
 /* Les tâches datées (proposées par Pépite ou notées à la main) dans « Aujourd'hui » */
 /* 15/12 · Agenda : ajouter un rappel, une relance ou un rendez-vous à Google Agenda (lien) ou à Apple Calendrier / Outlook (fichier .ics).
    Rien n'est envoyé à Recharge ni à Google : le lien ouvre l'agenda de la personne, le fichier est créé dans le téléphone. */
@@ -6473,16 +6477,16 @@ let calEv = null;
 const calD = d => d.replace(/-/g, "");
 function calTimes(ev) {
   if (!ev.hour) { const end = addDays(ev.date, 1); return { all: true, a: calD(ev.date), b: calD(end) }; }
-  const [h, m] = ev.hour.split(":").map(Number), t = new Date(ev.date + "T00:00:00"); t.setHours(h, m || 0); const e = new Date(t.getTime() + 45 * 60000);
+  const [h, m] = ev.hour.split(":").map(Number), t = new Date(ev.date + "T00:00:00"); t.setHours(h, m || 0); const e = new Date(t.getTime() + (ev.dur || 45) * 60000);
   const f = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
   return { all: false, a: f(t), b: f(e) };
 }
-function calGoogle(ev) { const t = calTimes(ev); return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title)}&dates=${t.a}/${t.b}&details=${encodeURIComponent((ev.notes ? ev.notes + "\n\n" : "") + "Noté dans Recharge")}`; }
+function calGoogle(ev) { const t = calTimes(ev); return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title)}&dates=${t.a}/${t.b}&details=${encodeURIComponent((ev.notes ? ev.notes + "\n\n" : "") + "Noté dans Recharge")}${ev.rrule ? "&recur=" + encodeURIComponent("RRULE:" + ev.rrule) : ""}`; }
 function calIcs(ev) {
   const t = calTimes(ev), x = v => String(v || "").replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Recharge//FR", "BEGIN:VEVENT", `UID:${uid()}@getrecharge.fr`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-    t.all ? `DTSTART;VALUE=DATE:${t.a}` : `DTSTART:${t.a}`, t.all ? `DTEND;VALUE=DATE:${t.b}` : `DTEND:${t.b}`, `SUMMARY:${x(ev.title)}`, `DESCRIPTION:${x((ev.notes ? ev.notes + "\n" : "") + "Noté dans Recharge")}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(ev.title)}`, t.all ? "TRIGGER:PT9H" : "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    t.all ? `DTSTART;VALUE=DATE:${t.a}` : `DTSTART:${t.a}`, t.all ? `DTEND;VALUE=DATE:${t.b}` : `DTEND:${t.b}`, ...(ev.rrule ? [`RRULE:${ev.rrule}`] : []), `SUMMARY:${x(ev.title)}`, `DESCRIPTION:${x((ev.notes ? ev.notes + "\n" : "") + "Noté dans Recharge")}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(ev.title)}`, t.all ? "TRIGGER:PT9H" : ev.rrule ? "TRIGGER:PT0M" : "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }
 function openCal(ev, lede) {
   calEv = ev;
@@ -6500,6 +6504,26 @@ function calDownload() {
   closeSheet(); toast("Ouvrez le fichier pour l'ajouter à votre agenda");
 }
 const calBtn = (title, date, hour, notes, label) => `<button class="btn soft" style="margin-top:8px" data-act="cal" data-t="${esc(title)}" data-d="${esc(date)}" data-h="${esc(hour || "")}" data-n="${esc(notes || "")}">${label || "Ajouter à mon agenda"}</button>`;
+/* Le point Recharge de chaque jour dans l'agenda : un événement qui revient tous les jours, à l'heure choisie (9:00 par défaut) */
+const dailyEv = () => ({ title: "Mon point Recharge (5 min)", date: today(), hour: S.settings.calTime || "09:00", dur: 15, rrule: "FREQ=DAILY",
+  notes: "Ouvrez Recharge : vos actions du jour vous attendent, le message est prêt. https://getrecharge.fr/app/" });
+function openDaily() {
+  calEv = dailyEv();
+  openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>Mon point Recharge, chaque jour</span></h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">5 minutes chaque jour dans votre agenda : qui recontacter, le message est prêt. Votre agenda vous le rappelle à l'heure choisie.</p>
+    <label class="field"><span>À quelle heure ?</span><input class="input" type="time" id="calTime" value="${esc(calEv.hour)}"></label>
+    <a class="btn primary" id="calG" style="margin-top:12px" href="${esc(calGoogle(calEv))}" target="_blank" rel="noopener" data-act="calDaily">Google Agenda</a>
+    <button class="btn soft" style="margin-top:8px" data-act="calDailyIcs">Apple Calendrier, Outlook ou autre</button>
+    <p class="hint" style="margin-top:10px">Pour changer l'heure plus tard : modifiez l'événement dans votre agenda, ou revenez ici (Menu › Réglages › Rappels et appli), choisissez la nouvelle heure, ajoutez-le et supprimez l'ancien.</p>
+    <button class="linkbtn" data-act="calDailyNo">Non merci</button>`);
+  const ti = document.getElementById("calTime");
+  ti.addEventListener("change", () => { S.settings.calTime = ti.value || "09:00"; save(); calEv = dailyEv(); document.getElementById("calG").href = calGoogle(calEv); });
+}
+function dailyCard() {
+  if (DEMO || S.settings.dailyCal || S.settings.dailyCalNo) return "";
+  return `<div class="fu-card today"><div style="min-width:0"><b>Un point Recharge chaque jour dans votre agenda ?</b><small>5 minutes à ${esc(S.settings.calTime || "09:00")}, l'heure se change. Google, Apple ou Outlook.</small></div>
+    <div style="display:flex;gap:6px;flex:none"><button class="chip" data-act="dailyOpen">Ajouter</button><button class="chip" data-act="calDailyNo">Non</button></div></div>`;
+}
 function tasksHTML() {
   const L = (S.tasks || []).filter(t => !t.done && t.date <= today()).sort((a, b) => a.date.localeCompare(b.date));
   if (!L.length) return "";
@@ -7289,14 +7313,15 @@ function pepGo(go) {
 /* Pépite : « rappelle-moi d'appeler Karim jeudi » → une tâche datée, affichée dans Aujourd'hui le bon jour */
 const PEP_DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 function pepRemindParse(raw, n) {
-  if (!/^(rappelle|rappel|pense a|penser a|n oublie|noublie|a faire|tache|note de|je dois|il faut que je|faut que je)/.test(n)) return null;
+  if (!/^(rappelle|rappel|pense a|penser a|n oublie|noublie|a faire|tache|note de|je dois|il faut que je|faut que je|rdv|rendez vous)/.test(n) && !/\bagenda\b|\bcalendrier\b/.test(n)) return null;
   let date = today(), m;
   if (/apres ?demain/.test(n)) date = addDays(today(), 2);
   else if (/\bdemain\b/.test(n)) date = addDays(today(), 1);
   else if ((m = n.match(/dans (\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|dix) (jour|semaine|mois)/))) { const k = NUMW[m[1]] || +m[1] || 1; date = addDays(today(), k * (m[2] === "semaine" ? 7 : m[2] === "mois" ? 30 : 1)); }
   else if ((m = n.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/))) { const d = new Date(today() + "T12:00:00"), want = PEP_DAYS.indexOf(m[1]); let k = (want - d.getDay() + 7) % 7; if (!k) k = 7; date = addDays(today(), k); }
   else { const fd = parseDateFR(raw); if (fd && fd >= today()) date = fd; }
-  let text = raw.replace(/^\s*(rappelle[- ]?moi|rappel|pense à|penser à|n'?oublie pas|à faire|tâche|note|je dois|il faut que je|faut que je)\s*:?\s*(de |d'|qu'il faut |que je dois )?/i, "")
+  let text = raw.replace(/\s*(ajoute[rz]?|mets?|mettre|note[rz]?|inscris)?\s*(ça |le |la |un |une )?(à|a|dans|sur) (mon|l') ?(agenda|calendrier)\s*:?\s*/i, " ").replace(/^\s*(ajoute[rz]?|mets?|note[rz]?)\s*:?\s*/i, "").trim();
+  text = text.replace(/^\s*(rappelle[- ]?moi|rappel|pense à|penser à|n'?oublie pas|à faire|tâche|note|je dois|il faut que je|faut que je)\s*:?\s*(de |d'|qu'il faut |que je dois )?/i, "")
     .replace(/\s*\b(après-demain|apres demain|demain|aujourd'hui|(ce |le )?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( prochain)?|dans \S+ (jours?|semaines?|mois))\b/gi, "").trim();
   const hm = text.match(/\s*(?:à|a|vers)?\s*\b(\d{1,2})\s*h\s*(\d{2})?\b/i); let hour = "";
   if (hm && +hm[1] < 24) { hour = `${pad(+hm[1])}:${hm[2] || "00"}`; text = text.replace(hm[0], "").trim(); }
@@ -8605,9 +8630,13 @@ const actions = {
   introOpen: el => openIntroForm(el.dataset.id),
   introArchive: el => { const i = (S.intros || []).find(z => z.id === el.dataset.id); if (!i) return; const snap = snapshot(); i.archived = today(); save(); closeSheet(); render(); toast("Mise en relation retirée", snap); },
   tcPer: el => { tcPer = +el.dataset.d; if (tab === "team") { const y = scrollY; render(); window.scrollTo(0, y); return; } const sh = sheetEl.querySelector(".sheet.tcsheet"), y = sh ? sh.scrollTop : 0; tcRender(); const s2 = sheetEl.querySelector(".sheet.tcsheet"); if (s2) s2.scrollTop = y; },
-  coachAct: el => { const m = chat[+el.dataset.i], a = m && m.res && m.res.actions && m.res.actions[+el.dataset.j]; if (!a) return; const r = runCoachAct(m, a); if (r) { a.done = r; render(); } },
+  coachAct: el => { const m = chat[+el.dataset.i], a = m && m.res && m.res.actions && m.res.actions[+el.dataset.j]; if (!a) return; calLast = null; const r = runCoachAct(m, a); if (r) { a.done = r; if (calLast) a.cal = calLast; render(); } },
   cal: el => openCal({ title: el.dataset.t, date: el.dataset.d || today(), hour: el.dataset.h || "", notes: el.dataset.n || "" }),
   calIcs: () => calDownload(),
+  dailyOpen: () => openDaily(),
+  calDaily: () => { S.settings.dailyCal = today(); save(); setTimeout(() => { closeSheet(); render(); }, 300); },
+  calDailyIcs: () => { S.settings.dailyCal = today(); save(); calDownload(); render(); },
+  calDailyNo: () => { S.settings.dailyCalNo = today(); save(); closeSheet(); render(); },
   calDone: () => setTimeout(closeSheet, 300),
   taskDone: el => { const t = (S.tasks || []).find(z => z.id === el.dataset.id); if (!t) return; const snap = snapshot(); t.done = today(); save(); render(); toast("Bravo, c'est fait", snap); },
   pView: el => { pView = el.dataset.v; render(); },
