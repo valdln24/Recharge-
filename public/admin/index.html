@@ -85,6 +85,8 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     <h2>Équipes</h2>
     <p style="margin:0 0 12px"><a href="/app/?demo&grand" target="_blank" rel="noopener" style="display:inline-block;padding:9px 14px;border-radius:12px;background:#F47732;color:#fff;font-weight:700;text-decoration:none">Ouvrir le compte d'exemple complet</a> <a href="/app/?exemple-equipe" target="_blank" rel="noopener" style="display:inline-block;padding:9px 14px;border-radius:12px;background:#fff;color:#F47732;border:1px solid #F47732;font-weight:700;text-decoration:none">Équipe d'exemple seule</a><br><span class="muted">Pour une visio : 56 clients, plus de 160 prospects, 14 mois de ventes, une équipe de 34 personnes et tous les indicateurs. Tout est fictif, rien n'est enregistré, réservé au back-office.</span></p>
     <p class="muted" style="margin:-4px 0 12px">Créez une équipe pour une tête de réseau : vous obtenez son code et son lien. Chaque membre paie sa part au prix Équipe ; la ou le responsable touche 25 % de ce que paie chaque membre (recommandation), et chaque membre touche 25 % sur les personnes qu'il recommande. Pour un prix réservé à une équipe, créez un code privé relié à cette équipe (carte Codes privés).</p>
+    <details style="margin:0 0 12px"><summary><b>Demandes d'affiliation entre équipes</b> <span class="muted" id="afN"></span></summary><div id="afL" class="muted" style="margin-top:8px">Chargement…</div>
+      <p class="muted" style="margin:8px 0 0">Une personne demande à placer une équipe sous elle ; seule la tête de réseau de cette équipe peut accepter. En cas de litige, vous pouvez trancher avec « Rattacher à un réseau ».</p></details>
     <form id="fTeam">
       <div class="gift"><input id="tEmail" type="email" placeholder="Email de la tête de réseau" required aria-label="Email de la tête de réseau">
         <input id="tName" maxlength="60" placeholder="Nom de l'équipe" required aria-label="Nom de l'équipe"></div>
@@ -249,6 +251,14 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     }).catch(function () {});
   });
   function teams() {
+    api("GET", "admin/affil").then(function (j) {
+      var st = { open: "en attente", accepted: "acceptée", refused: "refusée", cancelled: "annulée" }, open = j.requests.filter(function (r) { return r.status === "open"; }).length;
+      $("afN").textContent = "· " + j.requests.length + " demande(s)" + (open ? ", " + open + " en attente" : "");
+      $("afL").innerHTML = j.requests.length ? "<table><tbody>" + j.requests.map(function (r) {
+        return "<tr><td><b>" + esc(r.from_name || r.from_email || "?") + "</b> (" + esc(r.from_team || "") + ")<br><span class='muted'>veut placer sous elle</span> <b>" + esc(r.to_team || "?") + "</b> <span class='muted'>(" + esc(r.to_email || "") + ")</span>" +
+          (r.note ? "<br><i>« " + esc(r.note) + " »</i>" : "") + "</td><td>" + (st[r.status] || r.status) + "</td><td>" + new Date(r.created_at).toLocaleDateString("fr-FR") + "</td></tr>";
+      }).join("") + "</tbody></table>" : "Aucune demande pour l'instant.";
+    }).catch(function () { $("afL").textContent = "Indisponible."; });
     api("GET", "admin/teams").then(function (j) {
       var t = j.teams || []; window.__teams = t;
       var keep = $("cTeam").value; $("cTeam").innerHTML = "<option value=''>Offre Pro seule (sans équipe)</option>" + t.filter(function (x) { return !x.merged_into; }).map(function (x) { return "<option value='" + esc(x.code) + "'>Équipe " + esc(x.name) + "</option>"; }).join(""); $("cTeam").value = keep;

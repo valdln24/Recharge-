@@ -2326,7 +2326,7 @@ function grandTeamData() {
   [["Aurélie", 130], ["Mélanie", 60]].forEach(([n, j]) => add(n, nadia, j));
   M.push({ email: "spot1@x", name: "Valérie", up: "moi@x", spot: true, manual: { month: d(0).slice(0, 7), ca: 340, v: 9, nc: 2, rec: 1 }, stats: null });
   M.push({ email: "spot2@x", name: "Justine", up: julie, spot: true, manual: { month: d(0).slice(0, 7), ca: 180, v: 5, nc: 1, rec: 0 }, stats: null });
-  return { demo: true, owner: true, name: "Les Étoiles (exemple)", members: M, gains: { month: 186 } };
+  return { demo: true, owner: true, name: "Les Étoiles (exemple)", members: M, gains: { month: 186 }, arrivals: [{ email: "clara@x", name: "Clara" }] };
 }
 const demoBar = () => `<div class="card pad" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px dashed rgba(244,119,50,.5)"><span class="small"><b>Équipe d'exemple</b> · rien n'est réel ni enregistré</span>${DEMO ? "" : `<button class="btn sm soft" data-act="teamDemoOff">Quitter l'exemple</button>`}</div>`;
 function spiderGroups(members) {
@@ -2633,6 +2633,15 @@ function tcPay(t) {
 function tcRequests(t) {
   let h = (t.requests || []).map(r => `<div class="tp-req"><b>${esc(r.name)} demande à ranger des personnes sous sa place</b><p>« ${esc(r.note)} »</p>
     <div style="display:flex;gap:8px"><button class="btn sm primary" data-act="reqOpen" data-id="${esc(r.id)}">Ranger</button><button class="btn sm soft" data-act="reqNo" data-id="${esc(r.id)}">Refuser</button></div></div>`).join("");
+  /* Avis d'arrivée : personne n'est rangé sans que sa responsable l'ait vu */
+  h += (t.arrivals || []).map(a => `<div class="tp-req"><b>${esc(a.name)} vient d'arriver sous vous</b><p>Cette personne est arrivée avec votre lien d'équipe. Si ce n'est pas sa bonne place, rangez-la sous la bonne responsable.</p>
+    <div style="display:flex;gap:8px"><button class="btn sm primary" data-act="arrOk" data-e="${esc(a.email)}">C'est bon</button><button class="btn sm soft" data-act="arrMove" data-e="${esc(a.email)}">La ranger ailleurs</button></div></div>`).join("");
+  /* Demandes d'affiliation reçues : une personne indique être au-dessus de mon équipe */
+  h += (t.affilIn || []).map(r => `<div class="tp-req"><b>${esc(r.name)}${r.team ? ` (réseau « ${esc(r.team)} »)` : ""} demande à placer votre équipe sous elle</b>${r.note ? `<p>« ${esc(r.note)} »</p>` : ""}
+    <p>Si vous acceptez, toute votre équipe passe sous elle. Vous restez responsable de votre équipe, personne ne perd rien, vos clients restent à vous. Rien ne change sans votre accord.</p>
+    <div style="display:flex;gap:8px"><button class="btn sm primary" data-act="affilYes" data-id="${esc(r.id)}" data-n="${esc(r.name)}">Accepter</button><button class="btn sm soft" data-act="affilNo" data-id="${esc(r.id)}">Refuser</button></div></div>`).join("");
+  h += (t.affilOut || []).filter(r => r.status !== "cancelled").map(r => `<div class="tp-req mine"><b>${r.status === "open" ? `Demande envoyée à l'équipe « ${esc(r.team)} »` : r.status === "accepted" ? `L'équipe « ${esc(r.team)} » a accepté : elle est sous vous` : `L'équipe « ${esc(r.team)} » a refusé`}</b>
+    ${r.status === "open" ? `<p>Sa tête de réseau a reçu votre demande, dans l'appli et par email. Rien ne bouge tant qu'elle n'a pas répondu.</p><button class="linkbtn" style="margin:0" data-act="affilCancel" data-id="${esc(r.id)}">Annuler la demande</button>` : ""}</div>`).join("");
   if (t.myRequest) h += `<div class="tp-req mine"><b>Votre demande est envoyée</b><p>« ${esc(t.myRequest.note)} » : votre responsable va ranger ces personnes sous vous.</p><button class="linkbtn" style="margin:0" data-act="placeReqCancel">Annuler la demande</button></div>`;
   return h;
 }
@@ -2896,6 +2905,9 @@ function tcRender(asPage) {
       <button class="btn soft" data-act="spotNew" data-e="${esc(e)}">Ajouter un partenaire sans Recharge</button>
       <p class="tc-note">Pour une personne de votre réseau qui n'a pas encore Recharge : sa place est prête dans l'organigramme, et elle la prend avec le lien que vous lui envoyez.</p>
       ${isRoot && !t.owner && (t.lineage || []).length ? `<button class="btn soft" style="margin-top:8px" data-act="placeReq">Mes personnes ne sont pas sous moi</button>` : ""}
+      ${isRoot ? `<button class="btn soft" style="margin-top:8px" data-act="affilNew">Une équipe existante est sous moi</button>
+      <p class="tc-note">Pour une équipe déjà sur Recharge, avec sa propre tête de réseau : vous lui envoyez une demande, elle accepte ou refuse.</p>` : ""}
+      <button class="btn soft" style="margin-top:8px" data-act="affilGuide">Comment s'affilier (à montrer en visio)</button>
       ${kids.length ? `<button class="btn soft" style="margin-top:8px" data-act="tcRename" data-e="${esc(e)}">${T.by.get(e) && T.by.get(e).group ? "Renommer cette équipe" : "Donner un nom à cette équipe"}</button>` : ""}
       ${kids.length ? `<div class="card list" style="margin-top:8px">${kids.map(x => `<div class="row" style="align-items:center"><span style="min-width:0"><b style="font-weight:700">${esc(tmName(x.email))}</b>${T.isTeam(x.email) && T.name(x.email) !== tmName(x.email) ? ` <small>· ${esc(T.name(x.email))}</small>` : T.isTeam(x.email) ? ` <small>· son équipe</small>` : ""}</span><button class="chip" style="flex:none" data-act="teamMove" data-e="${esc(x.email)}">Déplacer</button></div>`).join("")}</div>` : ""}
       ${kids.length ? `<button class="btn soft" style="margin-top:8px" data-act="teamCoach">Demander au coach comment faire progresser ${isRoot ? "mon équipe" : "cette équipe"}</button>` : ""}
@@ -2911,7 +2923,7 @@ function tcRender(asPage) {
     const seg = alone ? "" : `<div class="tc-seg tp-seg">${[["today", "Aujourd'hui"], ["org", "Organigramme"], ["res", "Résultats"], ["admin", "Gérer"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="tcTab" data-k="${k}">${l}</button>`).join("")}</div>`;
     const hero = head.replace(/^<div class="shead">[\s\S]*?<\/div>/, "").split('<div class="tc-seg">')[0];
     return `<div class="tp"><div class="tp-top"><h1 class="title">Mon équipe</h1><span class="tp-role">${role}</span></div>
-      ${hero}${tcRequests(t)}${seg}<div style="padding-bottom:8px">${alone ? teamStart(t, msgTxt) + `<button class="btn soft" style="margin-top:12px" data-act="spotNew" data-e="${esc(T.root)}">Ajouter un partenaire sans Recharge</button>` : body}</div></div>`;
+      ${hero}${tcRequests(t)}${seg}<div style="padding-bottom:8px">${alone ? teamStart(t, msgTxt) + `<button class="btn soft" style="margin-top:12px" data-act="spotNew" data-e="${esc(T.root)}">Ajouter un partenaire sans Recharge</button><button class="btn soft" style="margin-top:8px" data-act="affilNew">Une équipe existante est sous moi</button><button class="btn soft" style="margin-top:8px" data-act="affilGuide">Comment s'affilier</button>` : body}</div></div>`;
   }
   const html = head + `<div style="padding-bottom:8px">${body}</div>`;
   const cur = sheetEl.querySelector(".sheet.tcsheet");
@@ -2919,6 +2931,30 @@ function tcRender(asPage) {
   else { openSheet(html); const sh = sheetEl.querySelector(".sheet"); if (sh) sh.classList.add("tcsheet"); }
 }
 /* Équipe toute neuve : 3 étapes, rien d'autre à comprendre */
+/* « Comment s'affilier » : les 5 cas, en mots simples, à montrer en visio */
+function openAffilGuide() {
+  const C = [["Le cas normal", "Chaque personne a son lien d'équipe (Équipe › Gérer). Quelqu'un qui s'inscrit avec le lien de Julie arrive sous Julie, tout seul. Julie reçoit « Léa vient d'arriver sous vous » : « C'est bon » ou « La ranger ailleurs »."],
+    ["Le dessous arrive avant le dessus", "Léa est sur Recharge, mais sa responsable Sophie pas encore. La personne du dessus crée une place en attente au nom de Sophie (« Ajouter un partenaire sans Recharge ») et range Léa dessous. Sophie reçoit le lien de sa place : quand elle l'ouvre, elle prend sa case, Léa est sous elle."],
+    ["Quelqu'un est mal rangé", "Seules les personnes au-dessus peuvent déplacer quelqu'un, et seulement dans leur partie. Un membre ne peut pas se déplacer lui-même : il fait une demande (« Mes personnes ne sont pas sous moi »), la responsable du dessus range d'un appui."],
+    ["Une équipe entière est sous moi", "Une tête de réseau déjà sur Recharge est en réalité sous vous ? Équipe › Gérer › « Une équipe existante est sous moi » : vous tapez le code de son équipe, elle reçoit la demande dans l'appli et par email, et elle accepte ou refuse. Rien ne bouge sans son accord."],
+    ["Je rejoins un réseau plus grand", "Vous êtes tête de réseau et vous rejoignez la personne du dessus : ouvrez son lien d'équipe, « Rejoindre avec mon équipe ». Toute votre équipe passe dessous, vous en restez responsable."]];
+  openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>Comment s'affilier</span></h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">« Inscrivez-vous avec le lien de la personne qui vous a fait venir. Si elle n'est pas encore sur Recharge, on lui garde sa place, et tout se range quand elle arrive. »</p>
+    <ol class="pephelp">${C.map(([h, x]) => `<li><b>${esc(h)}</b><br>${esc(x)}</li>`).join("")}</ol>
+    <div class="tc-h">Les règles</div>
+    <p class="hint">Chacun ne gère que ce qui est sous lui. Personne ne voit les équipes d'à côté. Au-dessus de soi, on ne voit que les prénoms. Les clients ne sont jamais visibles, pour personne. Recharge ne peut pas vérifier l'organigramme d'une marque : la preuve, c'est l'accord de la personne concernée.</p>
+    <button class="btn soft" style="margin-top:12px" data-act="close">J'ai compris</button>`);
+}
+function openAffilNew() {
+  if (teamDemo) return toast("Équipe d'exemple : rien n'est enregistré.");
+  openSheet(`<div class="shead"><h3>Une équipe existante est sous moi</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:8px">Sa tête de réseau reçoit votre demande dans l'appli et par email. Si elle accepte, toute son équipe passe sous vous ; elle en reste responsable. Rien ne bouge sans son accord.</p>
+    <label class="field"><span>Code de son équipe</span><input class="input" id="afCode" maxlength="12" autocomplete="off" placeholder="ex. : K7Q2MA" style="text-transform:uppercase"></label>
+    <p class="hint" style="margin-top:-4px">Elle le trouve dans Équipe › Gérer (ou c'est la fin de son lien d'équipe).</p>
+    <label class="field"><span>Un mot pour elle <i>· facultatif</i></span><textarea class="input" id="afNote" rows="2" maxlength="300" placeholder="ex. : Je suis ta marraine chez [marque] depuis 2023, on se range ensemble ?"></textarea></label>
+    <button class="btn orange" style="margin-top:12px" data-act="affilSend">Envoyer la demande</button>
+    <button class="linkbtn" data-act="affilGuide">Comment s'affilier</button>`);
+}
 function teamStart(t, msgTxt) {
   const st = (n, title, txt, btn) => `<div class="card pad" style="margin-top:10px;display:flex;gap:12px;align-items:flex-start"><b class="num" style="flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent,#e8590c);color:#fff;display:grid;place-items:center">${n}</b><span style="min-width:0"><b>${title}</b><br><small class="hint" style="margin:0">${txt}</small>${btn || ""}</span></div>`;
   return `<h4 style="margin:16px 0 0">Démarrer votre équipe en 3 étapes</h4>
@@ -7480,6 +7516,7 @@ const HELP = [
       ? ["Vous êtes déjà dans l'équipe. Si vous n'êtes pas sous la bonne personne, faites une demande : la responsable vous range d'un appui.", "Onglet Équipe › Gérer › « Mes personnes ne sont pas sous moi ».", "Ou demandez directement à votre responsable de vous déplacer."]
       : ["Demandez son lien d'équipe à la personne au-dessus de vous.", "Ouvrez ce lien : vous arrivez directement sous elle.", "Déjà inscrit ? Menu › Mon équipe › « Collez votre lien d'équipe »."],
     b: () => inTeam() ? "Demander à être déplacé" : "Coller mon lien d'équipe", go: () => { closeSheet(); inTeam() ? openPlaceReq() : openTeam(); } },
+  { k: /affili|s affilier|une equipe (existante |deja )?(est )?sous moi|equipe sous moi|organigramme de la marque|mettre (une |son |mon )?equipe sous/, t: "Comment s'affilier", s: () => ["Le cas normal : on s'inscrit avec le lien de la personne qui nous a fait venir.", "Une personne pas encore sur Recharge : on lui garde une place en attente.", "Une équipe déjà sur Recharge est sous vous : Équipe › Gérer › « Une équipe existante est sous moi », elle accepte ou refuse."], b: "Voir les 5 cas", go: () => { closeSheet(); openAffilGuide(); } },
   { k: /recommand.{0,25}recharge|recharge.{0,25}recommand|parrain.{0,25}recharge|25 ?%|25 pour ?cent|gagner (de l argent )?avec recharge|lien de recommandation|programme de recommandation/, t: "Recommander Recharge", s: () => [
       "Menu › Recommander : vous y trouvez votre lien personnel.", "Envoyez-le (WhatsApp, message…) à une personne qui vend à domicile.",
       `Vous touchez ${Math.round(PRICING.recommendation.rate * 100)} % de ce qu'elle paie, chaque mois, tant qu'elle reste abonnée : d'abord en réduction de votre abonnement, puis par virement dès 20 €.`],
@@ -8530,6 +8567,17 @@ const actions = {
   placeReq: () => openPlaceReq(),
   placeReqGo: async () => { const n = (document.getElementById("prNote") || {}).value || "";
     try { await api("POST", "team/request", { note: n.trim() }); toast("Demande envoyée ✅"); openTeam(); } catch (e) { toast(e.message); } },
+  affilGuide: () => openAffilGuide(),
+  affilNew: () => openAffilNew(),
+  affilSend: async () => { const c = document.getElementById("afCode").value.trim(); if (c.replace(/[^A-Za-z0-9]/g, "").length < 4) return toast("Tapez le code de son équipe.");
+    try { const r = (c.match(/rejoindre=([A-Za-z0-9]+)/) || [])[1] || c; const j = await api("POST", "team/affil", { code: r, note: document.getElementById("afNote").value });
+      closeSheet(); toast(`Demande envoyée à l'équipe « ${j.name} »`); teamAt = 0; teamRefresh(); } catch (e) { toast(e.message); } },
+  affilYes: async el => { if (!confirm(`Placer toute votre équipe sous ${el.dataset.n} ? Vous restez responsable de votre équipe, personne ne perd rien.`)) return;
+    try { const j = await api("POST", "team/affil", { decide: el.dataset.id, accept: true }); toast(`C'est fait : votre équipe est dans le réseau « ${j.name} »`); teamAt = 0; teamData = undefined; spiderTeam = null; teamRefresh(); render(); } catch (e) { toast(e.message); } },
+  affilNo: async el => { if (!confirm("Refuser cette demande ? Rien ne bouge.")) return; try { await api("POST", "team/affil", { decide: el.dataset.id, accept: false }); toast("Demande refusée."); teamAt = 0; teamRefresh(); } catch (e) { toast(e.message); } },
+  affilCancel: async el => { try { await api("POST", "team/affil", { cancel: el.dataset.id }); toast("Demande annulée."); teamAt = 0; teamRefresh(); } catch (e) { toast(e.message); } },
+  arrOk: async el => { if (teamDemo) { toast("Équipe d'exemple : rien n'est enregistré."); return; } try { await api("POST", "team/arrival", { email: el.dataset.e }); const t = teamData || spiderTeam; if (t && t.arrivals) t.arrivals = t.arrivals.filter(a => a.email !== el.dataset.e); render(); toast("C'est noté."); } catch (e) { toast(e.message); } },
+  arrMove: el => { if (!spiderTeam && teamData) spiderTeam = teamData; actions.teamMove(el); },
   placeReqCancel: async () => { try { await api("POST", "team/request", { cancel: true }); openTeam(); } catch (e) { toast(e.message); } },
   reqOpen: el => openReqAnswer(el.dataset.id),
   reqYes: async el => { const emails = [...document.querySelectorAll(".raKid:checked")].map(x => x.value); if (!emails.length) return toast("Cochez au moins une personne.");

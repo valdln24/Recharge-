@@ -290,6 +290,11 @@ export async function adminRoute(p, m, request, env, url, h) {
 
   // Recommandation à 25 % : montants à verser (dès 20 €), IBAN en clair pour le virement, puis « Marquer comme versé »
   /* 15/12 · Recommandation à 25 % : est-elle bien branchée ? (présence des secrets seulement, jamais leur valeur) */
+  if (p === "/api/admin/affil" && m === "GET") {   // demandes d'affiliation entre équipes : qui demande, à quelle équipe, réponse
+    let rows = []; try { rows = (await env.DB.prepare(`SELECT a.id, a.status, a.note, a.created_at, a.decided_at, f.email AS from_email, f.display_name AS from_name, ft.name AS from_team, tt.name AS to_team, o.email AS to_email
+      FROM affil_requests a LEFT JOIN users f ON f.id = a.from_user LEFT JOIN teams ft ON ft.id = a.from_team LEFT JOIN teams tt ON tt.id = a.to_team LEFT JOIN users o ON o.id = tt.owner_id ORDER BY a.created_at DESC LIMIT 50`).all()).results || []; } catch (e) { rows = []; }
+    return json({ requests: rows });
+  }
   if (p === "/api/admin/rec-status" && m === "GET") {
     const one = async (sql, ...b) => { try { return (await env.DB.prepare(sql).bind(...b).first()) || {}; } catch { return {}; } };
     const g = await one("SELECT COUNT(*) AS n, MAX(created_at) AS last, SUM(CASE WHEN statut != 'annule' THEN montant ELSE 0 END) AS total FROM gains");

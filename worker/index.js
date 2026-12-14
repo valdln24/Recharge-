@@ -115,6 +115,8 @@ async function route(request, env, url, ctx) {
   if (p === "/api/rec" && m === "GET") return recInfo(request, env, url);
   if (p === "/api/rec/iban" && m === "POST") return recIban(request, env);
   if (p === "/api/team/lead-request" && m === "POST") return teamLeadRequest(request, env);
+  if (p === "/api/team/affil" && m === "POST") return teamAffil(request, env, url);
+  if (p === "/api/team/arrival" && m === "POST") return teamArrival(request, env);
   if (p === "/api/auth/request" && m === "POST") return requestLink(request, env, url);
   if (p === "/api/auth/verify" && m === "POST") return verifyLink(request, env);
   if (p === "/api/auth/logout" && m === "POST") return logout(request, env);
@@ -674,7 +676,7 @@ async function teamInfo(request, env, url) {
   const t = await env.DB.prepare("SELECT id, name, owner_id, code FROM teams WHERE id = ?").bind(u.team_id).first();
   if (!t) return json({ team: null });
   const owner = t.owner_id === u.id, min = TIERS.equipe.minSeats;
-  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name, spot_token, spot_info FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
+  const members = await env.DB.prepare("SELECT id, email, plan, created_at, last_seen_at, trial_end, referred_by, team_share, group_name, display_name, spot_token, spot_info, arrival_ok FROM users WHERE team_id = ? ORDER BY created_at").bind(t.id).all();
   const T = Date.now();
   const list = (members.results || []).map(x => ({ email: x.email, me: x.id === u.id, owner: x.id === t.owner_id, active: x.plan === "equipe",
     paid: isPaid(x), trial: !!(x.trial_end && x.trial_end > T), week: !!(x.last_seen_at && T - x.last_seen_at < 7 * 864e5), seen: x.last_seen_at || undefined, byMe: x.referred_by === u.id, joined: x.created_at, group: x.group_name || undefined,
@@ -758,13 +760,25 @@ async function teamInfo(request, env, url) {
       .map(r => { const f = byId.get(r.from_user); return f ? { id: r.id, email: f.email, name: pName(f), note: r.note, at: r.created_at } : null; }).filter(Boolean);
     const mr = await env.DB.prepare("SELECT note, created_at FROM place_requests WHERE from_user = ? AND status = 'open'").bind(u.id).first(); if (mr) myRequest = { note: mr.note, at: mr.created_at };
   } catch (e) { /* table absente */ }
+  /* Avis d'arrivée : les personnes arrivées directement sous moi, pas encore vues (30 jours au plus) */
+  const arrivals = rows0.filter(x => x.referred_by === u.id && x.arrival_ok == null && x.plan !== "attente" && x.id !== u.id && T - (x.created_at || 0) < 90 * 864e5).slice(0, 10)
+    .map(x => ({ email: x.email, name: pName(x) }));
+  /* Affiliation entre équipes : les demandes reçues (tête de réseau) et les miennes */
+  let affilIn = [], affilOut = [];
+  try {
+    if (owner) affilIn = await Promise.all(((await env.DB.prepare("SELECT id, from_user, from_team, note, created_at FROM affil_requests WHERE to_team = ? AND status = 'open' ORDER BY created_at DESC LIMIT 5").bind(t.id).all()).results || []).map(async r => {
+      const f = await env.DB.prepare("SELECT email, display_name FROM users WHERE id = ?").bind(r.from_user).first(), ft = await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(r.from_team).first();
+      return { id: r.id, name: f ? (f.display_name || f.email.split("@")[0]) : "?", team: ft ? ft.name : "", note: r.note || "", at: r.created_at }; }));
+    affilOut = await Promise.all(((await env.DB.prepare("SELECT id, to_team, status, created_at, decided_at FROM affil_requests WHERE from_user = ? AND (status = 'open' OR decided_at > ?) ORDER BY created_at DESC LIMIT 5").bind(u.id, T - 14 * 864e5).all()).results || []).map(async r => {
+      const tt = await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(r.to_team).first(); return { id: r.id, team: tt ? tt.name : "", status: r.status, at: r.created_at }; }));
+  } catch (e) { /* table absente */ }
   const tm = await env.DB.prepare("SELECT min_deadline, below_min, price_month, price_year, merged_into FROM teams WHERE id = ?").bind(t.id).first().catch(() => null);
   const minRule = tm && !tm.price_month && !tm.price_year && !tm.merged_into ? { deadline: tm.min_deadline || null, below: !!tm.below_min, count: list.filter(x => x.paid).length } : null;
   /* Abonnement offert dès 5 personnes qui paient venues grâce à soi (worker/leadfree.js) : où on en est */
   let leadFree;
   try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); leadFree = { n: await directPayers(env, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { leadFree = undefined; }
   let gains = null; try { const g = await recSummary(env, u); gains = { month: g.month, pending: g.pending, toPay: g.toPay, people: g.people.filter(p => p.active).length }; } catch (e) { gains = null; }
-  return json({ team: { gains, leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  return json({ team: { arrivals, affilIn, affilOut, gains, leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
@@ -859,7 +873,7 @@ async function placeCore(env, u, body) {
     if (nu.id === target.id || below(nu, target.id)) throw new HttpError(400, "Impossible : cela ferait une boucle.");
     under = nu.id;
   }
-  await env.DB.prepare("UPDATE users SET referred_by = ?" + (group !== undefined ? ", group_name = ?" : "") + " WHERE id = ?").bind(...(group !== undefined ? [under, group, target.id] : [under, target.id])).run();
+  await env.DB.prepare("UPDATE users SET referred_by = ?, arrival_ok = 1" + (group !== undefined ? ", group_name = ?" : "") + " WHERE id = ?").bind(...(group !== undefined ? [under, group, target.id] : [under, target.id])).run();
   return json({ ok: true });
 }
 /* ---------- Places en attente et demandes de placement ----------
@@ -1076,6 +1090,70 @@ async function teamShare(request, env) {
   await env.DB.prepare("UPDATE users SET team_share = ? WHERE id = ?").bind(body.share === true ? 1 : 0, u.id).run();
   return json({ ok: true, share: body.share === true });
 }
+/* Une équipe entière passe sous une personne d'un autre réseau : rien n'est supprimé, la tête de l'équipe du dessous en reste la responsable */
+async function mergeTeam(env, mine, toTeamId, upId, headId) {
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ?").bind(mine.id).first();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET team_id = ? WHERE team_id = ? OR id = ?").bind(toTeamId, mine.id, headId),
+    env.DB.prepare("UPDATE users SET referred_by = ?, group_name = COALESCE(group_name, ?), arrival_ok = 1 WHERE id = ?").bind(upId, mine.name, headId),
+    env.DB.prepare("UPDATE teams SET merged_into = ? WHERE id = ?").bind(toTeamId, mine.id),
+    env.DB.prepare("UPDATE teams SET merged_into = ? WHERE merged_into = ?").bind(toTeamId, mine.id),
+    env.DB.prepare("UPDATE private_codes SET team_id = ?, under_id = COALESCE(under_id, ?) WHERE team_id = ?").bind(toTeamId, headId, mine.id),
+    env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE (to_team = ? OR from_team = ?) AND status = 'open'").bind(Date.now(), mine.id, mine.id)
+  ]);
+  return (n && n.n) || 1;
+}
+/* Demande d'affiliation : « je suis au-dessus de cette équipe ». Recharge ne peut pas vérifier l'organigramme d'une marque :
+   la seule preuve, c'est l'accord de la tête de réseau de l'équipe du dessous. Rien ne bouge sans elle. */
+async function teamAffil(request, env, url) {
+  const u = await auth(request, env), b = await readJson(request), T = Date.now();
+  const pName = x => x.display_name || String(x.email || "").split("@")[0];
+  if (b.decide) {   // la tête de réseau du dessous accepte ou refuse
+    const r = await env.DB.prepare("SELECT * FROM affil_requests WHERE id = ? AND status = 'open'").bind(String(b.decide)).first();
+    if (!r) throw new HttpError(404, "Cette demande n'est plus en cours.");
+    const mine = await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE id = ?").bind(r.to_team).first();
+    if (!mine || mine.owner_id !== u.id || mine.merged_into) throw new HttpError(403, "Seule la tête de réseau de cette équipe peut répondre.");
+    if (b.accept !== true) { await env.DB.prepare("UPDATE affil_requests SET status = 'refused', decided_at = ? WHERE id = ?").bind(T, r.id).run(); return json({ ok: true, refused: true }); }
+    const up = await env.DB.prepare("SELECT id, team_id FROM users WHERE id = ?").bind(r.from_user).first();
+    if (!up || !up.team_id || up.team_id === mine.id) { await env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE id = ?").bind(T, r.id).run(); throw new HttpError(409, "La personne qui a fait la demande n'est plus dans un réseau : demande annulée."); }
+    const upT = await env.DB.prepare("SELECT id, name FROM teams WHERE id = ?").bind(up.team_id).first();
+    await env.DB.prepare("UPDATE affil_requests SET status = 'accepted', decided_at = ? WHERE id = ?").bind(T, r.id).run();
+    const moved = await mergeTeam(env, mine, up.team_id, up.id, u.id);
+    return json({ ok: true, accepted: true, name: upT ? upT.name : "", moved });
+  }
+  if (b.cancel) { await env.DB.prepare("UPDATE affil_requests SET status = 'cancelled', decided_at = ? WHERE id = ? AND from_user = ? AND status = 'open'").bind(T, String(b.cancel), u.id).run(); return json({ ok: true }); }
+  if (!u.team_id) throw new HttpError(400, "Il faut d'abord que votre équipe soit activée : « Je suis responsable d'équipe ».");
+  const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  const to = code.length >= 4 ? await env.DB.prepare("SELECT id, name, owner_id, merged_into FROM teams WHERE code = ?").bind(code).first() : null;
+  if (!to) throw new HttpError(404, "Aucune équipe avec ce code. Demandez-le à la tête de réseau de cette équipe (onglet Équipe › Gérer).");
+  if (to.id === u.team_id || to.merged_into === u.team_id) throw new HttpError(400, "Cette équipe fait déjà partie de votre réseau.");
+  if (to.merged_into) throw new HttpError(409, "Cette équipe est déjà rattachée à un autre réseau. Parlez-en avec sa tête de réseau, ou écrivez à bonjour@getrecharge.fr.");
+  if (to.owner_id === u.id) throw new HttpError(400, "C'est votre propre équipe.");
+  const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM affil_requests WHERE from_user = ? AND status = 'open'").bind(u.id).first();
+  if (open && open.n >= 5) throw new HttpError(429, "Vous avez déjà 5 demandes en cours. Attendez une réponse, ou annulez-en une.");
+  const dup = await env.DB.prepare("SELECT id FROM affil_requests WHERE from_user = ? AND to_team = ? AND status = 'open'").bind(u.id, to.id).first();
+  if (dup) throw new HttpError(409, "Votre demande est déjà envoyée à cette équipe.");
+  const note = String(b.note || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 300);
+  const id = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO affil_requests (id, from_user, from_team, to_team, note, status, created_at) VALUES (?, ?, ?, ?, ?, 'open', ?)").bind(id, u.id, u.team_id, to.id, note, T).run();
+  /* la tête de réseau du dessous est prévenue par email (et dans l'appli, onglet Équipe) */
+  const head = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(to.owner_id).first(), me = await env.DB.prepare("SELECT email, display_name FROM users WHERE id = ?").bind(u.id).first();
+  const myT = await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(u.team_id).first();
+  if (env.RESEND_API_KEY && head && head.email) { try { await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: env.EMAIL_FROM, to: [head.email], subject: `Recharge : ${pName(me)} demande à placer votre équipe sous elle`,
+      text: `Bonjour,\n\n${pName(me)} (réseau « ${myT ? myT.name : ""} ») indique être au-dessus de vous et demande à placer votre équipe « ${to.name} » sous elle dans Recharge.${note ? `\n\nSon message : « ${note} »` : ""}\n\nRien ne change sans votre accord. Pour accepter ou refuser : ouvrez Recharge, onglet Équipe.\n${env.APP_ORIGIN || url.origin}/app/\n\nSi vous acceptez, toute votre équipe passe sous elle : vous restez responsable de votre équipe, personne ne perd rien, vos clients restent à vous.\n\nL'équipe Recharge` }) }); } catch (e) {} }
+  return json({ ok: true, name: to.name });
+}
+/* Avis d'arrivée : la responsable confirme « c'est bon » (ou range la personne ailleurs avec « Placer sous ») */
+async function teamArrival(request, env) {
+  const u = await auth(request, env), b = await readJson(request);
+  if (!u.team_id) throw new HttpError(400, "Vous ne faites partie d'aucune équipe.");
+  const t = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
+  const x = await env.DB.prepare("SELECT id, referred_by FROM users WHERE team_id = ? AND email = ?").bind(u.team_id, String(b.email || "").toLowerCase()).first();
+  if (!x || !(x.referred_by === u.id || (t && t.owner_id === u.id))) throw new HttpError(404, "Personne introuvable sous vous.");
+  await env.DB.prepare("UPDATE users SET arrival_ok = 1 WHERE id = ?").bind(x.id).run();
+  return json({ ok: true });
+}
 /* Rejoindre avec un code : il faut payer sa part. Seul un compte qui a déjà une part Équipe active (sans équipe) est rattaché directement. */
 async function teamJoin(request, env) {
   const u = await auth(request, env), body = await readJson(request);
@@ -1096,17 +1174,10 @@ async function teamJoin(request, env) {
       return json({ ok: false, merge: true, name: t.name, mine: mine.name, count: (n && n.n) || 1 });
     }
     if (upId === u.id) throw new HttpError(400, "Impossible : cela ferait une boucle.");
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE team_id = ?").bind(mine.id).first();
-    await env.DB.batch([
-      env.DB.prepare("UPDATE users SET team_id = ? WHERE team_id = ? OR id = ?").bind(t.id, mine.id, u.id),
-      env.DB.prepare("UPDATE users SET referred_by = ?, group_name = COALESCE(group_name, ?) WHERE id = ?").bind(upId, mine.name, u.id),
-      env.DB.prepare("UPDATE teams SET merged_into = ? WHERE id = ?").bind(t.id, mine.id),
-      env.DB.prepare("UPDATE teams SET merged_into = ? WHERE merged_into = ?").bind(t.id, mine.id),
-      env.DB.prepare("UPDATE private_codes SET team_id = ?, under_id = COALESCE(under_id, ?) WHERE team_id = ?").bind(t.id, u.id, mine.id)
-    ]);
-    return json({ ok: true, merged: true, name: t.name, moved: (n && n.n) || 1 });
+    const moved = await mergeTeam(env, mine, t.id, upId, u.id);
+    return json({ ok: true, merged: true, name: t.name, moved });
   }
-  const place = () => env.DB.prepare("UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL").bind(upId, u.id).run();
+  const place = () => env.DB.prepare("UPDATE users SET referred_by = ?, arrival_ok = NULL WHERE id = ? AND referred_by IS NULL").bind(upId, u.id).run();
   /* Déjà abonné (Équipe, Pro, offert…) : on garde son abonnement tel quel et on entre directement dans l'équipe */
   if (isPaid(u)) {
     await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, u.id).run();
