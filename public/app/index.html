@@ -2125,12 +2125,14 @@ async function openJoinSheet(code) {
   upPeriod = "month";
   openSheet(`<div class="shead"><span class="k">Invitation</span>${closeBtn}</div>
     <h3 class="obq">Rejoindre l'équipe « ${esc(name)} »</h3>
+    ${!session && API_OK ? `<div class="card pad" style="margin-top:12px"><b>Vous avez déjà Recharge ?</b><br><small class="hint" style="margin:0">Connectez-vous : vous entrez dans l'équipe sans rien payer de plus, et vous gardez votre abonnement et votre prix.</small>
+      <button class="btn primary" style="margin-top:10px" data-act="joinLogin" data-c="${esc(code)}">J'ai déjà un compte : me connecter</button></div>
+      <p class="hint" style="margin:14px 0 0"><b>Nouveau sur Recharge ?</b></p>` : ""}
     <p class="lede" style="margin-top:6px">On vous invite sur Recharge, l'appli qui vous dit qui relancer chaque jour, avec le message prêt.</p>
     <ul class="perks" style="margin-top:12px">${gift ? `<li><b>1er mois offert</b> : rien n'est prélevé pendant 30 jours</li>` : ""}<li>${gift ? "Ensuite " : ""}${eur(m)} par mois${fk ? " (prix fondateur)" : ""}, sans engagement, résiliable en 3 clics</li><li>Vos clients restent à vous : personne d'autre ne les voit</li></ul>
     <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.${fk ? " J'accepte d'être recontacté pour donner mon avis après " + PRICING.founder.feedbackAfterDays + " jours (contrepartie du prix fondateur)." : ""}</span></label>
     <button class="btn orange" style="margin-top:14px" data-act="upGo">Rejoindre l'équipe${gift ? " · 1er mois offert" : ""}</button>
     <p class="hint" style="text-align:center">Paiement sécurisé par Stripe : Recharge ne voit jamais votre carte.${gift ? " Rien n'est prélevé avant 30 jours, et un email vous prévient la veille." : ""}</p>
-    ${!session && API_OK ? `<button class="linkbtn" data-act="joinLogin" data-c="${esc(code)}">J'ai déjà un compte : me connecter</button>` : ""}
     <button class="linkbtn" data-act="close">Plus tard</button>`);
 }
 async function joinTeam(code) {
@@ -2154,7 +2156,7 @@ async function joinTeam(code) {
       <button class="btn primary" style="margin-top:12px" data-act="teamMergeOk" data-c="${esc(code)}">Oui, rejoindre avec mon équipe</button>
       <button class="btn soft" style="margin-top:8px" data-act="close">Non merci</button>`);
     const m = await api("GET", "me"); session = { ...session, plan: m.user.plan, paid: !!m.user.paid, team: !!m.user.team, payIssue: m.user.payIssue || null }; writeLS(SESSION_KEY, session);
-    closeSheet(); render(); toast(`Bienvenue dans l'équipe « ${r.name} » ✅`); }
+    closeSheet(); render(); toast(r.price ? `Bienvenue dans l'équipe « ${r.name} » ✅ Votre abonnement passe au tarif Équipe, moins cher, à la prochaine échéance.` : `Bienvenue dans l'équipe « ${r.name} » ✅ Vous gardez votre abonnement et votre prix.`); }
   catch (e) { toast(e.message); }
 }
 /* Équipe : les indicateurs de la tête de réseau (calculés par le serveur depuis la sauvegarde des membres ; des totaux, jamais de client) */
@@ -3067,7 +3069,8 @@ function openCodeForm(devLink, devCode) {
 }
 async function sendLink() {
   try {
-    const r = await api("POST", "auth/request", { email: loginEmail });
+    let join; try { if (localStorage.getItem("recharge.ensuite") === "equipe") join = localStorage.getItem(TEAM_KEY) || undefined; } catch (e) {}
+    const r = await api("POST", "auth/request", { email: loginEmail, join });
     openCodeForm(r.devLink, r.devCode);
   } catch (e) { toast(e.message); }
 }
@@ -8664,7 +8667,7 @@ const actions = {
   teamOpen: () => openTeam(),
   teamPay: async el => { closeSheet(); upTier = "equipe"; upTeam = { ...upTeam, mode: "join", code: el.dataset.c, special: null };
     try { const pk = await api("GET", "team/peek?c=" + encodeURIComponent(el.dataset.c)); upTeam.founder = !!pk.founder; upTeam.special = pk.special || null; } catch (e) {} openUpgrade(); },
-  teamLeave: async () => { const own = spiderTeam && spiderTeam.ownSub; if (!confirm(own ? "Quitter l'équipe ? Votre abonnement continue, rien ne change pour vous." : "Quitter l'équipe ? Votre part s'arrête aussi : vous ne payez plus rien et vous repassez en version gratuite.")) return; try { await api("POST", "team/leave", { confirm: true }); session = own ? { ...session, team: false } : { ...session, team: false, plan: "free", paid: false }; writeLS(SESSION_KEY, session); closeSheet(); render(); toast("Vous avez quitté l'équipe."); } catch (e) { toast(e.message); } },
+  teamLeave: async () => { const own = spiderTeam && spiderTeam.ownSub; if (!confirm(own ? (spiderTeam.fromPro ? "Quitter l'équipe ? Votre abonnement continue : il repasse au prix Pro à la prochaine échéance." : "Quitter l'équipe ? Votre abonnement continue, rien ne change pour vous.") : "Quitter l'équipe ? Votre part s'arrête aussi : vous ne payez plus rien et vous repassez en version gratuite.")) return; try { await api("POST", "team/leave", { confirm: true }); session = own ? { ...session, team: false } : { ...session, team: false, plan: "free", paid: false }; writeLS(SESSION_KEY, session); closeSheet(); render(); toast("Vous avez quitté l'équipe."); } catch (e) { toast(e.message); } },
   teamRemove: async el => { if (!confirm(`Retirer ${el.dataset.e} de l'équipe ? Sa part s'arrête aussi.`)) return; try { await api("POST", "team/remove", { email: el.dataset.e, confirm: true }); openTeam(); toast("Membre retiré : sa part est arrêtée."); } catch (e) { toast(e.message); } },
   accManage: () => {
     const w = worth("0000"), nC = S.clients.filter(c => !c.example).length, nR = S.events.filter(e => !e.example && OUT_TYPES.includes(e.type)).length;
@@ -8694,7 +8697,7 @@ const actions = {
   },
   accPortal: async () => { try { const r = await api("POST", "billing/portal"); location.href = r.url; } catch (e) { toast(e.message); } },
   accLogin: () => openAccountForm("login"),
-  joinLogin: el => { try { localStorage.setItem(TEAM_KEY, el.dataset.c); localStorage.setItem("recharge.ensuite", "equipe"); } catch (e) {} openAccountForm("login"); },   // après la connexion, on reprend l'invitation
+  joinLogin: el => { openAccountForm("login"); try { localStorage.setItem(TEAM_KEY, el.dataset.c); localStorage.setItem("recharge.ensuite", "equipe"); } catch (e) {} },   // après openAccountForm (qui efface « ensuite »)   // après la connexion, on reprend l'invitation
   homeDone: () => { closeSheet(); if (!S.profile && !session) setTimeout(startOnboarding, 250); },
   accResend: () => sendLink(),
   accSyncNow: async () => { if (!syncAllowed()) return toast(`Choisissez votre offre pour tout sauvegarder (votre compte actuel sauvegarde ${FREE_MAX} clients).`); sync.dirty = true; await pushNow(); render(); toast(sync.dirty ? "Pas de connexion internet : on réessaiera tout seul." : "Sauvegardé ✅"); },
@@ -9339,7 +9342,7 @@ const paidParam = DEMO ? null : new URLSearchParams(location.search).get("paid")
 const joinParam = DEMO ? null : new URLSearchParams(location.search).get("rejoindre");
 const placeParam = DEMO ? null : new URLSearchParams(location.search).get("place");
 if (placeParam) { history.replaceState(null, "", location.pathname); try { localStorage.setItem(PLACE_KEY, placeParam.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64)); } catch (e) {} setTimeout(() => placeOffer(), 800); }
-if (joinParam) { history.replaceState(null, "", location.pathname); try { localStorage.setItem(TEAM_KEY, joinParam.toUpperCase().replace(/[^A-Z0-9]/g, "")); } catch (e) {} setTimeout(() => joinTeam(), 700); }
+if (joinParam) { history.replaceState(null, "", location.pathname); try { localStorage.setItem(TEAM_KEY, joinParam.toUpperCase().replace(/[^A-Z0-9]/g, "")); if (loginParam) localStorage.setItem("recharge.ensuite", "equipe"); } catch (e) {} if (!loginParam) setTimeout(() => joinTeam(), 700); }   // lien de connexion + invitation : on rejoint après la connexion
 if (paidParam) {
   history.replaceState(null, "", location.pathname);
   api("POST", "billing/confirm", { id: paidParam }).then(async r => { await afterLogin(r); paidPlan = r.user.plan; setTimeout(() => openPaidWelcome(r), 300); }).catch(e => toast(e.message));

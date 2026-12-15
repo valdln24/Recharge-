@@ -199,7 +199,7 @@ async function auth(request, env) {
   const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
   if (!token || token.length > 200) throw new HttpError(401, "Connexion nécessaire.");
   const row = await env.DB.prepare(
-    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until, u.team_share, u.team_pro, u.pay_status FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
+    "SELECT s.token_hash, s.expires_at, u.id, u.email, u.plan, u.created_at, u.stripe_customer, u.stripe_sub, u.plan_checked_at, u.tier, u.founder, u.team_id, u.gift_until, u.team_share, u.team_pro, u.pay_status, u.from_pro FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(token)).first();
   if (!row || row.expires_at < now()) throw new HttpError(401, "Votre connexion a expiré. Reconnectez-vous.");
   // Prolonge la session et note la dernière activité (au plus une fois par heure)
@@ -242,7 +242,8 @@ async function requestLink(request, env, url, given) {
   // Ménage : liens expirés depuis plus d'un jour
   await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at < ?").bind(now() - 24 * 3600 * 1000).run();
   const origin = sameOrigin(env, url);
-  const link = `${origin}/app/?login=${encodeURIComponent(token)}`;
+  const join = String(body.join || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);   // invitation d'équipe en cours : elle suit le lien de l'email (autre navigateur)
+  const link = `${origin}/app/?login=${encodeURIComponent(token)}${join.length >= 4 ? `&rejoindre=${join}` : ""}`;
   if (env.DEV_SHOW_LINK === "true") return json({ ok: true, devLink: link, devCode: code });
   await sendLoginEmail(env, email, link, code);
   return json({ ok: true });
@@ -798,7 +799,7 @@ async function teamInfo(request, env, url) {
   let leadFree;
   try { const lf = await env.DB.prepare("SELECT lead_free FROM users WHERE id = ?").bind(u.id).first(); leadFree = { n: await directPayers(env, u.id), at: LEAD_FREE_AT, on: !!(lf && +lf.lead_free) }; } catch (e) { leadFree = undefined; }
   let gains = null; try { const g = await recSummary(env, u); gains = { month: g.month, pending: g.pending, toPay: g.toPay, people: g.people.filter(p => p.active).length }; } catch (e) { gains = null; }
-  return json({ team: { arrivals, affilIn, affilOut, gains, leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: u.plan !== "equipe" && isPaid(u),
+  return json({ team: { arrivals, affilIn, affilOut, gains, leadFree, lineage, requests, myRequest, myName: meRow.display_name || undefined, minRule, teamPro: !!u.team_pro, podium, myRank, challenge, challenges, canLaunch: owner || !!sub, upName: upRow && upRow.id !== u.id ? (upRow.group_name || upRow.email.split("@")[0]) : undefined, canBravo: owner || !!sub, share: !!u.team_share, name: t.name, min, used: paying, missing: Math.max(0, min - paying), owner, active: u.plan === "equipe" || isPaid(u), ownSub: (u.plan !== "equipe" && isPaid(u)) || !!u.from_pro, fromPro: !!u.from_pro,
     code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}&parrain=${await ensureRefCode(env, u)}`, members: owner ? list : undefined, sub, group: (rows0.find(x => x.id === u.id) || {}).group_name || undefined, kpi } });
 }
 /* Les 5 indicateurs d'un membre : relances (7 jours), ventes et CA du mois, nouveaux clients et prospects du mois,
@@ -1254,7 +1255,8 @@ async function teamJoin(request, env) {
   if (isPaid(u)) {
     await env.DB.prepare("UPDATE users SET team_id = ? WHERE id = ?").bind(t.id, u.id).run();
     await place();
-    return json({ ok: true, name: t.name });
+    const price = await proToEquipe(env, u, t.name);   // Pro au prix normal ou fondateur : tarif Équipe (moins cher) à l'échéance ; prix réservé : gardé
+    return json({ ok: true, name: t.name, price, kept: !price });
   }
   // pas encore abonné : la personne qui l'a fait venir (son lien) ou, à défaut, la tête de réseau devient sa marraine → 1 mois offert pour chacun
   await place();
@@ -1277,6 +1279,16 @@ async function inheritNetPrice(env, userId, teamId) {
     if (sp) await env.DB.prepare("UPDATE teams SET price_month = ?, price_year = ? WHERE id = ? AND price_month IS NULL AND price_year IS NULL").bind(sp.month, sp.year, teamId).run();
     return sp; } catch (e) { return null; }
 }
+/* Un abonnement Pro au prix normal ou fondateur qui entre dans une équipe (création ou lien) passe au tarif Équipe,
+   moins cher, à la prochaine échéance, sans prorata. Prix réservé (réseau, code privé), accès offert : rien ne change.
+   from_pro = 1 : en quittant l'équipe, l'abonnement repasse en Pro au lieu de s'arrêter. */
+async function proToEquipe(env, u, teamName) {
+  if (!u.stripe_sub || !env.STRIPE_SECRET_KEY || u.plan !== "pro") return null;
+  try { const r = await switchPart(env, u, "pro", "equipe");
+    if (r) { await stripeApi(env, "POST", `subscriptions/${u.stripe_sub}`, { metadata: { tier: "equipe", team_name: teamName, from_pro: "1" } }); await env.DB.prepare("UPDATE users SET plan = 'equipe', from_pro = 1 WHERE id = ?").bind(u.id).run(); }
+    return r;
+  } catch (e) { console.error("équipe : passage au tarif Équipe", e && e.message); return null; }
+}
 async function teamCreateFree(request, env, url) {
   const u = await auth(request, env), body = await readJson(request);
   if (!TEAM_SELF_CREATE) throw new HttpError(403, "Les équipes sont activées par Recharge. Appuyez sur « Je suis responsable d'équipe » : on vous recontacte vite.");
@@ -1288,12 +1300,7 @@ async function teamCreateFree(request, env, url) {
   const sp = await inheritNetPrice(env, u.id, id);
   /* Abonnement Pro au prix normal (ou fondateur) : il passe au tarif Équipe à la prochaine échéance, sans prorata.
      Prix du réseau, code privé, accès offert : rien ne change. */
-  let price = null;
-  if (!sp && u.stripe_sub && env.STRIPE_SECRET_KEY && u.plan === "pro") {
-    try { const r = await switchPart(env, u, "pro", "equipe");
-      if (r) { price = r; await stripeApi(env, "POST", `subscriptions/${u.stripe_sub}`, { metadata: { tier: "equipe", team_name: name } }); await env.DB.prepare("UPDATE users SET plan = 'equipe' WHERE id = ?").bind(u.id).run(); }
-    } catch (e) { console.error("équipe créée : passage au tarif Équipe", e && e.message); }
-  }
+  const price = sp ? null : await proToEquipe(env, u, name);
   const t = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(id).first();
   return json({ ok: true, name: t.name, code: t.code, link: `${env.APP_ORIGIN || url.origin}/app/?rejoindre=${t.code}`, price, net: sp, min: TIERS.equipe.minSeats || 5 });
 }
@@ -1305,6 +1312,16 @@ async function teamLeave(request, env) {
   if (!u.team_id) return json({ ok: true });
   const t = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
   if (t && t.owner_id === u.id) throw new HttpError(400, "Vous gérez cette équipe : pour l'arrêter, résiliez votre abonnement.");
+  /* Abonnement Pro passé en Équipe en entrant : il repasse en Pro et continue, il ne s'arrête pas */
+  if (u.plan === "equipe" && u.stripe_sub && env.STRIPE_SECRET_KEY) {
+    try { const fp = await env.DB.prepare("SELECT from_pro FROM users WHERE id = ?").bind(u.id).first();
+      if (fp && fp.from_pro) {
+        await switchPart(env, u, "equipe", "pro");
+        await stripeApi(env, "POST", `subscriptions/${u.stripe_sub}`, { metadata: { tier: "pro", team_name: "", from_pro: "" } });
+        await env.DB.prepare("UPDATE users SET team_id = NULL, plan = 'pro', from_pro = NULL WHERE id = ?").bind(u.id).run();
+        return json({ ok: true, keptPro: true });
+      } } catch (e) { console.error("quitter : retour en Pro", e && e.message); }
+  }
   if (u.plan === "equipe") { await cancelSub(env, u); await env.DB.prepare("UPDATE users SET team_id = NULL, plan = 'free', stripe_sub = NULL WHERE id = ?").bind(u.id).run(); }
   else await env.DB.prepare("UPDATE users SET team_id = NULL WHERE id = ?").bind(u.id).run();   // abonnement à son nom (Pro, offert…) : il continue
   return json({ ok: true });
