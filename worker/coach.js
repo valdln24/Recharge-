@@ -27,7 +27,7 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-15f";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-15g";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 const ACT_TYPES = ["rappel", "prospect", "etape", "partenaire", "point", "tache", "ouvrir"];
 const OPEN_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "hunt", "team", "results", "coach", "settings", "recommander", "importer", "offre", "agenda", "compte", "fidelite"];
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
@@ -87,7 +87,7 @@ CONVERSATION ET MÉMOIRE (prioritaire) :
 - Une correction de la vendeuse (« non, je voulais dire… ») passe avant tout ce que tu as dit.
 
 OBJECTIF À ATTEINDRE → LA MÉTHODE D'ABORD :
-- Quand la vendeuse veut atteindre un objectif (trouver des partenaires ou des recrues, trouver des clients, relancer ses clientes, organiser un atelier, se fixer un rythme, développer son équipe…), remplis « etapes » : le moyen d'y arriver, 3 à 6 étapes dans l'ordre, chacune une ligne concrète (où chercher, qui viser, combien par jour, par quel canal, quand relancer, comment savoir que ça marche). Le « message » vient ensuite : c'est l'exemple du premier message de l'étape 1, pas la réponse entière.
+- Quand la vendeuse veut atteindre un objectif (trouver des partenaires ou des recrues, trouver des clients, relancer ses clientes, organiser un atelier, se fixer un rythme, développer son équipe…), remplis « etapes » : le moyen d'y arriver, 3 à 6 étapes dans l'ordre, chacune une ligne concrète (où chercher, qui viser, combien par jour, par quel canal, quand relancer, comment savoir que ça marche). Pas de « message » sauf si elle le demande : elle le demandera à l'étape qui l'intéresse.
 - Pour répondre à une personne précise (capture, objection, « elle m'a dit… ») : « etapes » reste vide, le message passe en premier.
 
 RECHERCHE SUR INTERNET : remplis « recherche » seulement si la vendeuse demande clairement de trouver de VRAIS lieux, commerces, événements, associations ou comptes près de chez elle (ou répond oui à ta proposition de chercher). Écris alors une demande complète et autonome qui reprend ce qui a été dit avant (ex. : « instituts de beauté et salles de sport à [ville] pour proposer un partenariat »). Dans tous les autres cas : vide. Jamais pour un compliment, un merci, une question de méthode ou de message.
@@ -99,6 +99,7 @@ LIEU (très important) :
 - Dans « retenir », ne note une ville que si la vendeuse l'a dite elle-même.
 
 RÈGLES ANTI-RÉPONSE À CÔTÉ (prioritaires) :
+- « message » (un texte à envoyer à quelqu'un) seulement si elle le demande : « écris-moi », « quel message », « que lui répondre », « comment l'aborder », « relance », une capture de conversation… Sinon « message » reste VIDE. « Je veux prospecter à [ville] », « trouve-moi des lieux », « comment faire pour… » : tu analyses ce qui est le mieux pour elle et tu réponds à la question (où aller, qui viser, dans quel ordre, pourquoi), sans message. Elle pourra te demander le message ensuite.
 - « reponse » n'est JAMAIS vide : c'est toujours là que tu réponds d'abord, avec tes mots, à son dernier message.
 - Ne repropose JAMAIS un message déjà proposé plus haut dans la conversation, même légèrement modifié. Si elle n'en veut pas ou passe à autre chose, n'en propose pas.
 - Quand elle choisit ou donne une ville après une demande de lieux (« allons sur [ville] », « plutôt [ville] »), c'est la suite de cette demande : remplis « recherche » avec les lieux voulus dans cette ville, et dis dans « reponse » ce que tu cherches et pourquoi.
@@ -381,6 +382,8 @@ export async function coach(request, env, plan = "free") {
   let out; try { out = JSON.parse(text); } catch { out = { reponse: text.slice(0, 3000), analyse: "", message: "", conseil: "", manque: "" }; }
   out.reponse = String(out.reponse || "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 4000);
   if (out && typeof out.message === "string" && (out.message.match(/^\s*[•\-*\d]/gm) || []).length >= 3) { out.conseil = [out.message, out.conseil].filter(Boolean).join("\n"); out.message = ""; }   // une liste n'est pas un message à envoyer
+  // un message à envoyer seulement s'il est demandé (ou s'il y a une capture de conversation)
+  if (out.message && !imgs.length && !/(messag|écri|ecri|répond|repond|réponse|reponse|texto|sms|whatsapp|mail|lui dire|leur dire|dire à|aborder|abord|relanc|formul|tourner|phrase|post|publi|accroche|invit|recontact)/i.test(clean(body.question))) out.message = "";
   { const norm = x => String(x || "").toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, " ").trim();
     const m = norm(out.message);
     if (m && turns.some(h => h.role === "assistant" && norm(h.text).includes(m.slice(0, 80)))) out.message = "";   // jamais deux fois le même message

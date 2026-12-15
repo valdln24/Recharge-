@@ -3825,20 +3825,37 @@ function prospectMessage(pr) {
 /* Promo du moment : envoyée aux prospects et aux clients fidélité */
 const activePromo = () => S.promo && S.promo.until >= today() ? S.promo : null;
 const promoSentCount = () => { const pr = activePromo(); return pr ? S.events.filter(e => e.type === "promo" && e.promoId === pr.id).length : 0; };
+/* Qui doit entendre parler de la promo, en priorité : ceux dont la note ou l'intérêt parle du produit ou de l'offre,
+   et ceux qui ont montré de l'envie sans acheter (« intéressée », « trop cher », « attend une promo »…). */
+const PROMO_STOP = new Set("promo promos offre offres remise reduc reduction jusqu jusqua sur les des tous toutes tout toute gamme produit produits offert offerte achete achat pour avec sans dans une deux trois prix special speciale mois semaine fin noel black friday".split(" "));
+const PROMO_WANT = /(interess|envie|veut|voudrait|aimerai|tente|hesit|reflech|plus tard|trop cher|cher|prix|budget|attend|promo|reduc|remise|pas achete|pas encore|rappeler|recontact|offrir|cadeau)/;
+function promoHit(pr) {
+  const prods = (pr.products || []).map(norm).filter(Boolean);
+  const words = norm(pr.text).split(" ").filter(w => w.length >= 4 && !PROMO_STOP.has(w) && !/^\d/.test(w));
+  return v => { const n = norm(v || ""); if (!n) return ""; const p = prods.find(pn => n.includes(pn) || pn.includes(n) && n.length > 3); if (p) return "prod"; return words.some(w => n.split(" ").some(t => t.length >= 4 && (t.startsWith(w.slice(0, 5)) || w.startsWith(t.slice(0, 5))))) ? "mot" : ""; };
+}
 function promoTargets(all) {
   const pr = activePromo(); if (!pr) return [];
   const sent = new Set(S.events.filter(e => e.type === "promo" && e.promoId === pr.id).map(e => e.clientId || e.prospectId));
-  const prods = (pr.products || []).map(norm).filter(Boolean);
-  let out;
-  if (prods.length) {
-    /* Promo ciblée : les clients qui utilisent ces produits et les prospects qui s'y intéressent, en priorité */
-    const hit = v => { const n = norm(v || ""); return !!n && prods.some(pn => n.includes(pn) || pn.includes(n)); };
-    out = S.clients.filter(c => !c.noContact).filter(c => S.sales.some(sl => sl.clientId === c.id && hit(sl.product)) || hit(c.interest)).map(c => ({ pk: "c", x: c, why: "utilise" }))
-      .concat(S.prospects.filter(x => (x.status === "open" || x.status === "lost") && hit(x.interest)).map(x => ({ pk: "p", x, why: "intéressé" })));
-  } else out = S.clients.filter(c => c.status === "vip").map(c => ({ pk: "c", x: c }))
-    .concat(S.prospects.filter(x => x.status === "open" || x.status === "lost").map(x => ({ pk: "p", x })));
+  const hit = promoHit(pr), prods = (pr.products || []).filter(Boolean);
+  const notesOf = x => [x.interest, x.note, ...S.sales.filter(sl => sl.clientId === x.id).map(sl => sl.note)].filter(Boolean).join(" · ");
+  const want = x => PROMO_WANT.test(norm(notesOf(x)));
+  const seen = new Set(), out = [], add = (pk, x, why, rank) => { if (seen.has(x.id)) return; seen.add(x.id); out.push({ pk, x, why, rank }); };
+  const C = S.clients.filter(c => !c.noContact), P = S.prospects.filter(x => (x.status === "open" || x.status === "lost") && !x.noContact);
+  // 1. la note ou l'intérêt parle du produit ou de l'offre
+  for (const x of P) if (hit(x.interest) || hit(x.note)) add("p", x, "note", 0);
+  for (const c of C) if (hit(c.interest) || hit(c.note)) add("c", c, "note", 0);
+  // 2. les clients qui utilisent le produit en promo
+  if (prods.length) for (const c of C) if (S.sales.some(sl => sl.clientId === c.id && hit(sl.product) === "prod")) add("c", c, "utilise", 1);
+  // 3. ceux qui ont montré de l'envie sans acheter
+  for (const x of P) if (want(x)) add("p", x, "envie", 2);
+  for (const c of C) if (c.interest && want(c)) add("c", c, "envie", 2);
+  // 4. sans produit choisi : la promo concerne tout le monde, clients fidélité et prospects
+  if (!prods.length) { for (const c of C) if (c.status === "vip") add("c", c, "", 3); for (const x of P) add("p", x, "", 3); }
+  out.sort((a, b) => a.rank - b.rank);
   return all ? out : out.filter(o => !sent.has(o.x.id));
 }
+const promoWhy = o => o.why === "note" ? `sa note : « ${(o.x.interest || o.x.note || "").slice(0, 60)} »` : o.why === "utilise" ? "utilise ce produit" : o.why === "envie" ? `intéressé${o.pk === "c" ? "" : "e"} sans avoir acheté : « ${(o.x.interest || o.x.note || "").slice(0, 60)} »` : "";
 const newsMsg = x => msg("news", x.name, x.nwmsg || 0, { nouv: S.settings.newsText ? " : " + S.settings.newsText.trim() : "" });
 const promoOf = id => { const c = client(id); return c ? { pk: "c", x: c } : { pk: "p", x: prospect(id) }; };
 const promoMsg = o => { const pr = activePromo(); return xMsg(o.pk === "c" ? "promoVip" : "promo", o.x.name, o.x.prmsg || 0, { offre: pr.text, until: `, jusqu'au ${fmtLong(pr.until)}` }); };
@@ -4029,10 +4046,9 @@ function coachMeta(it) {
     facts.push(`dernière commande ${ago(lastOrder(who))}`); facts.push(lastTouch(who.id) ? `dernier contact ${ago(lastTouch(who.id))}` : "pas de contact noté depuis");
   } else if (it.type === "promo") {
     const o = it.o, pr = activePromo(); dom = "promo";
-    action = o.why ? `Informer de la promo sur un produit ${o.pk === "c" ? "qu'il utilise" : "qui l'intéresse"}` : "Informer de la promo du moment";
+    action = o.why === "utilise" ? "Informer de la promo sur un produit qu'il utilise" : o.why ? "Lui annoncer la promo : c'est le bon moment" : "Informer de la promo du moment";
+    if (o.why) facts.push(promoWhy(o));
     facts.push(`promo jusqu'au ${fmt(pr.until)}`);
-    if (o.why && o.pk === "p") facts.push(`intérêt : ${(o.x.interest || "").toLowerCase()}`);
-    if (o.why && o.pk === "c") facts.push("a déjà acheté ce produit");
   } else if (it.type === "news") {
     dom = "promo"; action = "Partager les nouveautés du moment";
     facts.push(lastTouch(who.id) ? `dernier contact ${ago(lastTouch(who.id))}` : "pas encore contacté");
@@ -4066,7 +4082,7 @@ function todayList() {
   for (const o of dueNews()) items.push({ k: "nw:" + o.x.id, type: "news", o, who: o.x.id, score: 20 });
   for (const c of dueWake()) items.push({ k: "wk:" + c.id, type: "wake", x: c, who: c.id, score: 32 });
   for (const h of duePartnerHints()) items.push({ k: "h:" + h.c.id, type: "hint", h, who: h.c.id, score: 40 });
-  for (const o of promoTargets()) items.push({ k: "pr:" + o.x.id, type: "promo", o, who: o.x.id, score: o.why ? 74 : 35 });
+  for (const o of promoTargets()) items.push({ k: "pr:" + o.x.id, type: "promo", o, who: o.x.id, score: o.why === "note" ? 82 : o.why ? 74 : 35 });
   /* respect des contacts : pas de « ne plus contacter », pas d'action reportée ou ignorée,
      et pas plus d'un message non urgent par semaine à la même personne */
   const mute = S.mute || {}, gentle = ["reco", "news", "wake", "hint"].concat(["promo"]);
@@ -4866,7 +4882,7 @@ function todayCard(it) {
     return cardShell({ k: it.k, id: x.id, phone: x.phone, msgId: "prmsg-" + x.id, msg: promoMsg(o), vary: "nextPrMsg", waAct: "promoWa", copyAct: "promoCopy2",
       head: `${pAv(x && x.name, "promo")}
         <div class="who"><button class="name" data-act="${o.pk === "c" ? "fiche" : "pfiche"}" data-id="${x.id}">${esc(x.name)}</button>${exTag(x)}
-          <div class="status ok">Promo : ${esc(pr.text)}</div><div class="meta2">${o.why ? (o.pk === "c" ? "Utilise ce produit" : "Intéressé par ce produit") + " · " : typeTag(o.pk === "c" ? "Carte fidélité" : "Prospect") + " · "}jusqu'au ${fmt(pr.until)}</div></div>`,
+          <div class="status ok">Promo : ${esc(pr.text)}</div><div class="meta2">${o.why ? esc(promoWhy(o).charAt(0).toUpperCase() + promoWhy(o).slice(1)) + " · " : typeTag(o.pk === "c" ? "Carte fidélité" : "Prospect") + " · "}jusqu'au ${fmt(pr.until)}</div></div>`,
       second: `<button class="btn soft second" data-act="promoDone" data-id="${x.id}">${I.check} Déjà fait</button>`,
       links: `<button data-act="promoSkip2" data-id="${x.id}">Pas pour cette personne</button>` });
   }
@@ -9258,7 +9274,8 @@ document.addEventListener("submit", ev => {
     const products = [...document.querySelectorAll("#prProds .pchip.on")].map(b => b.dataset.n);
     S.promo = { id: same ? S.promo.id : uid(), text, until, products, createdAt: same ? S.promo.createdAt : today() };
     save(); closeSheet(); tab = "today"; render(); window.scrollTo(0, 0);
-    return toast(same ? "Promo mise à jour" : `Promo prête pour ${plural(promoTargets().length, "personne", "personnes")} dans « Aujourd'hui »`, snap);
+    { const T = promoTargets(), hot = T.filter(o => o.why === "note" || o.why === "envie");
+      return toast(same ? "Promo mise à jour" : `Promo prête pour ${plural(T.length, "personne", "personnes")} dans « Aujourd'hui »${hot.length ? `, en premier ${hot.slice(0, 3).map(o => firstName(o.x.name)).join(", ")}${hot.length > 3 ? "…" : ""} (intéressé${hot.length > 1 ? "s" : ""} d'après vos notes)` : ""}`, snap); }
   }
   if (ev.target.id === "prospectForm") { ev.preventDefault(); submitProspect(ev.target); }
   if (ev.target.id === "proForm") { ev.preventDefault(); submitPro(ev.target); }
