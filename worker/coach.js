@@ -329,7 +329,8 @@ export async function coach(request, env, plan = "free") {
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
   // Choix du modèle : le plus puissant dès qu'il y a des captures, une longue situation ou une conversation déjà engagée
-  const useModel = MODEL;   // toujours le modèle le plus fort : le coach doit comprendre du premier coup
+  // le bon équilibre qualité / coût : le modèle intermédiaire qui réfléchit bien (effort high) ; le plus fort seulement pour lire des captures
+  const useModel = imgs.length ? MODEL : MODEL_LIGHT, useEffort = imgs.length ? "medium" : "high";
   if (body.mode === "dictee") {
     if (!paid) throw new CoachError(402, "Pépite qui comprend tout est incluse dans l'offre Pro.");
     return await coachDictee(client, body);
@@ -345,7 +346,7 @@ export async function coach(request, env, plan = "free") {
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "high", format: FORMAT },   // il réfléchit avant de répondre
+      output_config: { effort: useEffort, format: FORMAT },   // il réfléchit avant de répondre
       // la consigne et la bibliothèque d'idées ne changent pas : mises en cache pour coûter moins cher à chaque question
       system: [{ type: "text", text: SYSTEM + "\n\n" + APP_GUIDE }, { type: "text", text: KNOWLEDGE_TEXT + "\n\n" + IDEAS_TEXT, cache_control: { type: "ephemeral" } }],
       messages
