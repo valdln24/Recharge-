@@ -6830,7 +6830,8 @@ function chatRes0(r, i) {
     ${r.conseil ? (/^\s*[•\-]\s/m.test(r.conseil) ? `<div class="cr-local">${localHTML(r.conseil)}</div>` : `<div class="ctip">💡 ${esc(r.conseil)}</div>`) : ""}
     ${r.found ? `<div class="cr-steps" style="margin-top:12px"><b>Trouvé près de chez vous</b></div><div class="cr-local">${localHTML(r.found)}</div>
       ${r.sources && r.sources.length ? `<div class="srcs"><b>Sources à vérifier</b>${r.sources.filter(x => /^https?:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>` : ""}` : ""}
-    ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}`;
+    ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}
+    ${r.eco ? `<p class="hint" style="margin:8px 0 0;font-size:.78rem">Pépite répond en mode rapide jusqu'à la fin du mois (beaucoup de questions ce mois-ci).</p>` : ""}`;
 }
 function demoChat() {
   return [{ role: "user", text: "Elle m'a répondu « je vais réfléchir »", ex: true },

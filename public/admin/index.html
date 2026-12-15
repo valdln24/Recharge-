@@ -76,6 +76,22 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   </div>
 
   <div class="card">
+    <h2>Coach IA · consommation</h2>
+    <p class="muted" style="margin:-4px 0 12px">Ce que coûte Pépite, estimé à partir des prix publics d'Anthropic (en dollars, comme la facture). Le montant exact reste dans la console Anthropic. Aucune conversation n'est enregistrée : seulement le nombre de questions et le coût.</p>
+    <div id="cuSum" class="muted">Chargement…</div>
+    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Personne</th><th>Offre</th><th>Questions</th><th>Recherches web</th><th>Captures</th><th>Mode économe</th><th>Coût estimé</th></tr></thead><tbody id="cuT"></tbody></table></div>
+    <h3 style="font-size:.95rem;margin:16px 0 6px">Limites douces</h3>
+    <form id="fCu">
+      <div class="gift"><label class="muted" style="flex:1">Mode économe dès <input id="cuSoft" inputmode="numeric" style="width:70px"> questions par mois</label>
+        <label class="muted" style="flex:1">Pause jusqu'au 1er du mois à <input id="cuHard" inputmode="numeric" style="width:70px"> questions</label>
+        <label class="muted" style="flex:1">M'alerter par email à <input id="cuAlert" inputmode="numeric" style="width:70px"> $ dans le mois</label></div>
+      <p class="muted" style="margin:8px 0 0">Mode économe : Pépite répond toujours, mais réfléchit un peu moins, relit moins d'historique et fait 2 recherches web au plus. La personne voit une petite ligne discrète. Mettre 0 pour désactiver une limite.</p>
+      <div class="row" style="margin-top:10px"><button class="btnx or" type="submit">Enregistrer</button></div>
+      <p id="cuMsg"></p>
+    </form>
+  </div>
+
+  <div class="card">
     <h2>Qualité du coach · 30 jours</h2>
     <p class="muted" style="margin:-4px 0 12px">Les avis « utile / pas utile » laissés sous les réponses. Aucun contenu de conversation n'est enregistré : seulement la note, la raison, le thème, le modèle et la version de la consigne.</p>
     <div id="cq" class="muted">Chargement…</div>
@@ -173,7 +189,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   $("logout").addEventListener("click", function () { setToken(""); location.reload(); });
 
   function start() {
-    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); coachQ(); payouts(); teams(); codes(); logs(); })
+    api("GET", "admin/me").then(function (j) { $("who").textContent = "Connecté : " + j.email; show("app"); overview(); users(); coachUse(); coachQ(); payouts(); teams(); codes(); logs(); })
       .catch(function (x) { show("login"); if (token) $("lErr").textContent = x.status === 404 ? "Cet email n'a pas accès au back-office." : x.message; setToken(""); });
   }
 
@@ -231,6 +247,29 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     var b = ev.target.closest && ev.target.closest("[data-po]"); if (!b) return;
     if (!confirm("Confirmer que le virement a été fait ?")) return;
     api("POST", "admin/payout-done", { id: b.getAttribute("data-po"), confirm: true }).then(payouts).catch(function (x) { alert(x.message); });
+  });
+  function coachUse() {
+    var usd = function (u) { return "$" + ((u || 0) / 1e6).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    api("GET", "admin/coach-usage").then(function (j) {
+      var t = j.months[0] && j.months[0].month === j.month ? j.months[0] : { cost_u: 0, questions: 0, people: 0 };
+      var perQ = t.questions ? t.cost_u / t.questions : 0, perP = t.people ? t.cost_u / t.people : 0;
+      var day = new Date().getUTCDate(), dim = new Date(Date.UTC(+j.month.slice(0, 4), +j.month.slice(5, 7), 0)).getUTCDate();
+      $("cuSum").innerHTML = "<b style='font-size:1.15rem;color:#202124'>" + usd(t.cost_u) + " ce mois-ci</b> · " + n(t.questions) + " questions · " + n(t.people) + " personne(s) qui utilisent Pépite" +
+        "<div>Par question : " + usd(perQ) + " en moyenne · par personne active : " + usd(perP) + " · rythme du mois si ça continue : environ " + usd(day ? t.cost_u * dim / day : 0) + " (estimation)</div>" +
+        "<div>Abonnés et accès offerts : " + n(j.payers) + " · coût moyen par abonné ce mois-ci : " + usd(j.payers ? t.cost_u / j.payers : 0) + "</div>" +
+        (j.months.length > 1 ? "<div style='margin-top:6px'>Mois précédents : " + j.months.slice(1).map(function (r) { return esc(r.month) + " " + usd(r.cost_u) + " (" + n(r.questions) + " q.)"; }).join(" · ") + "</div>" : "");
+      $("cuT").innerHTML = j.rows.length ? j.rows.map(function (r) {
+        var hot = j.settings.coach_soft && r.questions >= j.settings.coach_soft;
+        return "<tr><td>" + esc(r.email || ("compte " + r.user_id)) + "</td><td>" + esc(r.plan || "–") + "</td><td><b>" + n(r.questions) + "</b>" + (hot ? " <span class='muted'>(économe)</span>" : "") + "</td><td>" + n(r.searches) + "</td><td>" + n(r.captures) + "</td><td>" + n(r.eco) + "</td><td><b>" + usd(r.cost_u) + "</b></td></tr>";
+      }).join("") : "<tr><td colspan='7' class='muted'>Personne n'a encore utilisé Pépite ce mois-ci.</td></tr>";
+      $("cuSoft").value = j.settings.coach_soft; $("cuHard").value = j.settings.coach_hard; $("cuAlert").value = j.settings.coach_alert;
+    }).catch(function (x) { $("cuSum").textContent = x.message; });
+  }
+  $("fCu").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    api("POST", "admin/coach-settings", { soft: $("cuSoft").value, hard: $("cuHard").value, alert: $("cuAlert").value, confirm: true })
+      .then(function () { $("cuMsg").className = "ok"; $("cuMsg").textContent = "Enregistré."; coachUse(); })
+      .catch(function (x) { $("cuMsg").className = "err"; $("cuMsg").textContent = x.message; });
   });
   function coachQ() {
     var L = { objection: "Objections", aborder: "Aborder quelqu'un", relance: "Relances", prospection: "Prospection", fidelite: "Fidélité", recommandation: "Recommandations", equipe: "Équipe", organisation: "Organisation", motivation: "Motivation", local: "Près de chez soi", autre: "Autre",

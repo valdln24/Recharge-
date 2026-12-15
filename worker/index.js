@@ -87,9 +87,9 @@ async function route(request, env, url, ctx) {
   if (p === "/api/coach" && m === "POST") {
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
-    let plan = "free";
-    if (env.DB && (request.headers.get("Authorization") || "").startsWith("Bearer ")) { try { plan = planOf(env, await auth(request, env)); } catch { /* non connecté : version gratuite */ } }
-    return json(await coach(request, env, plan));
+    let plan = "free", who = null;
+    if (env.DB && (request.headers.get("Authorization") || "").startsWith("Bearer ")) { try { who = await auth(request, env); plan = planOf(env, who); } catch { /* non connecté : version gratuite */ } }
+    return json(await coach(request, env, plan, who, ctx));
   }
   if (p === "/api/import" && m === "POST") {
     const origin = request.headers.get("Origin");

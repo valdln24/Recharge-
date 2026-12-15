@@ -5,6 +5,7 @@
 // Aucun secret ici.
 
 import { ibanDecrypt, MIN_PAYOUT, RATE } from "./gains.js";
+import { coachSettings } from "./coach.js";
 
 const DAY = 864e5;
 
@@ -29,6 +30,24 @@ export async function adminRoute(p, m, request, env, url, h) {
   const needConfirm = () => { if (body.confirm !== true) throw new HttpError(400, "Confirmation manquante."); };
 
   if (p === "/api/admin/me" && m === "GET") return json({ ok: true, email: u.email });
+
+  /* Coach IA : consommation du mois par personne (estimation en dollars, comme la facture Anthropic) et réglages des limites */
+  if (p === "/api/admin/coach-usage" && m === "GET") {
+    const month = /^\d{4}-\d{2}$/.test(url.searchParams.get("m") || "") ? url.searchParams.get("m") : new Date().toISOString().slice(0, 7);
+    const rows = ((await env.DB.prepare("SELECT c.user_id, u.email, u.plan, c.questions, c.searches, c.captures, c.eco, c.cost_u FROM coach_usage c LEFT JOIN users u ON u.id = c.user_id WHERE c.month = ? ORDER BY c.cost_u DESC LIMIT 300").bind(month).all()).results || []);
+    const months = ((await env.DB.prepare("SELECT month, SUM(cost_u) AS cost_u, SUM(questions) AS questions, COUNT(*) AS people FROM coach_usage GROUP BY month ORDER BY month DESC LIMIT 6").all()).results || []);
+    const payers = ((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE plan IN ('pro','equipe','fondatrice','recharge','starter','offert')").first()) || {}).n || 0;
+    return json({ month, rows, months, payers, settings: await coachSettings(env) });
+  }
+  if (p === "/api/admin/coach-settings" && m === "POST") {
+    needConfirm();
+    const v = k => Math.max(0, Math.min(100000, Math.round(+body[k] || 0)));
+    const soft = v("soft"), hard = v("hard"), alert = v("alert");
+    for (const [k, x] of [["coach_soft", soft], ["coach_hard", hard], ["coach_alert", alert]])
+      await env.DB.prepare("INSERT INTO app_settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, String(x)).run();
+    await log("coach_limites", null, `économe dès ${soft}, pause à ${hard}, alerte ${alert} $`);
+    return json({ ok: true });
+  }
 
   if (p === "/api/admin/overview" && m === "GET") {
     const one = async (sql, ...b) => ((await env.DB.prepare(sql).bind(...b).first()) || {}).n || 0;
