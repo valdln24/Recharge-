@@ -1213,6 +1213,23 @@ async function teamArrival(request, env) {
   const t = await env.DB.prepare("SELECT owner_id FROM teams WHERE id = ?").bind(u.team_id).first();
   const x = await env.DB.prepare("SELECT id, referred_by FROM users WHERE team_id = ? AND email = ?").bind(u.team_id, String(b.email || "").toLowerCase()).first();
   if (!x || !(x.referred_by === u.id || (t && t.owner_id === u.id))) throw new HttpError(404, "Personne introuvable sous vous.");
+  if (b.reject === true) {
+    /* « Ce n'est pas ma partenaire » : elle sort de l'équipe, son abonnement continue au prix Pro (rien n'est coupé) ;
+       les personnes rangées sous elle remontent sous la personne qui refuse. */
+    if (t && t.owner_id === x.id) throw new HttpError(400, "Impossible pour la tête de réseau.");
+    const v = await env.DB.prepare("SELECT id, email, plan, stripe_sub, founder, from_pro FROM users WHERE id = ?").bind(x.id).first();
+    const tn = await env.DB.prepare("SELECT name FROM teams WHERE id = ?").bind(u.team_id).first();
+    await env.DB.prepare("UPDATE users SET referred_by = ? WHERE referred_by = ? AND team_id = ?").bind(u.id, x.id, u.team_id).run();
+    let toPro = false;
+    if (v.plan === "equipe" && v.stripe_sub && env.STRIPE_SECRET_KEY) {
+      try { await switchPart(env, v, "equipe", "pro"); await stripeApi(env, "POST", `subscriptions/${v.stripe_sub}`, { metadata: { tier: "pro", team_name: "", from_pro: "" } }); toPro = true; }
+      catch (e) { console.error("refus d'arrivée : passage en Pro", e && e.message); }
+    }
+    await env.DB.prepare(`UPDATE users SET team_id = NULL, referred_by = NULL, arrival_ok = NULL, from_pro = NULL${toPro || v.plan === "equipe" ? ", plan = 'pro'" : ""} WHERE id = ?`).bind(x.id).run();
+    await affilMail(env, null, v.email, "Recharge : votre équipe",
+      `Bonjour,\n\nLa personne au-dessus de vous dans l'équipe « ${(tn && tn.name) || ""} » indique que vous n'êtes pas dans sa downline. Vous n'êtes donc plus dans cette équipe.\n\nRien n'est coupé : votre compte, vos clients et votre abonnement continuent${v.plan === "equipe" ? ", au prix Pro à partir de la prochaine échéance" : ""}.\n\nPour rejoindre la bonne équipe, ouvrez le lien d'équipe de votre vraie upline directe.\n\nL'équipe Recharge`);
+    return json({ ok: true, removed: true });
+  }
   await env.DB.prepare("UPDATE users SET arrival_ok = 1 WHERE id = ?").bind(x.id).run();
   return json({ ok: true });
 }
