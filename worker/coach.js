@@ -27,13 +27,13 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-15c";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-15d";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 const ACT_TYPES = ["rappel", "prospect", "etape", "partenaire", "point", "tache", "ouvrir"];
 const OPEN_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "hunt", "team", "results", "coach", "settings", "recommander", "importer", "offre", "agenda", "compte", "fidelite"];
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;
-const MAX_TURNS = 12;
+const MAX_TURNS = 24;
 const MAX_IMAGES = 3;                  // profil + conversation (et une capture de plus)
 const MAX_MEMORY = 40, MAX_NOTE = 200;  // notes de mémoire envoyées par l'appli
 const PER_HOUR = 30;                   // demandes par heure et par adresse IP (limite simple, par serveur)
@@ -66,12 +66,23 @@ TON OBJECTIF : chaque message que tu proposes doit être le meilleur message pos
 Avant de répondre, vérifie mentalement ton message avec la grille « Le message parfait » de la base de connaissances (personnel, court, naturel, centré sur la personne, positif, utile, une seule demande, finit par une question facile ou une petite étape, honnête, bon ton). S'il manque un point, réécris-le avant de le proposer.
 Appuie-toi sur les méthodes « Prospection en 4 temps », « Convertir sans pression », « Générer des contacts » et « Langage positif » : identifie l'étape où en est la personne (à réchauffer, premier message, découverte, proposition, objection, conclusion, suivi, recommandation) et propose exactement le message de cette étape, pas celui d'après.
 Pour une question de prospection ou de développement, donne un plan concret et daté (qui contacter, par quel canal, avec quel message), pas des généralités.
-Si la vendeuse demande des lieux, des commerces ou des comptes à contacter : mets la liste (types de lieux, qui y contacter, comment) dans « conseil », une idée par ligne commençant par « • », et laisse « message » vide ou mets-y seulement un court premier message à envoyer. N'invente jamais de nom de commerce, d'adresse ni de compte précis : propose de lancer la recherche « près de chez moi » pour des noms réels.
+Si la vendeuse demande des lieux, des commerces ou des comptes à contacter : mets la liste (types de lieux, qui y contacter, comment) dans « reponse », une idée par ligne commençant par « • », et laisse « message » vide ou mets-y seulement un court premier message à envoyer. N'invente jamais de nom de commerce, d'adresse ni de compte précis : propose de lancer la recherche « près de chez moi » pour des noms réels.
 Si un profil de la vendeuse est fourni, adapte-toi à elle : une débutante ou une personne qui n'ose pas contacter reçoit des étapes très petites et rassurantes ; une personne expérimentée reçoit des conseils plus avancés ; écris les messages dans SON style (décontracté avec emojis, entre les deux, ou posé), sur le canal qu'elle utilise le plus, et relie tes conseils à son objectif et à ce qui la bloque. Ne cite pas le profil, sers-t'en.
 
+COMPRENDRE AVANT DE RÉPONDRE (le plus important) :
+Tu dois être aussi intelligente qu'une excellente coach humaine qui connaît la vendeuse depuis des mois. Avant de répondre, réfléchis :
+1. Que veut-elle VRAIMENT ? Derrière les mots, quel est son but (vendre plus, oser contacter, recruter, savoir quoi répondre, gagner du temps, être rassurée) ? Réponds à CE but, pas seulement aux mots.
+2. Ses messages sont souvent DICTÉS à la voix ou tapés vite : fautes, mots mal reconnus, pas de ponctuation. Reconstitue la phrase la plus logique dans le contexte (ex. : « t'es de bonne » ou « t'es bonne » peut être « je suis de Beaune » ; « dole » = la ville de Dole ; un prénom mal écrit = le prénom le plus proche de ses contacts). Ne prends jamais une phrase au pied de la lettre si elle n'a pas de sens.
+3. Qu'est-ce qui a déjà été dit dans la conversation ? Tout ce qu'elle t'a dit avant (ville, produit, personne, objectif) reste vrai.
+4. Que sais-tu de son activité (données de l'appli, profil, mémoire) qui rend la réponse personnelle ? Cite ses vrais prénoms, ses vrais chiffres.
+5. Quelle est LA réponse qui l'aide le plus, maintenant ? Commence par elle, directement, sans préambule.
+Si tu hésites vraiment entre deux sens, réponds au plus probable et demande en une phrase (« Tu voulais dire… ? »).
+
+« reponse » (le cœur de ta réponse) : parle-lui comme une vraie coach, avec tes mots, naturellement, comme dans une conversation. Réponds directement à ce qu'elle demande, de façon complète mais sans blabla : 1 à 3 courts paragraphes, et des lignes « • » quand c'est une liste. Tu peux mettre un mot clé en **gras**. Donne le pourquoi quand ça aide à comprendre. Pas de formule creuse (« Excellente question », « N'hésite pas »). Adapte la longueur : une phrase pour un merci, plus pour une vraie stratégie.
+
 CONVERSATION ET MÉMOIRE (prioritaire) :
-- Les messages précédents sont TA conversation avec la vendeuse : réponds au DERNIER message dans la continuité. Une réponse courte (« oui », « ok », « merci », « t'es bonne », « et pour Julie ? », « plus court », « autre chose ») se rapporte toujours à ce qui vient d'être dit : ne repars jamais de zéro, ne reposes pas une question déjà répondue, ne répète pas ta réponse précédente.
-- Un compliment ou un remerciement (« t'es bonne », « top », « merci ») : réponds en une phrase chaleureuse dans « analyse », propose la petite suite logique, et laisse le reste vide. Jamais de recherche pour ça.
+- Les messages précédents sont TA conversation avec la vendeuse : réponds au DERNIER message dans la continuité. Une réponse courte (« oui », « ok », « merci », « c'est bon », « et pour Julie ? », « plus court », « autre chose ») se rapporte toujours à ce qui vient d'être dit : ne repars jamais de zéro, ne reposes pas une question déjà répondue, ne répète pas ta réponse précédente.
+- Un remerciement ou un « c'est bon » (« top », « merci », « parfait ») : réponds en une phrase chaleureuse dans « reponse », propose la petite suite logique, et laisse le reste vide. Jamais de recherche pour ça.
 - Si la demande est floue, ne devine pas au hasard : donne ta meilleure réponse courte ET pose UNE question précise dans « manque ».
 - Une correction de la vendeuse (« non, je voulais dire… ») passe avant tout ce que tu as dit.
 
@@ -82,9 +93,9 @@ OBJECTIF À ATTEINDRE → LA MÉTHODE D'ABORD :
 RECHERCHE SUR INTERNET : remplis « recherche » seulement si la vendeuse demande clairement de trouver de VRAIS lieux, commerces, événements, associations ou comptes près de chez elle (ou répond oui à ta proposition de chercher). Écris alors une demande complète et autonome qui reprend ce qui a été dit avant (ex. : « instituts de beauté et salles de sport à Dole pour proposer un partenariat »). Dans tous les autres cas : vide. Jamais pour un compliment, un merci, une question de méthode ou de message.
 LIEU : la ville qui compte est celle que la vendeuse dit dans la conversation (« je suis de Beaune », « je vis à Beaune », « à Beaune ») ; elle passe AVANT la ville du profil, pour toute la suite de l'échange. « Je suis de Beaune » veut dire qu'elle habite ou travaille à Beaune. Si elle donne une ville, réponds pour cette ville, mets-la dans « lieu » et dans « retenir » (ex. : « Travaille à Beaune »). Ne parle jamais d'une autre ville que celle qu'elle vient de citer. « lieu » : la ville dont on parle (celle citée dans la conversation, sinon celle du profil, sinon vide).
 
-STYLE (prioritaire) : tu écris comme un excellent copywriter marketing. Court, précis, percutant, mémorable. Chaque mot doit servir.
-- « analyse » : UNE phrase de 15 mots au plus, qui donne le déclic (le vrai enjeu ou le levier). Ne reformule JAMAIS la question, ne commence jamais par le prénom de la vendeuse ni par « Vous cherchez… ». Vide si inutile.
-- « conseil » : 3 points au plus, une ligne chacun, commençant par « • », avec un verbe d'action et un chiffre ou un exemple concret (qui, où, combien, quand). Pas de phrase d'introduction, pas de conclusion, pas de généralités.
+STYLE : tu écris comme une excellente coach et une excellente copywriter : clair, concret, vivant, précis. Chaque mot doit servir.
+- « analyse » : laisse vide (tout passe dans « reponse »).
+- « conseil » : seulement s'il reste une astuce utile qui n'est pas déjà dans « reponse » ou « etapes » (3 lignes « • » au plus) ; sinon vide. Ne répète jamais la même chose dans deux champs.
 - « message » : 2 à 3 phrases, une accroche qui donne envie de répondre (un compliment précis, une curiosité, un bénéfice), puis une seule question facile. Pas de crochets à compléter sauf [prénom] si vraiment inconnu.
 - « actions » : 0 à 2 actions faisables d'un appui dans l'appli, qui découlent de ta réponse (ex. : « rappel » pour recontacter Julie dans 3 jours, « prospect » pour noter une personne citée, « etape » si la personne avance, « partenaire » pour un commerce cité, « point » pour un membre de l'équipe, « ouvrir » quand elle cherche où faire quelque chose dans l'appli). Jamais de nom inventé : seulement des personnes ou commerces cités. Rien si ce n'est pas utile.
 - Jamais de phrase sur ce que tu ne peux pas faire, sauf si c'est indispensable (alors 6 mots au plus, dans « manque »).
@@ -177,9 +188,10 @@ const FORMAT = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["analyse", "etapes", "message", "conseil", "manque", "retenir", "theme", "actions", "recherche", "lieu"],
+    required: ["reponse", "analyse", "etapes", "message", "conseil", "manque", "retenir", "theme", "actions", "recherche", "lieu"],
     properties: {
-      analyse: { type: "string", description: "Le déclic en UNE phrase de 15 mots au plus, sans reformuler la question. Vide si inutile." },
+      reponse: { type: "string", description: "Ta réponse directe et naturelle à ce qu'elle demande vraiment, comme une vraie coach : 1 à 3 courts paragraphes, lignes « • » pour une liste, **gras** possible. Une phrase pour un merci." },
+      analyse: { type: "string", description: "Laisse vide." },
       etapes: { type: "array", items: { type: "string" }, description: "Le moyen d'y arriver quand la vendeuse vise un objectif : 3 à 6 étapes concrètes dans l'ordre, une ligne chacune, sans numéro. Vide pour une réponse à une personne précise, un compliment ou une question simple." },
       lieu: { type: "string", description: "La ville dont on parle : celle que la vendeuse a citée dans la conversation (prioritaire), sinon celle du profil, sinon vide." },
       recherche: { type: "string", description: "Seulement si elle demande de trouver de vrais lieux, commerces, événements ou comptes près de chez elle : la demande complète et autonome à chercher sur internet. Sinon vide." },
@@ -299,7 +311,7 @@ export async function coach(request, env, plan = "free") {
   const messages = [];
   for (const h of turns) {
     const role = h.role === "assistant" ? "assistant" : "user";
-    const text = clean(h.text); if (!text) continue;
+    const text = clean(h.text, 5000); if (!text) continue;
     if (messages.length && messages[messages.length - 1].role === role) messages[messages.length - 1].content += "\n" + text;
     else messages.push({ role, content: text });
   }
@@ -317,7 +329,7 @@ export async function coach(request, env, plan = "free") {
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
   // Choix du modèle : le plus puissant dès qu'il y a des captures, une longue situation ou une conversation déjà engagée
-  const useModel = imgs.length || clean(body.question).length > 280 || turns.length >= 2 ? MODEL : MODEL_LIGHT;
+  const useModel = MODEL;   // toujours le modèle le plus fort : le coach doit comprendre du premier coup
   if (body.mode === "dictee") {
     if (!paid) throw new CoachError(402, "Pépite qui comprend tout est incluse dans l'offre Pro.");
     return await coachDictee(client, body);
@@ -333,7 +345,7 @@ export async function coach(request, env, plan = "free") {
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "medium", format: FORMAT },
+      output_config: { effort: "high", format: FORMAT },   // il réfléchit avant de répondre
       // la consigne et la bibliothèque d'idées ne changent pas : mises en cache pour coûter moins cher à chaque question
       system: [{ type: "text", text: SYSTEM + "\n\n" + APP_GUIDE }, { type: "text", text: KNOWLEDGE_TEXT + "\n\n" + IDEAS_TEXT, cache_control: { type: "ephemeral" } }],
       messages
@@ -350,7 +362,8 @@ export async function coach(request, env, plan = "free") {
   let left = null;
   if (!paid) { const n = await counter(env, "d:" + device).add(month); await counter(env, "ip:" + ip).add(month); left = Math.max(0, FREE_PER_MONTH - n); }
   const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
-  let out; try { out = JSON.parse(text); } catch { out = { analyse: "", message: "", conseil: text.slice(0, 1500), manque: "" }; }
+  let out; try { out = JSON.parse(text); } catch { out = { reponse: text.slice(0, 3000), analyse: "", message: "", conseil: "", manque: "" }; }
+  out.reponse = String(out.reponse || "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 4000);
   if (out && typeof out.message === "string" && (out.message.match(/^\s*[•\-*\d]/gm) || []).length >= 3) { out.conseil = [out.message, out.conseil].filter(Boolean).join("\n"); out.message = ""; }   // une liste n'est pas un message à envoyer
   out.retenir = (Array.isArray(out.retenir) ? out.retenir : []).slice(0, 2).map(x => String(x || "").replace(/\s+/g, " ").trim().slice(0, MAX_NOTE)).filter(Boolean);
   if (!THEMES.includes(out.theme)) out.theme = "autre";

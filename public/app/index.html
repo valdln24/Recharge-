@@ -1507,7 +1507,7 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
 .lfrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid rgba(0,0,0,.06)}.lfrow:first-child{border-top:0}
 .lfn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit}.lfn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lfn small{display:block;font-size:.8em;opacity:.7}
 #lfRes .lfrow{padding:10px 2px}.lfmine{margin-top:12px;text-align:center}
-.cr-steps{margin:10px 0 4px}.cr-steps b{display:block;font-size:.95em;margin-bottom:6px}.cr-steps ol{margin:0;padding-left:1.3em}.cr-steps li{margin:4px 0;line-height:1.4}
+.cr-rep{line-height:1.5;margin:2px 0 8px}.cr-rep p{margin:0 0 8px}.cr-rep ul{margin:0 0 8px;padding-left:1.2em}.cr-rep li{margin:3px 0}.cr-steps{margin:10px 0 4px}.cr-steps b{display:block;font-size:.95em;margin-bottom:6px}.cr-steps ol{margin:0;padding-left:1.3em}.cr-steps li{margin:4px 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -6789,12 +6789,24 @@ function localHTML(t) {
     if (/^[A-ZÀ-Ü][^:]{2,60}:$/.test(l)) return `<p class="lc-h">${esc(l.replace(/:$/, ""))}</p>`;
     return `<p>${link(l)}</p>`; }).join("");
 }
+/* La réponse libre du coach : paragraphes, lignes « • » en liste, **gras** (texte échappé d'abord) */
+function repHTML(t) {
+  const bold = x => esc(x).replace(/\*\*([^*]{1,120})\*\*/g, "<b>$1</b>");
+  return String(t || "").split(/\n{2,}/).map(par => {
+    const ls = par.split("\n").map(x => x.trim()).filter(Boolean); if (!ls.length) return "";
+    const isLi = x => /^([•\-*]|\d+[.)])\s+/.test(x);
+    let h = "", ul = [];
+    const flush = () => { if (ul.length) { h += `<ul>${ul.map(x => `<li>${bold(x.replace(/^([•\-*]|\d+[.)])\s+/, ""))}</li>`).join("")}</ul>`; ul = []; } };
+    for (const x of ls) { if (isLi(x)) ul.push(x); else { flush(); h += `<p>${bold(x)}</p>`; } }
+    flush(); return h;
+  }).join("");
+}
 function chatRes0(r, i) {
   if (r.local) return `<div class="cr-local">${localHTML(r.conseil)}</div>
     ${r.sources && r.sources.length ? `<div class="srcs"><b>Sources à vérifier</b>${r.sources.filter(x => /^https?:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>` : ""}
     ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}`;
   const st = Array.isArray(r.etapes) ? r.etapes : [];
-  return `${r.analyse ? `<p class="cr-a">${esc(r.analyse)}</p>` : ""}
+  return `${r.reponse ? `<div class="cr-rep">${repHTML(r.reponse)}</div>` : r.analyse ? `<p class="cr-a">${esc(r.analyse)}</p>` : ""}
     ${st.length ? `<div class="cr-steps"><b>Comment y arriver</b><ol>${st.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
     ${r.message ? `<div class="bubble"><div class="top"><span class="small">${st.length ? "Exemple de premier message · modifiable" : "Réponse proposée · modifiable"}</span><span class="tbtns"><button class="vary" data-act="chatCopy" data-i="${i}">${I.copy} Copier</button></span></div>
       <textarea class="msg" id="chatmsg-${i}" rows="3" data-grow aria-label="Réponse proposée">${esc(r.message)}</textarea></div>
@@ -7032,7 +7044,7 @@ async function sendChat() {
       if (ta) ta.value = ""; render(); scrollChat(); return; } }
   if (!COACH_OK) return toast("Le coach IA sera bientôt activé.");
   if (!hasAI() && !DEMO) { toast("Le coach IA est inclus dans le Pro, sans engagement."); return setTimeout(() => openUpgrade(), 500); }
-  const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, (m.res.etapes || []).map((x, k) => `${k + 1}. ${x}`).join("\n"), m.res.message ? "Message proposé : " + m.res.message : "", m.res.conseil, m.res.found ? "Trouvé sur internet :\n" + m.res.found : "", m.res.manque].filter(Boolean).join("\n").slice(0, 3800) }));
+  const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.reponse || m.res.analyse, (m.res.etapes || []).map((x, k) => `${k + 1}. ${x}`).join("\n"), m.res.message ? "Message proposé : " + m.res.message : "", m.res.conseil, m.res.found ? "Trouvé sur internet :\n" + m.res.found : "", m.res.manque].filter(Boolean).join("\n").slice(0, 5000) }));
   const local = isLocalAsk(q, imgs);
   chat.push({ role: "user", text: q, imgs }); const bot = { role: "assistant", pending: true, local }; chat.push(bot);
   { const cl = S.coachLog || (S.coachLog = {}), k = today(), v = cl[k] || (cl[k] = [0, 0]);   // usage du coach par jour : questions, dont prospection (pour la tête de réseau, en total seulement)
