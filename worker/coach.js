@@ -27,7 +27,7 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-15b";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-15c";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 const ACT_TYPES = ["rappel", "prospect", "etape", "partenaire", "point", "tache", "ouvrir"];
 const OPEN_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "hunt", "team", "results", "coach", "settings", "recommander", "importer", "offre", "agenda", "compte", "fidelite"];
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
@@ -80,6 +80,7 @@ OBJECTIF À ATTEINDRE → LA MÉTHODE D'ABORD :
 - Pour répondre à une personne précise (capture, objection, « elle m'a dit… ») : « etapes » reste vide, le message passe en premier.
 
 RECHERCHE SUR INTERNET : remplis « recherche » seulement si la vendeuse demande clairement de trouver de VRAIS lieux, commerces, événements, associations ou comptes près de chez elle (ou répond oui à ta proposition de chercher). Écris alors une demande complète et autonome qui reprend ce qui a été dit avant (ex. : « instituts de beauté et salles de sport à Dole pour proposer un partenariat »). Dans tous les autres cas : vide. Jamais pour un compliment, un merci, une question de méthode ou de message.
+LIEU : la ville qui compte est celle que la vendeuse dit dans la conversation (« je suis de Beaune », « je vis à Beaune », « à Beaune ») ; elle passe AVANT la ville du profil, pour toute la suite de l'échange. « Je suis de Beaune » veut dire qu'elle habite ou travaille à Beaune. Si elle donne une ville, réponds pour cette ville, mets-la dans « lieu » et dans « retenir » (ex. : « Travaille à Beaune »). Ne parle jamais d'une autre ville que celle qu'elle vient de citer. « lieu » : la ville dont on parle (celle citée dans la conversation, sinon celle du profil, sinon vide).
 
 STYLE (prioritaire) : tu écris comme un excellent copywriter marketing. Court, précis, percutant, mémorable. Chaque mot doit servir.
 - « analyse » : UNE phrase de 15 mots au plus, qui donne le déclic (le vrai enjeu ou le levier). Ne reformule JAMAIS la question, ne commence jamais par le prénom de la vendeuse ni par « Vous cherchez… ». Vide si inutile.
@@ -176,10 +177,11 @@ const FORMAT = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["analyse", "etapes", "message", "conseil", "manque", "retenir", "theme", "actions", "recherche"],
+    required: ["analyse", "etapes", "message", "conseil", "manque", "retenir", "theme", "actions", "recherche", "lieu"],
     properties: {
       analyse: { type: "string", description: "Le déclic en UNE phrase de 15 mots au plus, sans reformuler la question. Vide si inutile." },
       etapes: { type: "array", items: { type: "string" }, description: "Le moyen d'y arriver quand la vendeuse vise un objectif : 3 à 6 étapes concrètes dans l'ordre, une ligne chacune, sans numéro. Vide pour une réponse à une personne précise, un compliment ou une question simple." },
+      lieu: { type: "string", description: "La ville dont on parle : celle que la vendeuse a citée dans la conversation (prioritaire), sinon celle du profil, sinon vide." },
       recherche: { type: "string", description: "Seulement si elle demande de trouver de vrais lieux, commerces, événements ou comptes près de chez elle : la demande complète et autonome à chercher sur internet. Sinon vide." },
       message: { type: "string", description: "Le message proposé, prêt à envoyer : 2 à 3 phrases percutantes, une seule question. Vide si aucun message n'est utile." },
       conseil: { type: "string", description: "3 points au plus, une ligne chacun commençant par « • », verbe d'action + chiffre ou exemple concret." },
@@ -358,8 +360,11 @@ export async function coach(request, env, plan = "free") {
   out.etapes = (Array.isArray(out.etapes) ? out.etapes : []).slice(0, 6).map(x => String(x || "").replace(/^\s*(\d+[.)]|[•\-*])\s*/, "").replace(/\s+/g, " ").trim().slice(0, 240)).filter(Boolean);
   const want = String(out.recherche || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 400);
   delete out.recherche;
+  const lieu = String(out.lieu || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 80);
+  delete out.lieu;
+  // la ville citée dans la conversation (lieu) passe avant celle du profil
   if (want && paid) {   // le coach a décidé de chercher (et pas un simple mot-clé) : la recherche part avec la demande reformulée, qui garde le fil
-    try { const loc = await coachLocal(env, client, { ...body, question: want }, ctx, device); out.found = loc.conseil; out.sources = loc.sources || []; if (loc.manque && !out.manque) out.manque = loc.manque; }
+    try { const loc = await coachLocal(env, client, { ...body, question: want, ville: lieu || body.ville }, (lieu && body.ville) ? ctx.split(clean(body.ville, 80)).join(lieu) : ctx, device); out.found = loc.conseil; out.sources = loc.sources || []; if (loc.manque && !out.manque) out.manque = loc.manque; }
     catch (e) { out.manque = [out.manque, e.message || "La recherche autour de chez vous n'a pas abouti."].filter(Boolean).join(" "); }
   }
   return { ...out, left, model: useModel, v: PROMPT_VERSION };
