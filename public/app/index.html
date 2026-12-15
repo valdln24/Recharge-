@@ -1507,6 +1507,7 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
 .lfrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid rgba(0,0,0,.06)}.lfrow:first-child{border-top:0}
 .lfn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit}.lfn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lfn small{display:block;font-size:.8em;opacity:.7}
 #lfRes .lfrow{padding:10px 2px}.lfmine{margin-top:12px;text-align:center}
+.cr-steps{margin:10px 0 4px}.cr-steps b{display:block;font-size:.95em;margin-bottom:6px}.cr-steps ol{margin:0;padding-left:1.3em}.cr-steps li{margin:4px 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -6792,11 +6793,15 @@ function chatRes0(r, i) {
   if (r.local) return `<div class="cr-local">${localHTML(r.conseil)}</div>
     ${r.sources && r.sources.length ? `<div class="srcs"><b>Sources à vérifier</b>${r.sources.filter(x => /^https?:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>` : ""}
     ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}`;
+  const st = Array.isArray(r.etapes) ? r.etapes : [];
   return `${r.analyse ? `<p class="cr-a">${esc(r.analyse)}</p>` : ""}
-    ${r.message ? `<div class="bubble"><div class="top"><span class="small">Réponse proposée · modifiable</span><span class="tbtns"><button class="vary" data-act="chatCopy" data-i="${i}">${I.copy} Copier</button></span></div>
+    ${st.length ? `<div class="cr-steps"><b>Comment y arriver</b><ol>${st.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
+    ${r.message ? `<div class="bubble"><div class="top"><span class="small">${st.length ? "Exemple de premier message · modifiable" : "Réponse proposée · modifiable"}</span><span class="tbtns"><button class="vary" data-act="chatCopy" data-i="${i}">${I.copy} Copier</button></span></div>
       <textarea class="msg" id="chatmsg-${i}" rows="3" data-grow aria-label="Réponse proposée">${esc(r.message)}</textarea></div>
       <a class="btn primary send" href="#" target="_blank" rel="noopener" data-act="chatWa" data-i="${i}">${I.wa} Envoyer sur WhatsApp</a>` : ""}
     ${r.conseil ? (/^\s*[•\-]\s/m.test(r.conseil) ? `<div class="cr-local">${localHTML(r.conseil)}</div>` : `<div class="ctip">💡 ${esc(r.conseil)}</div>`) : ""}
+    ${r.found ? `<div class="cr-steps" style="margin-top:12px"><b>Trouvé près de chez vous</b></div><div class="cr-local">${localHTML(r.found)}</div>
+      ${r.sources && r.sources.length ? `<div class="srcs"><b>Sources à vérifier</b>${r.sources.filter(x => /^https?:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>` : ""}` : ""}
     ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}`;
 }
 function demoChat() {
@@ -7023,11 +7028,11 @@ async function sendChat() {
     chatImgs = []; render(); scrollChat(); return;
   }
   { const hp = !imgs.length && q ? pepHelpParse(q, norm(q)) : null;   // une question sur l'appli : Pépite répond tout de suite, pour tout le monde
-    if (hp && !(hp.coachy && hasAI())) { chat.push({ role: "user", text: q, imgs: [] }, { role: "assistant", res: { analyse: hp.t, message: "", conseil: hp.s().map(x => "• " + x).join("\n"), manque: "", actions: [] }, help: HELP.indexOf(hp) });
+    if (hp && !hasAI()) { chat.push({ role: "user", text: q, imgs: [] }, { role: "assistant", res: { analyse: hp.t, message: "", conseil: hp.s().map(x => "• " + x).join("\n"), manque: "", actions: [] }, help: HELP.indexOf(hp) });
       if (ta) ta.value = ""; render(); scrollChat(); return; } }
   if (!COACH_OK) return toast("Le coach IA sera bientôt activé.");
   if (!hasAI() && !DEMO) { toast("Le coach IA est inclus dans le Pro, sans engagement."); return setTimeout(() => openUpgrade(), 500); }
-  const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, m.res.message, m.res.conseil].filter(Boolean).join("\n") }));
+  const history = chat.filter(m => !m.pending && !m.err).map(m => ({ role: m.role, text: m.role === "user" ? (m.text || "(captures d'écran)") : [m.res.analyse, (m.res.etapes || []).map((x, k) => `${k + 1}. ${x}`).join("\n"), m.res.message ? "Message proposé : " + m.res.message : "", m.res.conseil, m.res.found ? "Trouvé sur internet :\n" + m.res.found : "", m.res.manque].filter(Boolean).join("\n").slice(0, 3800) }));
   const local = isLocalAsk(q, imgs);
   chat.push({ role: "user", text: q, imgs }); const bot = { role: "assistant", pending: true, local }; chat.push(bot);
   { const cl = S.coachLog || (S.coachLog = {}), k = today(), v = cl[k] || (cl[k] = [0, 0]);   // usage du coach par jour : questions, dont prospection (pour la tête de réseau, en total seulement)
@@ -7037,7 +7042,7 @@ async function sendChat() {
   try {
     const hd = { "Content-Type": "application/json", "X-Recharge-Device": deviceId() }; if (session && session.token) hd.Authorization = "Bearer " + session.token;
     const r = await fetch(new URL("../api/coach", location.href), { method: "POST", headers: hd,
-      body: JSON.stringify({ question: q, images: imgs, memoire: memList().map(x => x.t), activite: S.settings.coachCtx === false ? "" : activitySummary(), profil: coachProfileText(), ville: myCity() || "", mode: local ? "local" : undefined, history, tone: S.tone === "vous" ? "vous" : "tu", brand: prof().brand || "", univers: univers(), myName: myName(), page: coachFrom }) });
+      body: JSON.stringify({ question: q, images: imgs, memoire: memList().map(x => x.t), activite: S.settings.coachCtx === false ? "" : activitySummary(), profil: coachProfileText(), ville: myCity() || "", history, tone: S.tone === "vous" ? "vous" : "tu", brand: prof().brand || "", univers: univers(), myName: myName(), page: coachFrom }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 402) { S.coachQuota = { m: today().slice(0, 7), left: 0 }; save(); bot.limit = true; }
     if (!r.ok) throw new Error(j.error || "Le coach ne répond pas pour le moment.");
