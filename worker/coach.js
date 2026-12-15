@@ -27,9 +27,9 @@ const counter = (env, key) => env.QUOTA.get(env.QUOTA.idFromName(key));
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-14c";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-15";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 const ACT_TYPES = ["rappel", "prospect", "etape", "partenaire", "point", "tache", "ouvrir"];
-const OPEN_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "hunt", "team", "results", "coach", "settings", "recommander", "importer", "offre", "agenda", "compte"];
+const OPEN_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "hunt", "team", "results", "coach", "settings", "recommander", "importer", "offre", "agenda", "compte", "fidelite"];
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
 const MAX_IMAGE = 1.6 * 1024 * 1024;   // capture déjà réduite par l'appli (base64)
 const MAX_TEXT = 4000;
@@ -46,6 +46,7 @@ const APP_GUIDE = `Mode d'emploi de l'appli Recharge (si on te demande comment f
 - Dicter : bouton « Dicter » (Pépite) en haut : une vente (« Julie a pris 2 thés détox hier »), une rencontre (« je viens de rencontrer Paul, il est chaud »), un partenaire d'équipe (« j'ai un partenaire qui s'appelle Mathieu, rattaché à moi » ou « sous Julie »), un rappel (« rappelle-moi d'appeler Karim jeudi à 14 h »), une page à ouvrir.
 - Noter une vente ou un prospect : bouton + (Une vente / Une rencontre). Prospects classés chaud, tiède, froid ; Contacts › Prospects.
 - Créer une équipe : Menu › Mon équipe › « Créer mon équipe » (ou Choisir mon offre › Équipe › « Créer mon équipe ») ; lien d'équipe tout de suite ; 30 jours pour réunir 5 personnes qui paient, sinon les parts Équipe passent au prix Pro jusqu'à 5 ; un abonnement Pro passe au tarif Équipe à la prochaine échéance (prix d'un réseau, code privé, accès offert : inchangés). Dans une équipe, toute personne qui s'inscrit avec son lien arrive sous elle.
+- Carte fidélité : Menu › Fidélité (ou Contacts › Cartes fidélité) : la régler en 3 champs (nom, commandes pour la compléter, récompense), la donner à qui l'on veut à tout moment (prénom › Donner, même avant une commande), l'envoyer sur WhatsApp ; un tampon par commande. Action « ouvrir » page fidelite.
 - Passer en compte Équipe / rejoindre une équipe : ouvrir le lien d'équipe de sa responsable, ou Menu › Choisir mon offre › Équipe › code de l'équipe.
 - Être rattaché à la personne au-dessus : ouvrir son lien d'équipe (en haut de son onglet Équipe, « Mon lien d'équipe ») ; déjà dans le même réseau : ouvrir son lien → « Passer sous … » ; upline arrivée après : onglet Équipe › Gérer › « Je suis l'upline d'une équipe déjà sur Recharge », la tête de réseau confirme ; déjà inscrit : Menu › Mon équipe › « Collez votre lien d'équipe » ; déjà dans l'équipe mais mal placé : onglet Équipe › Gérer › « Mes personnes ne sont pas sous moi », ou demander à sa responsable de la déplacer.
 - Ajouter un partenaire à son équipe : le dicter à Pépite, ou onglet Équipe › Gérer › Inviter (lien ou email) ; une place en attente peut être créée pour un partenaire sans Recharge.
@@ -172,7 +173,7 @@ const FORMAT = {
       retenir: { type: "array", items: { type: "string" }, description: "0 à 2 notes courtes à garder dans la mémoire du coach. Vide si rien." },
       actions: { type: "array", description: "0 à 2 actions concrètes que la vendeuse peut faire d'un appui dans l'appli, seulement si elles découlent de ta réponse. Le nom doit être celui d'une personne ou d'un commerce cité dans la question, la capture ou l'activité ; n'invente jamais de nom. Vide si rien.",
         items: { type: "object", additionalProperties: false, required: ["type", "nom", "jours", "etape", "note", "page"], properties: {
-          page: { type: "string", enum: ["", ...OPEN_PAGES], description: "Pour « ouvrir » seulement : la rubrique à ouvrir (settings = réglages, recommander, importer, offre = choisir son offre, agenda, compte = abonnement et factures, hunt = trouver plus). Sinon vide." },
+          page: { type: "string", enum: ["", ...OPEN_PAGES], description: "Pour « ouvrir » seulement : la rubrique à ouvrir (settings = réglages, recommander, importer, offre = choisir son offre, agenda, compte = abonnement et factures, hunt = trouver plus, fidelite = cartes fidélité). Sinon vide." },
           type: { type: "string", enum: ACT_TYPES, description: "rappel : me rappeler de recontacter ; prospect : ajouter aux prospects ; etape : changer l'étape d'un prospect ; partenaire : ajouter un commerce ou praticien aux partenaires ; point : prévoir un point avec un membre de l'équipe ; tache : une tâche datée sans personne ; ouvrir : ouvrir la rubrique de l'appli dont tu parles (quand la personne cherche où faire quelque chose)." },
           nom: { type: "string", description: "Prénom et nom tels que cités. Vide pour une tâche sans personne." },
           jours: { type: "integer", description: "Dans combien de jours (0 = aujourd'hui, 30 au plus)." },

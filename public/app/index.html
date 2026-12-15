@@ -1504,6 +1504,9 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
 .cact.done{background:#EAF7EF;border-color:transparent;color:#1E7A45;cursor:default}
 .cacts .cact{display:inline-flex!important;flex-wrap:nowrap!important;align-items:center;width:auto;flex:0 1 auto;min-height:0;flex-direction:row;text-align:left;line-height:1.25}
 .cact .icn{display:inline-flex;width:16px;height:16px;margin:0;flex:none}.cact .icn svg{width:16px;height:16px}
+.lfrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid rgba(0,0,0,.06)}.lfrow:first-child{border-top:0}
+.lfn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit}.lfn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lfn small{display:block;font-size:.8em;opacity:.7}
+#lfRes .lfrow{padding:10px 2px}.lfmine{margin-top:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -3873,6 +3876,49 @@ function cardUrl(c) {
   return new URL("../carte/?d=" + b64, location.href).href;
 }
 const dueGifts = () => S.clients.filter(c => c.status === "vip" && cardState(c).notify);
+/* Cartes fidélité, tout au même endroit (15/12) : régler la carte en 3 champs, la donner à qui l'on veut à tout moment
+   (même sans commande), les clients à qui la proposer (dès vipOrders commandes), et toutes les cartes données. */
+let lfQ = "", lfSet = false;
+function loyaltyHTML() {
+  const holders = S.clients.filter(c => c.status === "vip").sort((a, b) => (cardState(b).available - cardState(a).available) || a.name.localeCompare(b.name, "fr"));
+  const others = S.clients.filter(c => c.status !== "vip");
+  const sugg = others.filter(c => orderCount(c) >= (S.settings.vipOrders || 3) && !c.noContact).sort((a, b) => orderCount(b) - orderCount(a)).slice(0, 5);
+  const fresh = !S.settings.shopName && !holders.length;
+  const q = lfQ.trim().toLowerCase(), found = q ? others.filter(c => c.name.toLowerCase().includes(q)).slice(0, 6) : [];
+  const row = (c, right) => `<div class="lfrow"><button class="lfn" data-act="lfFiche" data-id="${c.id}"><b>${esc(c.name)}</b><small>${right}</small></button>`;
+  const setup = `<div class="card pad" style="margin-top:12px">
+    ${cardHTML(null, true)}
+    <label class="field"><span>Nom sur la carte</span><input class="input" id="lfShop" value="${esc(S.settings.shopName || "")}" placeholder="ex. : Les soins de Laura"></label>
+    <div class="two" style="grid-template-columns:1fr 1.4fr">
+      <label class="field"><span>Complète à</span><div class="unit"><input class="input num" id="lfEvery" inputmode="numeric" value="${S.settings.every || 5}"><b>cdes</b></div></label>
+      <label class="field"><span>Récompense</span><input class="input" id="lfGift" value="${esc(S.settings.gift || "")}" placeholder="ex. : un échantillon"></label></div>
+    <button class="btn primary" style="margin-top:12px" data-act="lfSave">${fresh ? "Créer ma carte" : "Enregistrer"}</button>
+    <button class="linkbtn" data-act="goto" data-t="settings" data-c="Carte fidélité">Plus d'options (remise, téléphone, seuil)</button></div>`;
+  let h = `<div class="shead"><h3>Cartes fidélité</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Gratuite pour vos clients : un tampon par commande, et votre récompense quand elle est complète.</p>`;
+  if (fresh || lfSet) return h + setup;
+  h += `<div class="lfmine">${cardHTML(null, true)}<button class="linkbtn" data-act="lfEdit">Modifier ma carte</button></div>`;
+  h += `<div class="card pad" style="margin-top:12px"><b>Donner une carte</b><small class="hint" style="display:block;margin:2px 0 0">À tout moment, même avant la première commande.</small>
+    <input class="input" id="lfQ" style="margin-top:10px" value="${esc(lfQ)}" placeholder="Tapez un prénom" autocomplete="off">
+    <div id="lfRes">${q ? found.map(c => row(c, plural(orderCount(c), "commande", "commandes")) + `<button class="btn sm orange" data-act="lfGive" data-id="${c.id}">Donner</button></div>`).join("")
+      + `<div class="lfrow"><span class="lfn"><b>${esc(lfQ.trim())}</b><small>Nouvelle personne</small></span><button class="btn sm soft" data-act="lfNew">Créer et donner</button></div>` : ""}</div></div>`;
+  if (sugg.length) h += `<div class="section"><h2>À proposer</h2><span class="pill num">${sugg.length}</span></div><div class="card">${sugg.map(c => row(c, `${plural(orderCount(c), "commande", "commandes")} : elle revient souvent`) + `<button class="btn sm orange" data-act="lfGive" data-id="${c.id}">Donner</button></div>`).join("")}</div>`;
+  h += `<div class="section"><h2>Mes cartes</h2><span class="pill num">${holders.length}</span></div>`;
+  h += holders.length ? `<div class="card">${holders.map(c => { const st = cardState(c);
+      return row(c, st.available ? `<span style="color:var(--o1);font-weight:700">Cadeau à offrir</span>` : st.e ? `${st.stamps}/${st.e} tampons · n° ${esc(c.cardNo || "")}` : `n° ${esc(c.cardNo || "")}`)
+        + (st.available ? `<button class="btn sm orange" data-act="giftDone" data-id="${c.id}">Offert</button>` : `<button class="btn sm soft" data-act="lfSend" data-id="${c.id}">Envoyer</button>`) + `</div>`; }).join("")}</div>`
+    : `<p class="hint">Aucune carte pour l'instant. Tapez un prénom ci-dessus.</p>`;
+  return h;
+}
+function openLoyalty() { lfSet = false; openSheet(loyaltyHTML()); }
+function lfRedraw() { if (sheetEl.innerHTML && sheetEl.querySelector(".lfmine, #lfShop")) { const f = document.activeElement && document.activeElement.id === "lfQ"; openSheet(loyaltyHTML()); if (f) { const i = document.getElementById("lfQ"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } } }
+function lfSendSheet(c) {
+  openSheet(`<div class="shead"><h3>La carte de ${esc(firstName(c.name))}</h3>${closeBtn}</div>${cardHTML(c)}
+    <p class="hint" style="margin-top:10px">Envoyez-lui le lien : sa carte s'ouvre dans son téléphone, avec ses tampons à jour à chaque envoi.</p>
+    ${waNumber(c.phone) ? `<a class="btn orange send" style="margin-top:8px" href="#" target="_blank" rel="noopener" data-act="cardWa" data-id="${c.id}">${I.wa} Envoyer sur WhatsApp</a>` : ""}
+    <button class="btn ${waNumber(c.phone) ? "soft" : "orange"}" style="margin-top:8px" data-act="cardCopy" data-id="${c.id}">${I.copy} Copier le message avec sa carte</button>
+    <button class="linkbtn" data-act="openLoyalty">‹ Toutes les cartes</button>`);
+}
 /* Suivi après l'achat : quelques jours après une commande, prendre des nouvelles */
 const dueSuivis = () => { const t = today(), d = S.settings.suiviDays || 7; return S.settings.suiviDays === 0 ? [] : S.sales.filter(sl => !sl.suiviDone && (sl.status === "open" || sl.status === "relance") && diff(t, sl.date) >= d && diff(t, sl.date) <= d + 6 && diff(sl.end, t) > (S.settings.relanceDays || 5)); };
 /* Satisfaction après le suivi : la réponse du client oriente le coach */
@@ -5254,6 +5300,8 @@ function contactsHub() {
     ${tile("pros", "Partenaires", pros.length, "Apporteurs et collaborations", proDue ? plural(proDue, "à suivre aujourd'hui", "à suivre aujourd'hui") : "")}
     ${tile("recos", "Réseau", nReco, "Relations et recommandations", nReco ? plural(nReco, "en cours", "en cours") : "")}
   </div>`;
+  const nCard = S.clients.filter(c => c.status === "vip").length;
+  h += `<button class="chfind" data-act="openLoyalty" style="margin-bottom:10px"><span class="chic">${CH_ICO.clients}</span><span><b>Cartes fidélité</b><small>${nCard ? `${plural(nCard, "carte donnée", "cartes données")} · en donner une en un appui` : "Créez votre carte et donnez-la en un appui"}</small></span><span class="go">›</span></button>`;
   h += `<button class="chfind" data-act="ctab" data-c="find"><span class="chic">${CH_ICO.find}</span><span><b>Trouver de nouveaux contacts</b><small>Commerces près de chez vous, liste de noms, réseaux</small></span><span class="go">›</span></button>`;
   if (!total) h += `<p class="hint" style="text-align:center;margin-top:14px">Commencez par une vente ou un prospect : le bouton + en bas, ou « Dicter » à Pépite.</p>`;
   return h;
@@ -5397,7 +5445,7 @@ let setPage = false;   // false = le Menu (tuiles) ; true = la page Réglages
 function viewSettings() {
   const MODS = [["🛍️", "Clients", "goto", "clients", "clients"], ["👋", "Prospects", "goto", "clients", "prospects"], ["📸", "Importer", "openImport", "", ""], ["📊", "Résultats", "goto", "results", ""]]
     .concat(DEMO && !GRAND ? [] : [["👥", "Mon équipe", "teamOpen", "", ""]]);
-  const GROW = [["💳", "Fidélité", "goto", "settings", "Carte fidélité"], ["📣", "Promo", "newPromo", "", ""], ["🌱", "Développer", "goto", "dev", ""], ["🎁", "Recommander", "openParrain", "", ""]];
+  const GROW = [["💳", "Fidélité", "openLoyalty", "", ""], ["📣", "Promo", "newPromo", "", ""], ["🌱", "Développer", "goto", "dev", ""], ["🎁", "Recommander", "openParrain", "", ""]];
   /* Plus de fonctionnalités : le coach les propose dans le plan au bon moment, on peut aussi les gérer ici */
   const MORE = [["🗓️", "Bilan du mois", "openBilan", "", ""], ["🗺️", "Carte", "goto", "map", ""], ["✨", "Revoir le guide", "spotStart", "", ""],
     ["💾", "Sauvegarder", "goto", "settings", "Sauvegarder mes clients"], ["📂", "Restaurer", "import", "", ""]];
@@ -5792,7 +5840,7 @@ function openFiche(id) {
       ${cardState(c).available ? `<div class="notice" style="margin-top:12px"><span>🎁 <b>${plural(cardState(c).available, "cadeau disponible", "cadeaux disponibles")}</b> : ${esc(S.settings.gift)}, quand elle le souhaite.</span><button class="btn sm orange" data-act="giftDone" data-id="${c.id}">Utilisé</button></div>` : ""}
       ${waNumber(c.phone) ? `<a class="btn primary" style="margin-top:10px" href="#" target="_blank" rel="noopener" data-act="cardWa" data-id="${c.id}">${I.wa} Envoyer sa carte</a>` : `<button class="btn primary" style="margin-top:10px" data-act="cardCopy" data-id="${c.id}">${I.copy} Copier le lien de sa carte</button>`}
       <button class="linkbtn" data-act="cardRemove" data-id="${c.id}">Retirer la carte</button>`
-    : `<button class="btn outline" style="margin-top:14px" data-act="hBecame" data-id="${c.id}">💳 Offrir la carte fidélité</button>`}
+    : `<button class="btn outline" style="margin-top:14px" data-act="lfGive" data-id="${c.id}">💳 Donner la carte fidélité</button>`}
     ${refLine(c)}
     <button class="btn primary" style="margin-top:14px" data-act="newSaleFor" data-id="${c.id}">Nouvelle vente pour ${esc(firstName(c.name))}</button>
     <button class="btn outline" style="margin-top:8px" data-act="askRef" data-id="${c.id}">Demander des contacts à ${esc(firstName(c.name))}</button>
@@ -6628,7 +6676,7 @@ const findByName = nom => { const n = String(nom || "").trim().toLowerCase(); if
   const f = all.filter(x => x.name.toLowerCase().split(/\s+/)[0] === n.split(/\s+/)[0]); return f.length === 1 ? f[0] : null; };
 const teamByName = nom => { const n = String(nom || "").trim().toLowerCase().split(/\s+/)[0], t = teamData && (teamData.members || teamData.sub); if (!n || !t) return null;
   const f = t.filter(x => !x.me && tmName(x.email).toLowerCase().split(/\s+/)[0] === n); return f.length === 1 ? f[0] : null; };
-const OPEN_LBL = { today: "Aujourd'hui", clients: "Mes clients", prospects: "Mes prospects", pros: "Mes partenaires pro", recos: "Mes recommandations", find: "Trouver", hunt: "Trouver plus", team: "Mon équipe", results: "Mes résultats", coach: "Le coach", settings: "Les réglages", recommander: "Recommander Recharge", importer: "Importer", offre: "Choisir mon offre", agenda: "Mon agenda", compte: "Mon compte" };
+const OPEN_LBL = { today: "Aujourd'hui", clients: "Mes clients", prospects: "Mes prospects", pros: "Mes partenaires pro", recos: "Mes recommandations", find: "Trouver", hunt: "Trouver plus", team: "Mon équipe", results: "Mes résultats", coach: "Le coach", settings: "Les réglages", recommander: "Recommander Recharge", importer: "Importer", offre: "Choisir mon offre", agenda: "Mon agenda", compte: "Mon compte", fidelite: "Cartes fidélité" };
 function openPage(k) {
   closeSheet();
   if (k === "settings" || k === "compte") { tab = "settings"; setPage = true; render(); window.scrollTo(0, 0); if (k === "compte") setTimeout(() => actions.goto({ dataset: { t: "settings", c: "Mon compte" } }), 50); return; }
@@ -7497,7 +7545,7 @@ function parseSaisieSeg(part, gdate) {
   return { name, c: known && known.c || null, pr: known && known.p || null, items, date };
 }
 /* Pépite : aller quelque part (« ouvre mes prospects ») */
-const PEP_GO = [["trouver plus", "hunt", "Trouver plus"], ["prospect", "prospects", "Mes prospects"], ["partenaire", "pros", "Mes partenaires pro"], ["reco", "recos", "Mes recommandations"], ["trouver", "find", "Trouver"],
+const PEP_GO = [["trouver plus", "hunt", "Trouver plus"], ["fidelit", "fidelite", "Cartes fidélité"], ["prospect", "prospects", "Mes prospects"], ["partenaire", "pros", "Mes partenaires pro"], ["reco", "recos", "Mes recommandations"], ["trouver", "find", "Trouver"],
   ["client", "clients", "Mes clients"], ["contact", "clients", "Mes contacts"], ["equipe", "team", "Mon équipe"], ["resultat", "results", "Mes résultats"], ["chiffre", "results", "Mes résultats"], ["indicateur", "results", "Mes résultats"],
   ["coach", "coach", "Pépite"], ["pepite", "coach", "Pépite"], ["aujourd", "today", "Aujourd'hui"], ["plan", "today", "Le plan du jour"], ["reglage", "settings", "Réglages"], ["menu", "settings", "Le menu"]];
 function pepGoParse(n) {
@@ -7507,6 +7555,7 @@ function pepGoParse(n) {
 function pepGo(go) {
   closeSheet();
   if (go.to === "hunt") return openHunt();
+  if (go.to === "fidelite") return openLoyalty();
   if (["prospects", "pros", "recos", "find", "clients"].includes(go.to)) { tab = "clients"; ctab = go.to; }
   else if (go.to === "team") tab = (typeof inTeam === "function" && inTeam()) ? "team" : "settings";
   else tab = go.to;
@@ -7536,6 +7585,7 @@ function pepRemindParse(raw, n) {
    « Trouve-moi les réglages », « comment je crée une équipe », « comment je recommande Recharge »… : Pépite explique en 2 à 4 étapes
    et ouvre le bon endroit d'un appui. Tout se passe dans le téléphone, pour tout le monde (sans IA). */
 const HELP = [
+  { k: /carte (de )?fidelite|cartes fidelite|fidelite|tampon/, t: "La carte fidélité", s: () => ["Menu › Fidélité (ou Contacts › Cartes fidélité).", "La première fois : nom sur la carte, nombre de commandes, récompense. C'est tout.", "Pour la donner : tapez un prénom, « Donner », puis envoyez-la sur WhatsApp. Un tampon s'ajoute à chaque commande."], b: "Ouvrir les cartes fidélité", go: () => { closeSheet(); openLoyalty(); } },
   { k: /reglage|parametre|mon compte|mon profil/, t: "Les réglages", s: () => ["Touchez « Menu » (en haut à droite, ou dans la barre du bas).", "Puis « Réglages » : profil, compte, relances, ton des messages, rappels…"], b: "Ouvrir les réglages", go: () => { closeSheet(); tab = "settings"; setPage = true; render(); window.scrollTo(0, 0); } },
   { k: /(creer|cree|monter|lancer|demarrer|ouvrir|activer|faire) (une |mon |ma |un )?(equipe|reseau)|responsable d equipe|tete de reseau/, t: "Créer votre équipe", s: () => inTeam()
       ? ["Vous êtes déjà dans une équipe.", "Toute personne qui s'inscrit avec votre lien d'équipe arrive sous vous : vous devenez responsable de votre propre équipe.", "Votre lien : en haut de l'onglet Équipe, « Mon lien d'équipe ». Ou dites-moi « J'ai un partenaire qui s'appelle … »."]
@@ -8966,7 +9016,17 @@ const actions = {
   hCopy: async el => { const ok = await copyText(document.getElementById("hmsg-" + el.dataset.id).value); toast(ok ? "Message copié. Collez-le dans votre messagerie." : "Impossible de copier."); },
   hDone: el => { const c = client(el.dataset.id), snap = snapshot(); c.partnerHinted = today(); S.events.push({ id: uid(), type: "hint", clientId: c.id, product: "", date: today(), example: !!c.example }); save(); render(); toast("D'accord, on ne vous le reproposera pas", snap); },
   hBecame: el => { const c = client(el.dataset.id), snap = snapshot(); joinCard(c); c.partnerHinted = today(); save(); render(); openFiche(c.id); toast(`💳 Carte fidélité N° ${c.cardNo} pour ${firstName(c.name)}`, snap); },
-  giftDone: el => { const c = client(el.dataset.id), snap = snapshot(); c.giftsGiven = (c.giftsGiven || 0) + 1; S.events.push({ id: uid(), type: "gift", clientId: c.id, product: S.settings.gift, date: today(), example: !!c.example }); save(); render(); if (sheetEl.innerHTML) openFiche(c.id); toast("🎁 Cadeau utilisé, c'est noté", snap); },
+  openLoyalty: () => openLoyalty(),
+  lfEdit: () => { lfSet = true; openSheet(loyaltyHTML()); },
+  lfSave: () => { const v = id => (document.getElementById(id) || {}).value || "";
+    S.settings.shopName = v("lfShop").trim().slice(0, 60); S.settings.gift = v("lfGift").trim().slice(0, 80) || SET_DEFAULTS.gift;
+    S.settings.every = Math.max(1, Math.min(20, Math.round(num(v("lfEvery"))) || 5)); save(); lfSet = false; openSheet(loyaltyHTML()); toast("Votre carte est prête"); },
+  lfFiche: el => openFiche(el.dataset.id),
+  lfSend: el => lfSendSheet(client(el.dataset.id)),
+  lfGive: el => { const c = client(el.dataset.id); if (!c) return; joinCard(c); save(); lfQ = ""; render(); lfSendSheet(c); toast(`Carte n° ${c.cardNo} pour ${firstName(c.name)}`); },
+  lfNew: () => { const name = capName(lfQ.trim()); if (name.length < 2) return toast("Tapez son prénom"); const c = { id: uid(), name, phone: "", example: false, createdAt: today(), status: "direct", statusLog: [{ s: "direct", date: today() }] };
+    S.clients.push(c); joinCard(c); save(); lfQ = ""; render(); lfSendSheet(c); toast(`Carte n° ${c.cardNo} pour ${firstName(name)} · ajoutez son numéro dans sa fiche`); },
+  giftDone: el => { const c = client(el.dataset.id), snap = snapshot(); c.giftsGiven = (c.giftsGiven || 0) + 1; S.events.push({ id: uid(), type: "gift", clientId: c.id, product: S.settings.gift, date: today(), example: !!c.example }); const inLf = !!sheetEl.querySelector(".lfmine"); save(); render(); if (inLf) openSheet(loyaltyHTML()); else if (sheetEl.innerHTML) openFiche(c.id); toast("🎁 Cadeau utilisé, c'est noté", snap); },
   giftNotify: el => { const c = client(el.dataset.id), snap = snapshot(), st = cardState(c); c.giftNotified = Math.floor(st.n / st.e); save(); render(); toast(`Noté : ${firstName(c.name)} sait que son cadeau l'attend 🎁`, snap); },
   gWa: el => { const c = client(el.dataset.id); el.href = `https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(document.getElementById("gmsg-" + c.id).value)}`; setTimeout(() => actions.giftNotify(el), 300); return true; },
   gCopy: async el => { const ok = await copyText(document.getElementById("gmsg-" + el.dataset.id).value); toast(ok ? "Message copié. Collez-le dans votre messagerie." : "Impossible de copier."); },
@@ -9190,6 +9250,7 @@ document.addEventListener("submit", ev => {
 });
 document.addEventListener("input", ev => {
   const t = ev.target;
+  if (t.id === "lfQ") { lfQ = t.value; const box = document.getElementById("lfRes"); if (box) { const tmp = document.createElement("div"); tmp.innerHTML = loyaltyHTML(); const nb = tmp.querySelector("#lfRes"); box.innerHTML = nb ? nb.innerHTML : ""; } return; }
   if (t.id === "search") {
     query = t.value; const pos = t.selectionStart; render();
     const s = document.getElementById("search"); s.focus(); s.setSelectionRange(pos, pos);
