@@ -705,7 +705,7 @@ async function offers(request, env, url) {
    Offre de bienvenue : quand on quitte l'écran des offres sans payer, Pro au mois à pricing.json exitOffer.month,
    valable 30 minutes (jeton signé côté serveur), puis plus proposée pendant 7 jours (users.exit_at). */
 async function saleSettings(env) {
-  const out = { trial_days: PRICING.trialDays || 0, exit_on: EXIT ? 1 : 0 };
+  const out = { trial_days: PRICING.trialDays || 0, exit_on: EXIT && EXIT.enabled !== false ? 1 : 0 };
   try { for (const r of ((await env.DB.prepare("SELECT k, v FROM app_settings WHERE k IN ('trial_days','exit_on')").all()).results || [])) out[r.k] = Math.max(0, Math.round(+r.v || 0)); } catch { /* table absente : défauts */ }
   out.trial_days = Math.min(60, out.trial_days); out.exit_on = out.exit_on ? 1 : 0;
   return out;

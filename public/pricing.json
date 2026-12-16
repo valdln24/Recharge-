@@ -5,12 +5,13 @@
   "trialDays": 14,
   "_trialNote": "16/12/2026 : 14 jours offerts avec carte bancaire (défaut). Réglable au back-office (Ventes › Jours offerts, 0 = coupé). Jamais pour un prix réservé (réseau, code privé) ni pour l'offre de bienvenue. Une seule fois par personne (pas de nouvel essai après un abonnement).",
   "exitOffer": {
+    "enabled": false,
     "tier": "pro",
     "month": 1190,
     "minutes": 30,
     "everyDays": 7,
     "months": 12,
-    "_note": "Offre de bienvenue (16/12/2026) : proposée quand une personne quitte l'écran des offres sans payer. Pro au mois à ce prix pendant 12 mois, puis prix en vigueur. Valable 30 minutes, puis plus proposée pendant 7 jours. Activable au back-office."
+    "_note": "Offre de bienvenue (16/12/2026) : proposée quand une personne quitte l'écran des offres sans payer. Pro au mois à ce prix pendant 12 mois, puis prix en vigueur. Valable 30 minutes, puis plus proposée pendant 7 jours. Coupée par défaut (16/12 : pas d'offre sous le prix fondateur avant le 31/01) ; activable au back-office."
   },
   "free": {
     "name": "Gratuit",
