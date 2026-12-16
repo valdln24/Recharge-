@@ -1796,6 +1796,7 @@ body.d2 main .csays.dark p,body.d2 main .csays.dark b{color:#202124!important}
 body.d2 main .csays.dark .csays-h small{color:#5f6368!important;opacity:1}
 body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
 }
+.pr-morebtn{display:block;width:100%;margin:4px 0 14px}
 </style>
 </head>
 <body>
@@ -2854,7 +2855,7 @@ function tcPrioHTML(out) {
     return `<div class="pr-c ${LV[o.l][0]}"><div class="pr-top"><span class="tc-av p${o.x.spot ? " og-sp" : ""}">${tcIni(o.nm)}</span><span class="tc-b"><b>${esc(o.nm)}</b><small>${o.x.spot ? "sans Recharge" : esc(tmStatus(o.x.stats)[1])}${o.lead ? ` · équipe de ${esc(o.lead)}` : ""}</small></span><span class="pr-lvl">${LV[o.l][1]}</span></div>
       <p class="pr-why">${esc(o.why)}</p><p class="pr-tip"><b>Conseil</b>${esc(o.tip)}</p>
       <div class="pr-acts">${o.x.spot ? `<button class="chip" data-act="ogSpot" data-e="${esc(o.x.email)}">Noter ses chiffres</button>` : `<a class="chip" href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener">Lui écrire</a>`}<button class="chip" data-act="fuOpen" data-e="${esc(o.x.email)}">Prévoir un point</button><button class="chip" data-act="fuPrep" data-e="${esc(o.x.email)}">Préparer avec le coach</button></div></div>`; };
-  return `<div class="tc-h">Qui accompagner en priorité <em>${out.length}</em></div>${out.slice(0, 6).map(card).join("")}${out.length > 6 ? `<p class="tc-note">Et ${out.length - 6} autres moins urgents.</p>` : ""}`;
+  return `<div class="tc-h">Qui accompagner en priorité <em>${out.length}</em></div>${out.slice(0, 3).map(card).join("")}${out.length > 3 ? `<div class="pr-more" hidden>${out.slice(3).map(card).join("")}</div><button class="btn soft pr-morebtn" data-act="prMore">Voir les autres (${out.length - 3})</button>` : ""}`;
 }
 /* ---------- Suivi partenaire ----------
    Le prochain rendez-vous (date, heure, objectif) et des notes, pour chaque partenaire qu'on accompagne.
@@ -9800,6 +9801,7 @@ const actions = {
   period: el => { period = el.dataset.p; render(); },
   kpiP: el => { kpiP = el.dataset.p; kpiInfo = null; const y = scrollY; render(); window.scrollTo(0, y); },
   kpiInfo: el => { kpiInfo = kpiInfo === el.dataset.k ? null : el.dataset.k; const y = scrollY; render(); window.scrollTo(0, y); },
+  prMore: el => { const m = el.previousElementSibling; if (!m) return; const open = m.hidden; m.hidden = !open; el.textContent = open ? "Voir moins" : `Voir les autres (${m.children.length})`; },
   csaysGo: el => { openCard = el.dataset.k; render(); setTimeout(() => { const c = document.querySelector(`article[data-k="${CSS.escape(el.dataset.k)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); },
   pepTap: el => { el.classList.remove("boing"); void el.offsetWidth; el.classList.add("boing"); pepSay(el); },
   brfCoachQ: el => { closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector("#chatForm textarea, #chatForm input[type=text], #chatQ"); if (i) { i.value = el.dataset.q; i.focus(); } }, 120); },
