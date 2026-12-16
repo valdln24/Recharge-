@@ -1672,7 +1672,7 @@ body.d2[data-view="coach"] .ai-log *{overflow-wrap:anywhere}
 @media (max-width:420px){.ai-bar .ai-ic{width:40px;height:40px}}
 /* En train d'écrire à Pépite (16/12) : plus de suggestions, la barre remonte, tout le texte se voit */
 /* 16/12 (retour Valentin) : rien ne saute quand on écrit ; seules les petites suggestions sous la barre se cachent, les cartes du coach restent */
-body.chat-typing[data-view="coach"] .ai-chips{display:none!important}
+body.chat-typing[data-view="coach"] section.cx.ai:not(:has(>.ai-first)) .ai-chips{display:none!important}
 /* Comme une IA classique : la barre d'écriture reste en bas de l'écran, juste au-dessus du clavier, même sur l'écran d'accueil de Pépite */
 body.d2[data-view="coach"] section.cx.ai{display:flex;flex-direction:column;min-height:calc(100svh - 40px)}
 body.d2[data-view="coach"] section.cx.ai>*{order:1}
@@ -4527,7 +4527,7 @@ function chatTypingSync() {
   document.body.classList.toggle("chat-typing", on);
   if (q) { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, Math.round(window.innerHeight * .4)) + "px"; }
 }
-document.addEventListener("focusin", ev => { if (ev.target.id === "chatQ") { chatTypingSync(); setTimeout(() => { const d = ev.target.closest(".ai-dock"); if (d) d.scrollIntoView({ block: "nearest" }); }, 300); } });
+document.addEventListener("focusin", ev => { if (ev.target.id === "chatQ") { chatTypingSync(); if (document.querySelector(".ai-first")) return; setTimeout(() => { const d = ev.target.closest(".ai-dock"); if (d) d.scrollIntoView({ block: "nearest" }); }, 300); } });
 document.addEventListener("focusout", ev => { if (ev.target.id === "chatQ") setTimeout(chatTypingSync, 150); });
 function exampleNotice() {
   if (EMBED) return "";
