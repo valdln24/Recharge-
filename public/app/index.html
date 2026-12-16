@@ -1779,6 +1779,9 @@ body[data-view="coach"] .ai-bar{align-items:flex-end}
 .tgt-a{display:flex;gap:6px;flex:none}
 .sheet.swap{animation:none}
 #heatHint{min-height:2.7em}
+.cat-own{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.cat-own .btn{width:auto;padding-left:16px;padding-right:16px}
+.stbar.cst{margin-top:12px}
 /* Carte Pépite de l'équipe : en verre clair (design 2), le texte doit être foncé */
 body.d2 main .csays.dark{color:#202124!important}
 body.d2 main .csays.dark p,body.d2 main .csays.dark b{color:#202124!important}
@@ -5646,7 +5649,7 @@ function catOrder() {
 const catHave = n => S.products.some(p => !p.generic && norm(p.name) === norm(n));
 function openCatalog(back) {
   const L = catOrder(); if (!L.length) return toast("Catalogue indisponible, réessayez dans un instant.");
-  catv = { k: L[0].k, sel: new Map(), q: "", back: back || "" };
+  catv = { k: L[0].k, sel: new Map(), q: "", back: back || "", own: [] };
   catDraw();
 }
 function catDraw() {
@@ -5665,8 +5668,11 @@ function catDraw() {
     <input class="input" id="catQ" value="${esc(catv.q)}" placeholder="Chercher un produit (ex. sérum, lessive…)" autocomplete="off" style="margin-top:10px">
     ${q ? "" : `<div class="cat-tabs">${L.map(c => `<button type="button" class="${c.k === cur.k ? "on" : ""}" data-act="catTab" data-k="${c.k}">${esc(c.label)}</button>`).join("")}</div>
     <p class="hint" style="margin:8px 0 0">${plural(total, "produit", "produits")} dans cet univers${cats().length ? " · vos univers en premier" : ""}.</p>`}
+    ${catv.own && catv.own.length ? `<div class="cat-g"><div class="cat-gh"><b>Mes ajouts</b></div><div class="pchips">${catv.own.map(n => chip([n, catv.sel.get(n) || 30])).join("")}</div></div>` : ""}
+    <div class="cat-own"><input class="input" id="catNew" placeholder="Mon produit n'y est pas ?" autocomplete="off" enterkeyhint="done"><button type="button" class="btn soft" data-act="catNew">Ajouter</button></div>
     <div class="cat-body">${body}</div>
     <div class="cat-foot"><button class="btn primary" data-act="catAdd"${n ? "" : " disabled"}>${n ? `Ajouter ${plural(n, "produit", "produits")}` : "Touchez vos produits"}</button></div>`);
+  { const ni = document.getElementById("catNew"); if (ni) ni.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); actions.catNew(); } }); }
   const qi = document.getElementById("catQ");
   if (qi) { qi.addEventListener("input", () => { catv.q = qi.value; clearTimeout(catDraw.t); catDraw.t = setTimeout(() => { catDraw(); const x = document.getElementById("catQ"); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); }); if (catv.q) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
 }
@@ -5743,6 +5749,14 @@ function contactsHub() {
   if (!total) h += `<p class="hint" style="text-align:center;margin-top:14px">Commencez par une vente ou un prospect : le bouton + en bas, ou « Dicter » à Pépite.</p>`;
   return h;
 }
+/* Pipeline client, calculée toute seule (rien à saisir) : Nouveau → Régulier → Fidèle → Ambassadeur, et À réveiller */
+const CSTAGES = [["nouveau", "Nouveau"], ["regulier", "Régulier"], ["fidele", "Fidèle"], ["ambassadeur", "Ambassadeur"], ["reveiller", "À réveiller"]];
+function cStage(c) {
+  const lo = lastOrder(c); if (lo && diff(today(), lo) >= 90) return "reveiller";
+  if (S.clients.some(y => y.referredBy === c.id) || S.prospects.some(y => y.referredBy === c.id)) return "ambassadeur";
+  if (c.status === "vip") return "fidele";
+  return S.sales.filter(sl => sl.clientId === c.id).length >= 2 ? "regulier" : "nouveau";
+}
 function viewClients() {
   if (ctab === "home") return contactsHub();
   const q = query.trim().toLowerCase();
@@ -5776,7 +5790,8 @@ function viewClients() {
   if (ctab === "prospects") return h + viewProspects(q);
   const t = today(), CF = [["all", "Tous", () => true], ["due", "À relancer", c => S.sales.some(sl => sl.clientId === c.id && sl.status === "open" && diff(sl.end, t) <= (S.settings.relanceDays || 5))],
     ["vip", "Carte fidélité", c => c.status === "vip"], ["reco", "Recommandation", c => diff(t, clientSince(c)) >= 90], ["sleep", "À réveiller", c => lastOrder(c) && diff(t, lastOrder(c)) >= 90]];
-  const cf = (CF.find(z => z[0] === cfilter) || CF[0])[2];
+  const cf = cfilter.startsWith("st:") ? (c => cStage(c) === cfilter.slice(3)) : (CF.find(z => z[0] === cfilter) || CF[0])[2];
+  if (S.clients.length) h += `<div class="stbar cst">${CSTAGES.map(([k, l]) => `<button class="${cfilter === "st:" + k ? "on" : ""}" data-act="cfilter" data-f="${cfilter === "st:" + k ? "all" : "st:" + k}"><b class="num">${S.clients.filter(c => cStage(c) === k).length}</b><small>${l}</small></button>`).join("")}</div>`;
   h += `<div class="fchips">${CF.map(([k, l, fn]) => `<button class="${cfilter === k ? "on" : ""}" data-act="cfilter" data-f="${k}">${l} <small>${S.clients.filter(fn).length}</small></button>`).join("")}</div>`;
   const shown = list.filter(cf);
   if (list.length && !shown.length) h += `<p class="empty">Aucun client dans ce filtre.</p>`;
@@ -8973,6 +8988,7 @@ const actions = {
   catPick: el => { if (el.getAttribute("aria-disabled")) return toast("Déjà dans vos produits."); const n = el.dataset.n; if (catv.sel.has(n)) catv.sel.delete(n); else catv.sel.set(n, +el.dataset.d); el.classList.toggle("on", catv.sel.has(n)); const b = document.querySelector(".cat-foot .btn"); if (b) { const k = catv.sel.size; b.disabled = !k; b.textContent = k ? `Ajouter ${plural(k, "produit", "produits")}` : "Touchez vos produits"; } },
   catAll: el => { const c = catOrder().find(x => x.k === catv.k), g = c && c.groups.find(x => x[0] === el.dataset.g); if (!g) return; const free = g[1].filter(([n]) => !catHave(n)), allOn = free.every(([n]) => catv.sel.has(n)); for (const [n, d] of free) allOn ? catv.sel.delete(n) : catv.sel.set(n, d); catDraw(); },
   catAdd: () => catAddAll(),
+  catNew: () => { const i = document.getElementById("catNew"), n = cap((i.value || "").trim()); if (!n) return i.focus(); if (catHave(n)) return toast("Déjà dans vos produits."); catv.sel.set(n, estimateDays(n).days); if (!catv.own.includes(n)) catv.own.push(n); catDraw(); toast(`${n} : coché, durée estimée ${catv.sel.get(n)} j (à vérifier).`); },
   tgtOpen: el => openTarget(el.dataset.id || ""),
   tgtCopy: async el => { const ok = await copyText(el.dataset.m); toast(ok ? "Message copié : collez-le dans WhatsApp ou un SMS." : "Impossible de copier."); },
   tgtF: el => { tgtv.f = el.dataset.f; openTarget(); },
