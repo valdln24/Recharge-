@@ -6896,7 +6896,7 @@ function coachDemo() {
   </div>`;
 }
 const MARK = `<svg viewBox="40 40 120 120" aria-hidden="true"><path d="M122.4 66.9A44 44 0 1 1 81.4 65.1" fill="none" stroke="url(#rgMark)" stroke-width="17"/><path d="M66.5 47.5L101 52.5L80.5 80Z" fill="#7B83F6" stroke="#7B83F6" stroke-width="3" stroke-linejoin="round"/><path d="M109 76L84 111H99L91 136L118 99H103Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></svg>`;
-const CHAT_IDEAS = ["Comment l'aborder ?", "Trouve des événements et des partenaires près de chez moi", "Donne-moi 3 idées pour trouver des clients cette semaine", "Elle me dit que c'est trop cher, je réponds quoi ?", "Comment relancer un prospect qui ne répond plus ?", "Comment demander une recommandation sans être lourde ?", "Elle ne répond plus depuis une semaine"];
+const CHAT_IDEAS = ["Comment l'aborder ?", "Qui je contacte aujourd'hui, et comment ?", "Comment exploiter ma liste de noms ?", "Comment aborder quelqu'un sur Instagram sans être lourde ?", "Trouve des événements et des partenaires près de chez moi", "Donne-moi 3 idées pour trouver des clients cette semaine", "Elle me dit que c'est trop cher, je réponds quoi ?", "Comment relancer un prospect qui ne répond plus ?", "Comment demander une recommandation sans être lourde ?", "Elle ne répond plus depuis une semaine"];
 /* Recherche autour de chez soi (événements, salons, marchés, partenaires) : le coach cherche sur le web, avec les sources */
 const LOCAL_RX = /(près de chez moi|pres de chez moi|autour de (moi|chez moi)|dans ma ville|dans ma région|à côté de chez moi|événements?|evenements?|salons?\b|marchés? de|brocantes?|vide-(grenier|dressing)s?|forums? des associations|partenaires? (locaux|local)|commerces?|lieux|\blieu\b|endroits?|comptes? (insta|instagram|facebook|fb|tiktok)|instagram|\binsta\b|pages? facebook|magasins?|supermarchés?|hypermarchés?|boutiques?|entreprises?|associations?|clubs?|salles? de sport|instituts?|coiffeu|crèches?|comités? d'entreprise|où (trouver|prospecter|rencontrer|aller|chercher))/i;
 const isLocalAsk = (q, imgs) => !imgs.length && LOCAL_RX.test(q || "");
@@ -7278,7 +7278,19 @@ function activitySummary() {
     if (pr.length) L.push(`Partenaires pro : ${pr.length} (${pr.slice(0, 5).map(c => c.name + (c.activity ? " – " + c.activity : "") + " : " + lbl(PRO_ST, c.status)).join(" ; ")})`);
     if (it.length) L.push(`Mises en relation en cours : ${it.slice(0, 5).map(i => fn(i.to) + " (" + lbl(INTRO_ST, i.status) + ")").join(" ; ")}`); }
   if (kpiOk()) { const b = KPI.briefing(S, t, { relanceDays: S.settings.relanceDays || 5 }).slice(0, 3); if (b.length) L.push("Constats du jour : " + b.map(x => x.t).join(" ; ")); }
-  return L.join("\n").slice(0, 1500);
+  /* Pour que Pépite dise QUI aborder (16/12) : marchés, liste de noms pas encore contactée, clientes qui peuvent recommander, anciennes clientes à réactiver */
+  { const op = S.prospects.filter(x => x.status === "open" && !x.example), mk = { w: "chaud", t: "tiède", f: "froid" };
+    const by = Object.keys(mk).map(k => [mk[k], op.filter(x => mktOf(x) === k).length]).filter(z => z[1]);
+    if (by.length) L.push("Prospects par marché : " + by.map(z => z.join(" ")).join(", "));
+    const nl = op.filter(x => (x.note === "Liste de noms" || x.mkt === "w") && !(x.contacts > 0));
+    L.push(nl.length ? `Liste de noms pas encore contactée (${nl.length}) : ${nl.slice(0, 12).map(x => fn(x.name)).join(", ")}` : `Liste de noms : ${nameListCount() ? nameListCount() + " noms, tous déjà contactés" : "pas encore faite"}`);
+    const last = {}, cnt = {}; S.sales.filter(x => !x.example && x.clientId).forEach(x => { cnt[x.clientId] = (cnt[x.clientId] || 0) + 1; if (!last[x.clientId] || x.date > last[x.clientId]) last[x.clientId] = x.date; });
+    const cl = S.clients.filter(c => !c.example);
+    const fans = cl.filter(c => (c.status === "vip" || cnt[c.id] >= 2) && last[c.id] && diff(t, last[c.id]) <= 120).slice(0, 8).map(c => fn(c.name));
+    if (fans.length) L.push("Clientes fidèles (à qui demander une recommandation) : " + fans.join(", "));
+    const old = cl.filter(c => last[c.id] && diff(t, last[c.id]) > 120).sort((a, b) => (last[b.id] || "").localeCompare(last[a.id] || "")).slice(0, 8).map(c => `${fn(c.name)} (dernier achat ${last[c.id]})`);
+    if (old.length) L.push("Anciennes clientes sans achat depuis plus de 4 mois (à réactiver) : " + old.join(" ; ")); }
+  return L.join("\n").slice(0, 2600);
 }
 async function sendChat() {
   const ta = document.getElementById("chatQ"), q = ta ? ta.value.trim() : "", imgs = chatImgs.slice();
