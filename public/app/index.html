@@ -1508,6 +1508,88 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
 .lfn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit}.lfn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lfn small{display:block;font-size:.8em;opacity:.7}
 #lfRes .lfrow{padding:10px 2px}.lfmine{margin-top:12px;text-align:center}
 .cr-rep{line-height:1.5;margin:2px 0 8px}.cr-rep p{margin:0 0 8px}.cr-rep ul{margin:0 0 8px;padding-left:1.2em}.cr-rep li{margin:3px 0}.cr-steps{margin:10px 0 4px}.cr-steps b{display:block;font-size:.95em;margin-bottom:6px}.cr-steps ol{margin:0;padding-left:1.3em}.cr-steps li{margin:4px 0;line-height:1.4}
+
+/* =====================================================================
+   Design 2 (16/12, maquette, body.d2 via ?v2) : tablette et ordinateur.
+   Fond en dégradé vivant, fine barre d'icônes, cartes en verre identiques, tableau en colonnes.
+   Retirer la classe d2 suffit pour revenir au design actuel.
+   ===================================================================== */
+@media (min-width:760px){
+  body.d2{--g-card:rgba(255,255,255,.66);--g-line:rgba(255,255,255,.85);--g-sh:0 1px 1px rgba(60,30,20,.03),0 18px 40px -24px rgba(120,50,30,.28);
+    padding-left:96px}
+  html:has(body.d2),body.d2{background-attachment:fixed!important;background:radial-gradient(42% 52% at 8% 0%,rgba(255,170,120,.55),transparent 70%),radial-gradient(40% 50% at 62% 0%,rgba(255,178,206,.5),transparent 72%),
+      radial-gradient(45% 55% at 100% 30%,rgba(196,182,255,.55),transparent 72%),radial-gradient(50% 50% at 30% 100%,rgba(255,214,170,.55),transparent 70%),
+      radial-gradient(40% 45% at 90% 100%,rgba(176,214,255,.5),transparent 72%),#FFF6EF!important;background-attachment:fixed!important}
+  body.d2 .topbar{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding-left:28px;padding-right:28px}
+  body.d2 .topbar .in,body.d2 main{max-width:1280px}
+  body.d2 main{padding:4px 28px 60px}
+  /* barre d'icônes */
+  body.d2 nav.tabs{left:14px;top:14px;bottom:14px;width:68px;display:block}
+  body.d2 nav.tabs .in{height:100%;flex-direction:column;align-items:center;gap:6px;padding:12px 0;border-radius:26px;background:var(--g-card);border:1px solid var(--g-line);box-shadow:var(--g-sh);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+  body.d2 nav.tabs .tab{position:relative;width:46px;height:46px;padding:0;justify-content:center;border-radius:15px;font-size:0;gap:0}
+  body.d2 nav.tabs .tab svg,body.d2 nav.tabs .tab.on svg{width:22px;height:22px;padding:0;margin:0}
+  body.d2 nav.tabs .tab.on{background:#fff;color:var(--o-text);box-shadow:0 6px 16px -8px rgba(244,119,50,.5)}
+  body.d2 nav.tabs .tab:hover{background:rgba(255,255,255,.7)}
+  body.d2 nav.tabs .tab::after{content:attr(data-label);position:absolute;left:58px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:.8rem;font-weight:600;background:#202124;color:#fff;padding:5px 9px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .15s}
+  body.d2 nav.tabs .tab:hover::after{opacity:1}
+  body.d2 #tabDot{position:absolute;top:3px;right:3px;margin:0}body.d2 #tabDot .dot{font-size:.62rem;min-width:16px;height:16px;padding:0 4px}
+  body.d2 .td2-head{margin:0 2px 18px}body.d2 .td2-head h1{font-size:2rem;font-weight:700;letter-spacing:-.03em;margin:0}body.d2 .td2-head p{margin:4px 0 0;color:var(--ink-3);font-size:.92rem}
+  body.d2[data-view="today"] .topbar{display:none}
+  body.d2[data-view="today"] main{padding-top:30px}
+  body.d2 .td2-head{display:flex;align-items:flex-end;gap:16px}body.d2 .td2-head>div{flex:1;min-width:0}
+  body.d2 .td2-head .btn{width:auto;flex:none;padding:10px 16px;border-radius:999px;background:var(--g-card);border:1px solid var(--g-line);box-shadow:var(--g-sh);color:var(--ink);display:inline-flex;gap:8px;align-items:center}
+  body.d2 nav.tabs .plus{background:linear-gradient(150deg,#FF8E4F,#F47732)!important;color:#fff!important;box-shadow:0 10px 22px -10px rgba(244,119,50,.8)!important;opacity:1!important;width:46px;height:46px;margin:0 0 8px;border-radius:15px;padding:0;justify-content:center}
+  body.d2 .plus::after{content:none}
+  body.d2 .plus svg{width:22px;height:22px}
+  /* tableau Aujourd'hui */
+  body.d2 #app>.enter{display:block}
+  body.d2 .td2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.92fr);gap:18px;align-items:start}
+  body.d2 .td2>*{min-width:0}
+  body.d2 .td2-hello{grid-column:1}body.d2 .td2-says{grid-column:2}body.d2 .td2-kpi{grid-column:3}
+  body.d2 .td2-main{grid-column:1/3}body.d2 .td2-side{grid-column:3}
+  body.d2 .td2-hello,body.d2 .td2-says,body.d2 .td2-kpi{align-self:stretch;display:flex}
+  body.d2 .td2-hello>*,body.d2 .td2-says>*,body.d2 .td2-kpi>*{flex:1;margin:0!important}
+  /* cartes en verre, toutes pareilles */
+  body.d2 .td2 .csays,body.d2 .td2 .rcard,body.d2 .td2 .card,body.d2 .td2 .brf-c,body.d2 .td2 .fu-card,body.d2 .td2 .tip,body.d2 .td2 .notice,body.d2 .td2 .ov-t,body.d2 .td2 .idea,body.d2 .td2 .askt,body.d2 .td2 .findblk{
+    background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;border-radius:22px!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+  /* bonjour : la carte vive, en orange */
+  body.d2 .td2 .coach.hello{background:radial-gradient(80% 90% at 100% 0%,rgba(255,190,150,.55),transparent 60%),linear-gradient(150deg,#FF8E4F 0%,#F47732 55%,#E8612A 100%)!important;color:#fff;border:0;border-radius:24px;box-shadow:0 22px 44px -24px rgba(232,97,42,.75)!important;padding:20px}
+  body.d2 .td2 .coach.hello::before,body.d2 .td2 .coach.hello::after{display:none}
+  body.d2 .td2 .coach.hello .cpill{background:rgba(255,255,255,.22)!important;color:#fff!important;box-shadow:none!important;border:1px solid rgba(255,255,255,.35);font-size:.8rem;padding:6px 12px}
+  body.d2 .td2 .coach.hello .cring .trk{stroke:rgba(255,255,255,.28)}body.d2 .td2 .coach.hello .cring .arc{stroke:#fff}
+  body.d2 .td2 .coach.hello .chi,body.d2 .td2 .coach.hello .cline,body.d2 .td2 .coach.hello .cworth{color:#fff!important}
+  body.d2 .td2 .coach.hello .cline{opacity:.92;font-weight:500}
+  /* Pépite */
+  body.d2 .td2 .csays{padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+  body.d2 .td2 .csays p{font-size:.98rem;line-height:1.45}
+  body.d2 .td2 .csays .btn{align-self:flex-start;margin-top:auto}
+  /* chiffres 2 x 2 */
+  body.d2 .td2 .ov{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+  body.d2 .td2 .ov-t{text-align:left;padding:14px 16px;display:flex;flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end;gap:4px}
+  body.d2 .td2 .ov-t span{font-size:.74rem;color:var(--ink-3);font-weight:600}
+  body.d2 .td2 .ov-t{justify-content:space-between;flex-direction:column;min-height:96px}
+  body.d2 .td2 .ov-t b{order:2;font-size:2.1rem;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+  /* titres de section plus fins */
+  body.d2 .td2 .section{margin:6px 2px 10px}
+  body.d2 .td2 .section h2{font-size:1.02rem;font-weight:700;letter-spacing:-.01em}
+  body.d2 .td2-main>.section:first-child,body.d2 .td2-side>.section:first-child{margin-top:0}
+  body.d2 .td2 .plist{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  body.d2 .td2 .plist{background:none;border:0;box-shadow:none;border-radius:0;overflow:visible;margin-top:0}
+  body.d2 .td2 .plist>.card{position:relative}
+  body.d2 .td2 .plist>.card+.card::before{display:none}
+  body.d2 .td2 .plist .rcard{margin:0;height:100%}
+  body.d2 .td2 .plist{align-items:stretch}
+  body.d2 .td2 .brf{display:grid;gap:10px}
+  body.d2 .td2 .btn.primary{border-radius:999px}
+  body.d2 .td2 .hint{color:var(--ink-3)}
+}
+@media (min-width:760px) and (max-width:1099px){
+  body.d2 .td2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body.d2 .td2-hello{grid-column:1}body.d2 .td2-says{grid-column:2}body.d2 .td2-kpi{grid-column:1/-1}
+  body.d2 .td2 .ov{grid-template-columns:repeat(4,1fr)}
+  body.d2 .td2-main{grid-column:1}body.d2 .td2-side{grid-column:2}
+  body.d2 .td2 .plist{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -4700,8 +4782,11 @@ function viewToday() {
     <p class="cline hl-line">${left ? (plan.done.length ? planCheer(pct, left) : "Commencez par la première : le message est prêt.") : line}</p>
     ${(() => { const w = worth(today().slice(0, 8) + "01"); return w.total > 0 ? `<button class="cworth" data-act="goto" data-t="results" data-c="">Ce mois-ci, Recharge vous a rapporté <b>${euro(w.total)}</b> ›</button><button class="cworth" style="margin-top:4px;opacity:.85" data-act="openRecommend">Faites-en profiter une collègue →</button>` : ""; })()}
     </section>`;
+  const m0 = h.length;
   if (!coachF) h += coachSaysHTML(list);
+  const m1 = h.length;
   h += overviewHTML(left);
+  const m2 = h.length;
   /* Paiement échoué : ce n'est pas un départ, c'est une carte à mettre à jour (Stripe réessaie tout seul) */
   if (!DEMO && session && session.payIssue) h += `<div class="notice payissue" style="margin-top:12px"><span><b>Votre dernier paiement n'est pas passé.</b> Carte expirée ou plafond atteint ? Mettez-la à jour en 1 minute pour garder ${session.payIssue === "past_due" ? "tout Recharge" : "vos clients illimités et le coach"}.</span><button class="btn sm orange" data-act="accPortal">Mettre à jour ma carte</button></div>`;
   /* Mise en avant de l'installation : c'est l'icône sur l'écran d'accueil qui fait revenir. Masqué, le bandeau revient 3 jours plus tard
@@ -4714,10 +4799,12 @@ function viewToday() {
   // conseil du jour, rappel de sauvegarde et fiches d'exemple : sous le plan (voir plus bas)
   if (!SIMPLE_HOME) { h += backupReminder(); h += tipCard(); h += exampleNotice(); }
 
+  const m3 = h.length;
   h += followToday();
   h += briefingHTML();
   h += copDueHTML();
   h += dailyCard() + tasksHTML();
+  const m4 = h.length;
   const keys = list.map(x => x.k);
   if (!keys.includes(openCard) && openCard !== "none") openCard = keys[0] || null;
   if (coachF) h += `<p class="hint" style="margin-top:14px">Filtre : <b>${DOMAINS[coachF][1]}</b> · <button class="linkbtn" style="display:inline;margin:0" data-act="coachF" data-d="${coachF}">tout afficher</button></p>`;
@@ -4732,6 +4819,7 @@ function viewToday() {
   flush();
   if (!lvShown && S.settings.ideas !== false && !coachF && left === 0) h += ideaLevelBar(0) + `<p class="hint">Plus d'idée dans ce marché pour aujourd'hui : ajoutez du temps, ou revenez demain.</p>`;
   if (!coachF && !left) h += goFurther(plan.extra);
+  const m5 = h.length;
   if (SIMPLE_HOME) { h += tipCard(); h += backupReminder(); }
   if (!coachF && S.settings.showFind !== false && (S.clients.length || S.prospects.length)) h += findBlock();
   if (SIMPLE_HOME) h += exampleNotice();
@@ -4747,8 +4835,20 @@ function viewToday() {
       h += `<p class="empty">Ajoutez votre première vente avec le bouton <b>+</b> en bas de l'écran.</p>`;
     }
   }
+  /* Design 2 (16/12, maquette ?v2) sur tablette et ordinateur : tableau en 3 colonnes.
+     Ligne 1 : bonjour · Pépite · chiffres ; puis le plan (2 colonnes) et la colonne de droite (briefing, suivis, tâches, conseils). */
+  if (d2Wide()) {
+    const mainH = h.slice(m2, m3) + h.slice(m4, m5);
+    return `<div class="td2-head"><div><h1>${hi}${who ? " " + esc(who) : ""}</h1><p>${cap(longDate())} · ${left ? plural(left, "action", "actions") + " dans votre plan" : "Rien d'urgent pour l'instant"}</p></div><button class="btn" data-act="voice">${pep("xs", "idle")} Dicter à ${COACH_NAME}</button></div><div class="td2"><div class="td2-hello">${h.slice(0, m0).replace(/<span class="chi">[^<]*<\/span>/, `<span class="chi">Votre plan du jour</span>`)}</div><div class="td2-says">${h.slice(m0, m1) || `<div class="csays"><div class="csays-h">${pep("xs", "happy")}<b>${COACH_NAME}</b><small>votre priorité du jour</small></div><p>Tout est à jour. Profitez-en pour trouver de nouveaux contacts.</p><button class="btn sm primary" data-act="huntOpen">Trouver plus</button></div>`}</div>
+      <div class="td2-kpi">${h.slice(m1, m2)}</div><div class="td2-main">${mainH || `<p class="empty">Rien d'urgent aujourd'hui.</p>`}</div><aside class="td2-side">${h.slice(m3, m4) + h.slice(m5)}</aside></div>`;
+  }
   return h;
 }
+/* Design 2 : maquette activée par ?v2 (gardée sur cet appareil), ?v2=0 pour revenir. */
+const D2 = (() => { try { const q = new URLSearchParams(location.search); if (q.has("v2")) localStorage.setItem("recharge.v2", q.get("v2") === "0" ? "0" : "1"); return localStorage.getItem("recharge.v2") === "1"; } catch (e) { return false; } })();
+if (D2) { document.body.classList.add("d2"); document.querySelectorAll("nav.tabs .tab").forEach(b => { b.dataset.label = b.textContent.replace(/\d+/g, "").trim(); }); }
+const d2Wide = () => D2 && window.matchMedia("(min-width: 760px)").matches;
+if (D2) { let w = d2Wide(); window.addEventListener("resize", () => { if (d2Wide() !== w) { w = d2Wide(); render(); } }); }
 
 let ctab = DEMO && new URLSearchParams(location.search).get("c") ? new URLSearchParams(location.search).get("c") : "home";
 /* Une carte de la liste du jour : la raison, le message prêt, deux boutons */
