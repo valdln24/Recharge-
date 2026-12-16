@@ -1705,6 +1705,7 @@ body.kb-open[data-view="coach"] .ai-bar textarea{max-height:calc(var(--vvh,60vh)
 .sch-t{flex:none;width:38px;font-size:.8rem;font-weight:700;color:#F47732}.sch-r .chip{flex:none}
 .sch-add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.sch-add #schText{grid-column:1/-1}.sch-add .btn{grid-column:1/-1}
 .cact.all{background:#F47732;color:#fff;border-color:#F47732}
+@media (max-width:759px),(pointer:coarse){body.d2[data-view="coach"] .enter>.parcard[data-act="teamOpen"]{display:none!important}}
 #kbProxy{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none}
 body[data-view="coach"] .ai-bar{align-items:flex-end}
 /* Réponse en direct (16/12) : un petit curseur qui clignote au bout du texte */
@@ -7099,8 +7100,8 @@ function openSched(day) {
     <div class="sch-l">${ev.length ? Object.keys(by).map(d => `${day ? "" : `<div class="sch-day">${esc(cap(d === t ? "aujourd'hui" : fmtLong(d)))}</div>`}${by[d].map(row).join("")}`).join("") : `<p class="hint" style="margin:14px 0">Rien de prévu${day ? " ce jour-là" : ""}.</p>`}</div>
     <div class="sch-add"><input class="input" id="schText" placeholder="Ajouter : atelier, livraison, appel…" maxlength="140"><input class="input" type="date" id="schDate" value="${esc(from)}" min="${esc(t)}"><input class="input" type="time" id="schHour"><button class="btn sm orange" data-act="schedAdd">Ajouter</button></div>
     <button class="btn soft" style="margin-top:10px" data-act="schedPep">${pep("xs", "happy", false)}<span>Demander à ${COACH_NAME} de planifier</span></button>
-    <button class="btn soft" style="margin-top:8px" data-act="schedIcs">${day ? "Ce jour" : "Les 30 prochains jours"} dans mon agenda (Apple, Google, Outlook)</button>
-    <p class="hint" style="margin-top:8px">Le fichier s'ouvre dans votre agenda et ajoute tout d'un coup. Rien n'est envoyé à Recharge.</p>`);
+    <button class="btn soft" style="margin-top:8px" data-act="schedIcs">${day ? "Ce jour" : "30 jours"} dans mon agenda</button>
+    <p class="hint" style="margin-top:8px">Apple, Google ou Outlook : le fichier ajoute tout d'un coup. Rien n'est envoyé à Recharge.</p>`);
 }
 function icsDownload(evs, name) {
   if (!evs.length) return toast("Rien à ajouter pour l'instant.");
