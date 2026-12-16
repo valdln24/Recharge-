@@ -1542,7 +1542,7 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
   body.d2 .plus::after{content:none}
   body.d2 .plus svg{width:22px;height:22px}
   /* tableau Aujourd'hui */
-  body.d2 #app>.enter{display:block}
+  body.d2 #app>.enter:has(.td2){display:block}
   body.d2 .td2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.92fr);gap:18px;align-items:start}
   body.d2 .td2>*{min-width:0}
   body.d2 .td2-hello{grid-column:1}body.d2 .td2-says{grid-column:2}body.d2 .td2-kpi{grid-column:3}
@@ -1589,6 +1589,20 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
   body.d2 .td2 .ov{grid-template-columns:repeat(4,1fr)}
   body.d2 .td2-main{grid-column:1}body.d2 .td2-side{grid-column:2}
   body.d2 .td2 .plist{grid-template-columns:1fr}
+}
+
+/* Design 2, autres pages (16/12) : même fond, mêmes cartes en verre, sans toucher à la mise en page */
+@media (min-width:760px){
+  body.d2 main{max-width:1280px}
+  body.d2 main :is(.card,.chc,.ch-hero,.ov-t,.brf-c,.fu-card,.tip,.notice,.idea,.kp,.kpc,.res-c,.tc-card,.huntcard,.cseg,.ai-sugg,.mtile,.tile,.setrow,.sgroup){
+    background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+  body.d2 main :is(.card,.chc,.ov-t,.brf-c,.fu-card,.tip,.notice,.mtile,.tile){border-radius:22px!important}
+  body.d2 .topbar{padding-top:10px}
+  body.d2 main h1{letter-spacing:-.03em}
+  body.d2 .ai-top{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  body.d2 .ai-dock,body.d2 .ai-dock::before,body.d2 .ai-dock::after{background:transparent!important;box-shadow:none!important}
+  body.d2 .ai-bar{background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+  body.d2 main .btn.primary,body.d2 main .btn.soft{border-radius:999px}
 }
 </style>
 </head>
