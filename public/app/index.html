@@ -1777,6 +1777,8 @@ body[data-view="coach"] .ai-bar{align-items:flex-end}
 .tgt-n small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#5f6368;overflow:hidden;line-height:1.3}
 .tgt-a .chip{text-decoration:none}
 .tgt-a{display:flex;gap:6px;flex:none}
+.sheet.swap{animation:none}
+#heatHint{min-height:2.7em}
 </style>
 </head>
 <body>
@@ -6001,8 +6003,11 @@ function viewSettings() {
 
 /* ---------- Panneaux ---------- */
 const sheetEl = document.getElementById("sheet");
+let sheetSwap = false;
 function openSheet(html, locked) {
   try { if (spotI >= 0) { const b = document.getElementById("spot"); if (b) b.remove(); spotI = -1; } } catch (e) {}   // une fenêtre s'ouvre : le guide reprendra après
+  const old = sheetSwap && sheetEl.querySelector(".sheet"); sheetSwap = false;
+  if (old && !locked) { old.innerHTML = `<div class="grab"></div>${html}`; old.scrollTop = 0; old.classList.add("swap"); requestAnimationFrame(() => initScrollers(sheetEl)); return; }   // vente ⇄ rencontre : on change le contenu sur place, la fenêtre ne bouge pas
   sheetEl.innerHTML = `<div class="sheet-bg" ${locked ? "" : `data-act="closeBg"`}><div class="sheet" role="dialog" aria-modal="true">${locked ? "" : `<div class="grab"></div>`}${html}</div></div>`;
   document.body.style.overflow = "hidden"; document.body.classList.add("sheet-open");
   requestAnimationFrame(() => initScrollers(sheetEl));
@@ -9043,8 +9048,8 @@ const actions = {
     const card = document.querySelector(`[data-act=toggleCard][data-k="${el.dataset.k}"]`);
     if (card && openCard !== "none") { const r = card.getBoundingClientRect(); if (r.top < 70 || r.top > innerHeight * .6) scrollBy({ top: r.top - 80, behavior: "smooth" }); }
   },
-  toRencontre: () => { const name = document.getElementById("fName").value.trim(), phone = document.getElementById("fPhone").value.trim(); closeSheet(); openProspectForm(null, { name, phone }); },
-  toVente: () => { closeSheet(); openNewSale(); },
+  toRencontre: () => { const name = document.getElementById("fName").value.trim(), phone = document.getElementById("fPhone").value.trim(); stopMic(true); sheetSwap = true; openProspectForm(null, { name, phone }); },
+  toVente: () => { stopMic(true); sheetSwap = true; openNewSale(); },
   pickMkt: el => { pform.mkt = pform.mkt === el.dataset.m ? "" : el.dataset.m; drawWhere(); },
   pickWhere: el => {
     pform.where = pform.where === el.dataset.w ? "" : el.dataset.w; drawWhere();
