@@ -1703,9 +1703,56 @@ body.kb-open[data-view="coach"] .ai-bar textarea{max-height:calc(var(--vvh,60vh)
 .sch-l{margin-top:8px}.sch-day{font-size:.78rem;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;margin:12px 2px 4px}
 .sch-r{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid rgba(0,0,0,.05)}.sch-r b{display:block;font-weight:600;font-size:.92rem;overflow-wrap:anywhere}.sch-r small{display:block;color:var(--ink-3);font-size:.78rem}
 .sch-t{flex:none;width:38px;font-size:.8rem;font-weight:700;color:#F47732}.sch-r .chip{flex:none}
-.sch-add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.sch-add #schText{grid-column:1/-1}.sch-add .btn{grid-column:1/-1}
+.sch-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:12px}.sch-add>*{min-width:0;width:100%;box-sizing:border-box;margin:0}.sch-add #schText{grid-column:1/-1}.sch-add .btn{grid-column:1/-1}
 .cact.all{background:#F47732;color:#fff;border-color:#F47732}
 @media (max-width:759px),(pointer:coarse){body.d2[data-view="coach"] .enter>.parcard[data-act="teamOpen"]{display:none!important}}
+#calv{position:fixed;inset:0;z-index:35;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:radial-gradient(120% 80% at 0% 0%,rgba(255,214,186,.9),transparent 60%),radial-gradient(90% 70% at 100% 10%,rgba(255,206,222,.75),transparent 60%),radial-gradient(100% 80% at 80% 100%,rgba(222,212,255,.8),transparent 60%),#FFF7F0;animation:cvIn .32s cubic-bezier(.2,.8,.2,1)}
+#calv.out{animation:cvOut .22s ease forwards}
+@keyframes cvIn{from{opacity:0;transform:scale(.97) translateY(14px)}to{opacity:1;transform:none}}@keyframes cvOut{to{opacity:0;transform:scale(.98) translateY(10px)}}
+body.calv-on{overflow:hidden}body.calv-on nav.tabs{visibility:hidden}
+.cv-in{grid-template-columns:minmax(0,1fr);max-width:1180px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.cv-top{display:flex;align-items:center;gap:10px}.cv-top h2{margin:0;font-size:1.6rem;letter-spacing:-.03em}.cv-top p{margin:2px 0 0;color:var(--ink-3);font-size:.85rem}
+.cv-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:1.6rem;line-height:1;color:var(--ink);cursor:pointer}
+.cv-add{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px 8px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:inherit;font-weight:600;font-size:.88rem;color:var(--ink);cursor:pointer}
+.cv-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cv-kpi>div{padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.cv-kpi b{display:block;font-size:1.35rem;letter-spacing:-.02em}.cv-kpi span{font-size:.76rem;color:var(--ink-3)}.cv-kpi .warn b{color:#D9480F}
+.cv-f{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.cv-f::-webkit-scrollbar{display:none}
+.cv-f button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font:inherit;font-size:.82rem;font-weight:600;color:var(--ink-2,#444);cursor:pointer;transition:background .2s,color .2s,transform .15s}
+.cv-f button.on{background:#202124;color:#fff;border-color:#202124}.cv-f i{width:8px;height:8px;border-radius:50%;background:var(--k)}
+.cv-grid-w{padding:12px;border-radius:26px;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 24px 60px -30px rgba(120,50,30,.35)}
+.cv-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.cv-bar h3{flex:1;margin:0;font-size:1.1rem;min-width:120px}
+.cv-nav,.cv-seg{display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9)}
+.cv-nav button,.cv-seg button{border:0;background:transparent;font:inherit;font-size:.8rem;font-weight:600;padding:5px 10px;border-radius:999px;color:var(--ink);cursor:pointer;transition:background .25s,color .25s}
+.cv-seg button.on{background:#F47732;color:#fff;box-shadow:0 6px 14px -6px rgba(244,119,50,.7)}
+.cv-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px}.cv-wd span{text-align:center;font-size:.7rem;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.cv-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cv-grid.fwd .cv-c{animation:cvCellF .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 6ms)}.cv-grid.back .cv-c{animation:cvCellB .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 6ms)}
+@keyframes cvCellF{from{opacity:0;transform:translateX(18px)}}@keyframes cvCellB{from{opacity:0;transform:translateX(-18px)}}
+.cv-c{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:58px;padding:6px 5px;border-radius:14px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-width:0;overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .25s,box-shadow .25s,border-color .25s}
+.cv-c>b{font-size:.85rem;font-weight:700;line-height:1;padding-left:2px}.cv-c.out{opacity:.38}.cv-c.past>b{color:var(--ink-3)}
+.cv-c.now>b{display:inline-grid;place-items:center;width:22px;height:22px;margin:-3px 0 0 -2px;border-radius:50%;background:#F47732;color:#fff;padding:0}
+.cv-c.sel{background:rgba(255,255,255,.92);border-color:#F47732;box-shadow:0 10px 24px -14px rgba(244,119,50,.9);transform:translateY(-2px)}
+.cv-c:active{transform:scale(.96)}
+.cv-dots{display:flex;gap:3px;flex-wrap:wrap;padding-left:2px;margin-top:auto}.cv-dots i{width:7px;height:7px;border-radius:50%;background:var(--k)}
+.cv-p{display:flex;align-items:center;gap:4px;font-size:.7rem;font-weight:600;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cv-p i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--k)}.cv-p em{font-style:normal;color:var(--ink-3);flex:none}.cv-p.late{background:rgba(255,226,214,.85)}
+.cv-c small{font-size:.68rem;color:var(--ink-3);padding-left:4px}
+.cv-grid.week .cv-c{min-height:150px}
+.cv-day{padding:14px;border-radius:26px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);scroll-margin-top:12px}
+.cv-dh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.cv-dh h3{margin:0;font-size:1.1rem;flex:1}.cv-dh span{font-size:.8rem;color:var(--ink-3)}
+.cv-r{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;margin-top:6px;border-radius:16px;background:rgba(255,255,255,.7);border-left:4px solid var(--k);animation:cvRow .3s ease both}
+@keyframes cvRow{from{opacity:0;transform:translateY(6px)}}
+.cv-rt{flex:none;width:42px;font-size:.8rem;font-weight:700;color:var(--k)}.cv-r b{display:block;font-size:.92rem;font-weight:600;overflow-wrap:anywhere}.cv-r small{display:block;font-size:.76rem;color:var(--ink-3)}
+.cv-ra{display:flex;gap:4px;flex:none}
+@media (min-width:760px){.cv-in{padding:24px 28px 40px}.cv-kpi{grid-template-columns:repeat(3,minmax(0,200px))}.cv-c{min-height:96px}.cv-c>b{font-size:.92rem}}
+@media (min-width:1100px){.cv-in{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.cv-top,.cv-kpi,.cv-f{grid-column:1/-1}.cv-c{min-height:108px}.cv-day{position:sticky;top:20px}}
+@media (max-width:759px){.cv-top h2{font-size:1.35rem}
+  .cv-wd.wk{display:none}.cv-grid.week{grid-template-columns:1fr;gap:6px}
+  .cv-grid.week .cv-c{min-height:52px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px}
+  .cv-grid.week .cv-c>b{width:52px;flex:none;display:flex;align-items:baseline;gap:4px;font-size:1rem}.cv-grid.week .cv-c.now>b{width:auto;padding:0 8px;border-radius:999px;height:24px;margin:0 6px 0 0}
+  .cv-wn{font-size:.68rem;color:var(--ink-3);text-transform:capitalize;font-weight:600}.cv-grid.week .cv-c.now .cv-wn{color:#fff}
+  .cv-grid.week .cv-p{max-width:calc(100% - 64px)}}
+@media (prefers-reduced-motion:reduce){#calv,#calv *{animation:none!important;transition:none!important}}
 #kbProxy{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none}
 body[data-view="coach"] .ai-bar{align-items:flex-end}
 /* Réponse en direct (16/12) : un petit curseur qui clignote au bout du texte */
@@ -4519,6 +4566,7 @@ function viewGate() {
 let planLeft = null;   // actions restantes du plan du jour (calculé par l'accueil), pour la pastille de l'onglet
 let coachFrom = "";   // rubrique d'où vient la question au coach (contexte, jamais de données en plus)
 function render() {
+  if (calv && calv.open) setTimeout(calvRender, 0);
   { const q = document.getElementById("chatQ"); if (q) setDraft(q.value); }   // le message en cours d'écriture n'est jamais perdu
   document.querySelectorAll(".pep-say").forEach(b => b.remove());
   if (tab !== "coach") coachFrom = tab === "clients" ? "contacts-" + ctab : tab;
@@ -6993,7 +7041,7 @@ const OPEN_LBL = { today: "Aujourd'hui", clients: "Mes clients", prospects: "Mes
 function openPage(k) {
   closeSheet();
   if (k === "settings" || k === "compte") { tab = "settings"; setPage = true; render(); window.scrollTo(0, 0); if (k === "compte") setTimeout(() => actions.goto({ dataset: { t: "settings", c: "Mon compte" } }), 50); return; }
-  if (k === "recommander") return openRecommend(); if (k === "importer") return openImport(); if (k === "offre") return openUpgrade(); if (k === "agenda") return openSched();
+  if (k === "recommander") return openRecommend(); if (k === "importer") return openImport(); if (k === "offre") return openUpgrade(); if (k === "agenda") return openCalView();
   pepGo({ to: k });
 }
 function actLabel(a) {
@@ -7074,13 +7122,14 @@ const calBtn = (title, date, hour, notes, label) => `<button class="btn soft" st
 const jourDe = d => parse(d).toLocaleDateString("fr-FR", { weekday: "long" });
 const SCHED_K = { client: "Client", prospect: "Prospect", pro: "Partenaire", point: "Équipe", tache: "À faire" };
 function schedEvents(from, days) {
-  const t = today(), end = addDays(from, days - 1), L = [], inR = d => d && d >= from && d <= end, cl = d => d < t ? t : d, rd = S.settings.relanceDays || 5;
-  (S.tasks || []).filter(x => !x.done && x.date).forEach(x => { const d = cl(x.date); if (inR(d)) L.push({ date: d, hour: x.hour || "", title: x.text, kind: "tache", id: x.id, who: x.who || "" }); });
-  S.sales.filter(sl => sl.status === "open" && sl.end && !sl.example).forEach(sl => { const c = client(sl.clientId); if (!c) return; let d = addDays(sl.end, -rd); if (sl.snooze && sl.snooze > d) d = sl.snooze; d = cl(d); if (inR(d) && !L.some(e => e.kind === "client" && e.who === c.id && e.date === d)) L.push({ date: d, title: `Relancer ${c.name}`, notes: sl.product ? "Réassort : " + sl.product : "", kind: "client", who: c.id }); });
-  S.prospects.filter(x => x.status === "open" && x.next).forEach(x => { const d = cl(x.next); if (inR(d)) L.push({ date: d, title: `Recontacter ${x.name}`, notes: x.interest || "", kind: "prospect", who: x.id }); });
-  (S.contacts || []).filter(c => !c.archived && c.next).forEach(c => { const d = cl(c.next); if (inR(d)) L.push({ date: d, title: `${c.nextWhat || "Suivre"} · ${c.name}`, kind: "pro" }); });
-  if (!DEMO) Object.entries(S.follow || {}).forEach(([e, f]) => { if (f && f.at) { const d = cl(f.at); if (inR(d)) L.push({ date: d, hour: f.hour || "", title: `Point avec ${f.name || tmName(e)}`, notes: f.goal || "", kind: "point" }); } });
-  return L.sort((a, b) => (a.date + (a.hour || "99")).localeCompare(b.date + (b.hour || "99")));
+  const t = today(), end = addDays(from, days - 1), L0 = [], inR = d => d && d >= from && d <= end, cl = d => d < t ? t : d, rd = S.settings.relanceDays || 5;
+  const L = { push: e => { const o = e._o; delete e._o; if (o && o < t) e.late = o; L0.push(e); }, some: f => L0.some(f) };
+  (S.tasks || []).filter(x => !x.done && x.date).forEach(x => { const d = cl(x.date); if (inR(d)) L.push({ _o: x.date, date: d, hour: x.hour || "", title: x.text, kind: "tache", id: x.id, who: x.who || "" }); });
+  S.sales.filter(sl => sl.status === "open" && sl.end && !sl.example).forEach(sl => { const c = client(sl.clientId); if (!c) return; let d = addDays(sl.end, -rd); if (sl.snooze && sl.snooze > d) d = sl.snooze; const o = d; d = cl(d); if (inR(d) && !L.some(e => e.kind === "client" && e.who === c.id && e.date === d)) L.push({ _o: o, date: d, title: `Relancer ${c.name}`, notes: sl.product ? "Réassort : " + sl.product : "", kind: "client", who: c.id }); });
+  S.prospects.filter(x => x.status === "open" && x.next).forEach(x => { const d = cl(x.next); if (inR(d)) L.push({ _o: x.next, date: d, title: `Recontacter ${x.name}`, notes: x.interest || "", kind: "prospect", who: x.id }); });
+  (S.contacts || []).filter(c => !c.archived && c.next).forEach(c => { const d = cl(c.next); if (inR(d)) L.push({ _o: c.next, date: d, title: `${c.nextWhat || "Suivre"} · ${c.name}`, kind: "pro" }); });
+  if (!DEMO) Object.entries(S.follow || {}).forEach(([e, f]) => { if (f && f.at) { const d = cl(f.at); if (inR(d)) L.push({ _o: f.at, date: d, hour: f.hour || "", title: `Point avec ${f.name || tmName(e)}`, notes: f.goal || "", kind: "point" }); } });
+  return L0.sort((a, b) => (a.date + (a.hour || "99")).localeCompare(b.date + (b.hour || "99")));
 }
 function schedStrip() {
   const t = today(), ev = schedEvents(t, 7);
@@ -7102,6 +7151,52 @@ function openSched(day) {
     <button class="btn soft" style="margin-top:10px" data-act="schedPep">${pep("xs", "happy", false)}<span>Demander à ${COACH_NAME} de planifier</span></button>
     <button class="btn soft" style="margin-top:8px" data-act="schedIcs">${day ? "Ce jour" : "30 jours"} dans mon agenda</button>
     <p class="hint" style="margin-top:8px">Apple, Google ou Outlook : le fichier ajoute tout d'un coup. Rien n'est envoyé à Recharge.</p>`);
+}
+
+/* 16/12 · Le calendrier en plein écran (verre transparent, couleurs Recharge) : mois ou semaine, pastilles de couleur par type, filtres,
+   le jour choisi à côté (ordinateur, tablette) ou dessous (téléphone) avec Fait, Ouvrir, Agenda, Ajouter et « Demander à Pépite ». Rien de nouveau n'est enregistré à part les tâches ajoutées. */
+const CALV_K = { client: ["Clients", "#F47732"], prospect: ["Prospects", "#A66CFF"], pro: ["Partenaires", "#1FA37A"], point: ["Équipe", "#3D8BFD"], tache: ["À faire", "#202124"] };
+var calv = { open: false, month: "", sel: "", mode: "month", f: "all", dir: 0 };
+function openCalView(day) {
+  closeSheet(); const d = day || today();
+  Object.assign(calv, { open: true, sel: d, month: d.slice(0, 8) + "01", dir: 0 });
+  let el = document.getElementById("calv"); if (!el) { el = document.createElement("div"); el.id = "calv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mon planning"); document.body.appendChild(el); }
+  document.body.classList.add("calv-on"); calvRender(); el.classList.remove("out"); el.scrollTop = 0;
+}
+function closeCalView() { const el = document.getElementById("calv"); calv.open = false; document.body.classList.remove("calv-on"); if (el) { el.classList.add("out"); setTimeout(() => { if (!calv.open) el.remove(); }, 220); } }
+function calvRender() {
+  const el = document.getElementById("calv"); if (!el || !calv.open) return;
+  const t = today(), wide = innerWidth >= 760, m0 = parse(calv.month), y = m0.getFullYear(), mo = m0.getMonth();
+  const start = calv.mode === "week" ? addDays(calv.sel, -((parse(calv.sel).getDay() + 6) % 7)) : (() => { const f = new Date(y, mo, 1), k = (f.getDay() + 6) % 7; return addDays(calv.month, -k); })();
+  const n = calv.mode === "week" ? 7 : Math.ceil(((new Date(y, mo, 1).getDay() + 6) % 7 + new Date(y, mo + 1, 0).getDate()) / 7) * 7;
+  const all = schedEvents(start < t ? start : start, n + 1), ev = calv.f === "all" ? all : all.filter(e => e.kind === calv.f), by = {};
+  ev.forEach(e => (by[e.date] = by[e.date] || []).push(e));
+  const wk = schedEvents(t, 7), late = schedEvents(t, 1).filter(e => e.late).length;
+  const title = calv.mode === "week" ? `${parse(start).getDate()} – ${parse(addDays(start, 6)).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : cap(m0.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
+  const pill = e => `<span class="cv-p${e.late ? " late" : ""}" style="--k:${CALV_K[e.kind][1]}"><i></i>${e.hour && calv.mode === "week" ? `<em>${esc(e.hour)}</em>` : ""}${esc(e.title)}</span>`;
+  const cell = (d, i) => { const L = by[d] || [], dt = parse(d), out = calv.mode === "month" && dt.getMonth() !== mo, max = calv.mode === "week" ? 8 : wide ? 3 : 0;
+    return `<button class="cv-c${d === t ? " now" : ""}${d === calv.sel ? " sel" : ""}${out ? " out" : ""}${d < t ? " past" : ""}" data-act="calvSel" data-d="${d}" style="--i:${i}" aria-label="${esc(fmtLong(d))} : ${L.length}">
+      <b>${!wide && calv.mode === "week" ? `<small class="cv-wn">${dt.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}</small>` : ""}${dt.getDate()}</b>${max ? L.slice(0, max).map(pill).join("") + (L.length > max ? `<small>+${L.length - max}</small>` : "") : `<span class="cv-dots">${L.slice(0, 4).map(e => `<i style="--k:${CALV_K[e.kind][1]}"></i>`).join("")}</span>`}</button>`; };
+  const days = [...Array(n)].map((_, i) => addDays(start, i));
+  const sel = (by[calv.sel] || (calv.f === "all" ? all : all).filter(e => e.date === calv.sel)), selL = calv.f === "all" ? sel : sel.filter(e => e.kind === calv.f);
+  const row = e => `<div class="cv-r" style="--k:${CALV_K[e.kind][1]}"><span class="cv-rt">${e.hour ? esc(e.hour) : "—"}</span><div style="min-width:0;flex:1"><b>${esc(e.title)}</b><small>${CALV_K[e.kind][0]}${e.late ? " · en retard depuis le " + esc(fmt(e.late)) : ""}${e.notes ? " · " + esc(e.notes) : ""}</small></div>
+    <div class="cv-ra">${e.who && person(e.who) ? `<button class="chip" data-act="${client(e.who) ? "fiche" : "pfiche"}" data-id="${e.who}">Ouvrir</button>` : ""}${e.kind === "tache" ? `<button class="chip" data-act="taskDone" data-id="${e.id}">Fait</button>` : ""}<button class="chip" data-act="cal" data-t="${esc(e.title)}" data-d="${esc(e.date)}" data-h="${esc(e.hour || "")}" data-n="${esc(e.notes || "")}" aria-label="Ajouter à mon agenda">${icn("calendar")}</button></div></div>`;
+  el.innerHTML = `<div class="cv-in">
+    <div class="cv-top"><button class="cv-x" data-act="calvClose" aria-label="Fermer">‹</button><div style="flex:1;min-width:0"><h2>Mon planning</h2><p>${esc(cap(fmtLong(t)))}</p></div><button class="cv-add" data-act="schedPep">${pep("xs", "happy", false)}<span>Pépite</span></button></div>
+    <div class="cv-kpi"><div><b>${wk.filter(e => e.date === t).length}</b><span>aujourd'hui</span></div><div><b>${wk.length}</b><span>cette semaine</span></div><div class="${late ? "warn" : ""}"><b>${late}</b><span>en retard</span></div></div>
+    <div class="cv-f">${[["all", "Tout", ""], ...Object.entries(CALV_K).map(([k, v]) => [k, v[0], v[1]])].map(([k, l, c]) => `<button class="${calv.f === k ? "on" : ""}" data-act="calvF" data-f="${k}">${c ? `<i style="--k:${c}"></i>` : ""}${l}</button>`).join("")}</div>
+    <div class="cv-grid-w">
+      <div class="cv-bar"><h3>${esc(title)}</h3><div class="cv-nav"><button data-act="calvNav" data-k="-1" aria-label="Précédent">‹</button><button data-act="calvToday">Aujourd'hui</button><button data-act="calvNav" data-k="1" aria-label="Suivant">›</button></div>
+        <div class="cv-seg"><button class="${calv.mode === "month" ? "on" : ""}" data-act="calvMode" data-m="month">Mois</button><button class="${calv.mode === "week" ? "on" : ""}" data-act="calvMode" data-m="week">Semaine</button></div></div>
+      <div class="cv-wd${calv.mode === "week" ? " wk" : ""}">${["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map(x => `<span>${x}</span>`).join("")}</div>
+      <div class="cv-grid ${calv.mode}${calv.dir ? (calv.dir > 0 ? " fwd" : " back") : ""}">${days.map(cell).join("")}</div>
+    </div>
+    <div class="cv-day"><div class="cv-dh"><h3>${esc(cap(calv.sel === t ? "aujourd'hui" : fmtLong(calv.sel)))}</h3><span>${selL.length ? plural(selL.length, "chose", "choses") : "rien de prévu"}</span></div>
+      <div class="cv-list">${selL.length ? selL.map(row).join("") : `<p class="hint" style="margin:6px 0 10px">Une journée libre. Ajoutez un atelier, une livraison, un appel… ou demandez à Pépite.</p>`}</div>
+      <div class="sch-add"><input class="input" id="schText" placeholder="Ajouter : atelier, livraison, appel…" maxlength="140"><input class="input" type="date" id="schDate" value="${esc(calv.sel < t ? t : calv.sel)}" min="${esc(t)}"><input class="input" type="time" id="schHour"><button class="btn sm orange" data-act="schedAdd">Ajouter</button></div>
+      <button class="btn soft" style="margin-top:8px" data-act="calvIcs">${icn("calendar")}<span>30 jours dans mon agenda</span></button>
+      <p class="hint" style="margin-top:6px">Apple, Google ou Outlook : le fichier ajoute tout d'un coup. Rien n'est envoyé à Recharge.</p></div>
+  </div>`;
 }
 function icsDownload(evs, name) {
   if (!evs.length) return toast("Rien à ajouter pour l'instant.");
@@ -9555,12 +9650,19 @@ const actions = {
   coachAct: el => { const m = chat[+el.dataset.i], a = m && m.res && m.res.actions && m.res.actions[+el.dataset.j]; if (!a) return; calLast = null; const r = runCoachAct(m, a); if (r) { a.done = r; if (calLast) a.cal = calLast; render(); } },
   cal: el => openCal({ title: el.dataset.t, date: el.dataset.d || today(), hour: el.dataset.h || "", notes: el.dataset.n || "" }),
   calIcs: () => calDownload(),
-  schedOpen: () => openSched(),
-  schedDay: el => openSched(el.dataset.d),
+  schedOpen: () => openCalView(),
+  schedDay: el => openCalView(el.dataset.d),
+  calvClose: () => closeCalView(),
+  calvNav: el => { const k = +el.dataset.k; if (calv.mode === "week") { calv.sel = addDays(calv.sel, 7 * k); calv.month = calv.sel.slice(0, 8) + "01"; } else { const d = parse(calv.month); d.setMonth(d.getMonth() + k); calv.month = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-01"; } calv.dir = k; calvRender(); },
+  calvToday: () => { calv.sel = today(); calv.month = today().slice(0, 8) + "01"; calv.dir = 0; calvRender(); },
+  calvMode: el => { calv.mode = el.dataset.m; calv.dir = 0; calvRender(); },
+  calvF: el => { calv.f = el.dataset.f; calvRender(); },
+  calvSel: el => { calv.sel = el.dataset.d; if (calv.sel.slice(0, 8) + "01" !== calv.month && calv.mode === "month") { calv.dir = calv.sel > calv.month ? 1 : -1; calv.month = calv.sel.slice(0, 8) + "01"; } calvRender(); if (innerWidth < 760) { const p = document.querySelector(".calv-day"); if (p) p.scrollIntoView({ behavior: "smooth", block: "start" }); } },
+  calvIcs: () => icsDownload(schedEvents(today(), 30), "recharge-planning.ics"),
   schedIcs: () => { const d = schedDay; icsDownload(schedEvents(d || today(), d ? 1 : 30), "recharge-planning.ics"); },
   schedAdd: () => { const tx = (document.getElementById("schText").value || "").trim(), d = document.getElementById("schDate").value || today(), hr = document.getElementById("schHour").value || "";
-    if (!tx) return toast("Écrivez ce que vous voulez ajouter."); const snap = snapshot(); addTask(tx[0].toUpperCase() + tx.slice(1), d < today() ? today() : d); taskHour(hr); save(); toast(`Ajouté le ${fmt(d)}${hr ? " à " + hr : ""}`, snap); openSched(schedDay); render(); },
-  schedPep: () => { closeSheet(); setDraft("Planifie ma semaine : "); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const q = document.getElementById("chatQ"); if (q) { q.value = chatDraft; q.focus(); } }, 80); },
+    if (!tx) return toast("Écrivez ce que vous voulez ajouter."); const snap = snapshot(); addTask(tx[0].toUpperCase() + tx.slice(1), d < today() ? today() : d); taskHour(hr); save(); toast(`Ajouté le ${fmt(d)}${hr ? " à " + hr : ""}`, snap); if (calv.open) { calv.sel = d < today() ? today() : d; render(); } else { openSched(schedDay); render(); } },
+  schedPep: () => { closeSheet(); closeCalView(); setDraft("Planifie ma semaine : "); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const q = document.getElementById("chatQ"); if (q) { q.value = chatDraft; q.focus(); } }, 80); },
   coachActAll: el => { const m = chat[+el.dataset.i], A = (m && m.res && m.res.actions) || []; let n = 0;
     A.forEach(a => { if (a.done || ["ouvrir", "prospect", "partenaire"].includes(a.type)) return; calLast = null; const r = runCoachAct(m, a); if (r) { a.done = r; if (calLast) a.cal = calLast; n++; } });
     render(); if (n) toast(`${plural(n, "chose rangée", "choses rangées")} dans votre planning`); },
@@ -9792,7 +9894,7 @@ document.getElementById("importFile").addEventListener("change", async ev => {
     const snap = snapshot(); S = data; save(); tab = "today"; render(); toast("Vos clients sont restaurés ✅", snap);
   } catch (e) { toast("Ce fichier n'est pas une sauvegarde Recharge valide."); }
 });
-document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeSheet(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") { if (document.querySelector(".sheet-bg")) closeSheet(); else if (calv && calv.open) closeCalView(); } });
 document.addEventListener("input", ev => { if (ev.target.dataset && ev.target.dataset.city) suggestCities(ev.target); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !sheetEl.innerHTML) render(); });
 const topbar = document.getElementById("topbar");
