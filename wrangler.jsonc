@@ -8,7 +8,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/playbook/*"]
+    "run_worker_first": ["/api/*", "/playbook/*", "/google38f3b47e2047b0ef.html"]
   },
   // Base D1 (facultative) : sans elle, les comptes vivent dans le stockage STORE ci-dessous, créé automatiquement.
   // Pour utiliser D1 à la place, retirer les « // » ci-dessous et appliquer les fichiers de migrations/.

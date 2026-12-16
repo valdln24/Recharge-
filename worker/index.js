@@ -34,6 +34,8 @@ const sameOrigin = (env, url) => /^(api|www)\./.test(url.hostname) ? (env.APP_OR
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Vérification Google Search Console : servie telle quelle à l'adresse exacte (sans la redirection .html des fichiers statiques)
+    if (url.pathname === "/google38f3b47e2047b0ef.html") return new Response("google-site-verification: google38f3b47e2047b0ef.html", { headers: { "content-type": "text/html; charset=utf-8" } });
     const isPlaybook = url.pathname.startsWith("/playbook/");
     if (!url.pathname.startsWith("/api/") && !isPlaybook) return env.ASSETS.fetch(request);
     // Pas de base D1 branchée : les comptes vivent dans le stockage Cloudflare créé automatiquement
