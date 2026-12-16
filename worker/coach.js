@@ -353,7 +353,24 @@ function limit(ip) {
 
 function clean(s, max = MAX_TEXT) { return String(s || "").slice(0, max); }
 
-export async function coach(request, env, plan = "free", who = null, wctx = null) {
+/* Réponse en direct (16/12) : on lit le champ « reponse » dans le JSON en cours d'écriture, même incomplet. */
+export function partialField(raw, key) {
+  const m = new RegExp('"' + key + '"\\s*:\\s*"').exec(raw); if (!m) return "";
+  let out = "", i = m.index + m[0].length;
+  while (i < raw.length) {
+    const c = raw[i];
+    if (c === '"') break;
+    if (c === "\\") {
+      const n = raw[i + 1]; if (n === undefined) break;
+      if (n === "u") { const h = raw.slice(i + 2, i + 6); if (h.length < 4) break; out += String.fromCharCode(parseInt(h, 16)); i += 6; continue; }
+      out += n === "n" ? "\n" : n === "t" ? "\t" : n === "r" ? "" : n === "b" || n === "f" ? "" : n; i += 2; continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
+
+export async function coach(request, env, plan = "free", who = null, wctx = null, emit = null) {
   if (!env.ANTHROPIC_API_KEY) throw new CoachError(503, "Le coach IA n'est pas encore activé.");
   const ip = request.headers.get("CF-Connecting-IP") || "?";
   limit(ip);
@@ -432,7 +449,7 @@ export async function coach(request, env, plan = "free", who = null, wctx = null
   }
   let res;
   try {
-    res = await client.beta.messages.create({
+    const params = {
       model: useModel,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
@@ -441,7 +458,15 @@ export async function coach(request, env, plan = "free", who = null, wctx = null
       // la consigne et la bibliothèque d'idées ne changent pas : mises en cache pour coûter moins cher à chaque question
       system: [{ type: "text", text: SYSTEM + "\n\n" + APP_GUIDE }, { type: "text", text: KNOWLEDGE_TEXT + "\n\n" + IDEAS_TEXT, cache_control: { type: "ephemeral", ttl: "1h" } }],   // gardée 1 h : la même pour tout le monde, donc presque toujours déjà en cache
       messages
-    });
+    };
+    if (emit) {   // en direct : le texte de « reponse » part au téléphone au fil de l'écriture ; en cas d'échec avant le 1er mot, on retombe sur l'envoi d'un bloc
+      let raw = "", sent = 0;
+      try {
+        const st = client.beta.messages.stream(params);
+        st.on("text", t => { raw += t; const r = partialField(raw, "reponse"); if (r.length > sent) { emit({ t: r.slice(sent) }); sent = r.length; } });
+        res = await st.finalMessage();
+      } catch (e) { if (sent) throw e; console.error("coach: direct indisponible", e && e.message); res = await client.beta.messages.create(params); }
+    } else res = await client.beta.messages.create(params);
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) throw new CoachError(429, "Le coach est très sollicité. Réessayez dans une minute.");
     if (e instanceof Anthropic.AuthenticationError) { console.error("coach: clé refusée"); throw new CoachError(503, "Le coach IA n'est pas encore activé."); }
@@ -476,6 +501,7 @@ export async function coach(request, env, plan = "free", who = null, wctx = null
   const lieu = String(out.lieu || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 80);
   delete out.lieu;
   // la ville citée dans la conversation (lieu) passe avant celle du profil
+  if (want && paid && emit) emit({ s: "search" });
   if (want && paid) {   // le coach a décidé de chercher (et pas un simple mot-clé) : la recherche part avec la demande reformulée, qui garde le fil
     try { const loc = await coachLocal(env, client, { ...body, question: want, ville: lieu || body.ville }, (lieu && body.ville) ? ctx.split(clean(body.ville, 80)).join(lieu) : ctx, device, acc); out.found = loc.conseil; out.sources = loc.sources || []; if (loc.manque && !out.manque) out.manque = loc.manque; }
     catch (e) { out.manque = [out.manque, e.message || "La recherche autour de chez vous n'a pas abouti."].filter(Boolean).join(" "); }

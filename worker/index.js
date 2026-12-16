@@ -89,6 +89,16 @@ async function route(request, env, url, ctx) {
     if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
     let plan = "free", who = null;
     if (env.DB && (request.headers.get("Authorization") || "").startsWith("Bearer ")) { try { who = await auth(request, env); plan = planOf(env, who); } catch { /* non connecté : version gratuite */ } }
+    if (request.headers.get("X-Stream") === "1") {   // réponse en direct (16/12) : une ligne JSON par morceau, puis {done} ou {err}
+      const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
+      const send = o => w.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
+      ctx.waitUntil((async () => {
+        try { const out = await coach(request, env, plan, who, ctx, send); await send({ done: out }); }
+        catch (e) { if (!(e instanceof CoachError)) console.error("coach direct", e && e.message); await send({ err: e instanceof CoachError ? e.status : 500, error: e instanceof CoachError ? e.message : "Le coach ne répond pas pour le moment. Réessayez dans un instant." }); }
+        finally { try { await w.close(); } catch { /* déjà fermé */ } }
+      })());
+      return new Response(readable, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+    }
     return json(await coach(request, env, plan, who, ctx));
   }
   if (p === "/api/import" && m === "POST") {
