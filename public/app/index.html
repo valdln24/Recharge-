@@ -1680,6 +1680,12 @@ body.d2[data-view="coach"] section.cx.ai>.ai-dock{order:50;margin-top:auto}
 body.d2[data-view="coach"] section.cx.ai>.cpbonus,body.d2[data-view="coach"] section.cx.ai>.chatleft,body.d2[data-view="coach"] section.cx.ai>.miss{order:40}
 
 body.chat-typing[data-view="coach"] .ai-bar textarea{max-height:40vh;overflow-y:auto}
+@media (max-width:759px){
+body.kb-open[data-view="coach"] .ai-dock{position:fixed!important;left:10px;right:10px;top:auto!important;bottom:calc(var(--kb,0px) + 8px)!important;margin:0!important;z-index:80;background:#FFFCF8!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.kb-open[data-view="coach"] nav.tabs{visibility:hidden}
+body.kb-open[data-view="coach"] .ai-bar textarea{max-height:calc(var(--vvh,60vh) * .35)}
+body.kb-open[data-view="coach"] section.cx.ai{padding-bottom:var(--dockh,120px)}
+}
 body[data-view="coach"] .ai-bar{align-items:flex-end}
 /* Réponse en direct (16/12) : un petit curseur qui clignote au bout du texte */
 .cr-live>:last-child::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:2px;vertical-align:-.12em;border-radius:2px;background:var(--o,#F47732);animation:liveBlink 1s steps(2) infinite}
@@ -4527,6 +4533,22 @@ function chatTypingSync() {
   document.body.classList.toggle("chat-typing", on);
   if (q) { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, Math.round(window.innerHeight * .4)) + "px"; }
 }
+// Clavier du téléphone : la barre de Pépite reste juste au-dessus, la page ne saute pas
+let kbY = null;
+function kbSync() {
+  const vv = window.visualViewport; if (!vv) return;
+  const q = document.getElementById("chatQ"), foc = !!q && document.activeElement === q;
+  const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  const de = document.documentElement.style;
+  de.setProperty("--kb", kb + "px"); de.setProperty("--vvh", Math.round(vv.height) + "px");
+  const on = foc && innerWidth < 760 && (kb > 60 || vv.height < innerHeight - 60);
+  document.body.classList.toggle("kb-open", on);
+  const d = document.querySelector(".ai-dock"); if (d) de.setProperty("--dockh", (d.offsetHeight + 16) + "px");
+}
+if (window.visualViewport) { visualViewport.addEventListener("resize", kbSync); visualViewport.addEventListener("scroll", kbSync); }
+document.addEventListener("touchstart", ev => { if (ev.target && ev.target.id === "chatQ" && document.activeElement !== ev.target) kbY = window.scrollY; }, { passive: true });
+document.addEventListener("focusout", ev => { if (ev.target.id === "chatQ") setTimeout(() => { kbSync(); kbY = null; }, 120); });
+document.addEventListener("focusin", ev => { if (ev.target.id === "chatQ") { const y = kbY != null ? kbY : window.scrollY; if (innerWidth < 760) { [0, 60, 200, 400].forEach(t => setTimeout(() => { kbSync(); if (document.querySelector(".ai-first") && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); }, t)); } } });
 document.addEventListener("focusin", ev => { if (ev.target.id === "chatQ") { chatTypingSync(); if (document.querySelector(".ai-first")) return; setTimeout(() => { const d = ev.target.closest(".ai-dock"); if (d) d.scrollIntoView({ block: "nearest" }); }, 300); } });
 document.addEventListener("focusout", ev => { if (ev.target.id === "chatQ") setTimeout(chatTypingSync, 150); });
 function exampleNotice() {
