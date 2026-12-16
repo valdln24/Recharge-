@@ -38,7 +38,7 @@ function track(acc, model, usage) {
   acc.searches += web;
 }
 /* Réglages du back-office : seuil « mode économe », plafond du mois, alerte de dépense (en dollars) */
-const COACH_DEFAULTS = { coach_soft: 60, coach_hard: 200, coach_alert: 30 };
+const COACH_DEFAULTS = { coach_soft: 60, coach_hard: 200, coach_alert: 30, coach_trial: 5 };   // coach_trial : questions par jour pendant les jours offerts (16/12)
 export async function coachSettings(env) {
   const out = { ...COACH_DEFAULTS, coach_alert_sent: "" };
   try { for (const r of ((await env.DB.prepare("SELECT k, v FROM app_settings WHERE k LIKE 'coach_%'").all()).results || [])) out[r.k] = r.k === "coach_alert_sent" ? r.v : Math.max(0, +r.v || 0); } catch { /* table absente */ }
@@ -398,6 +398,16 @@ export async function coach(request, env, plan = "free", who = null, wctx = null
   if (isQ && uid && set.coach_hard > 0 && usage.questions >= set.coach_hard) {
     const nm = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 1)).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
     throw new CoachError(429, `Vous avez déjà posé ${usage.questions} questions à Pépite ce mois-ci, bravo pour votre régularité ! Elle fait une pause et revient le ${nm}. Tout le reste de Recharge fonctionne normalement.`);
+  }
+  /* Pendant les jours offerts (16/12) : Pépite répond à coach_trial questions par jour (back-office › Ventes ; 0 = sans limite).
+     Sans limite dès que l'abonnement commence (« Commencer mon abonnement maintenant » : POST /api/billing/start-now). */
+  if (isQ && uid && env.DB && env.QUOTA && set.coach_trial > 0) {
+    const tr = await env.DB.prepare("SELECT trial_end FROM users WHERE id = ?").bind(uid).first().catch(() => null);
+    if (tr && tr.trial_end && tr.trial_end > Date.now()) {
+      const day = new Date().toISOString().slice(0, 10), c = counter(env, "trial:" + uid);
+      if ((await c.peek(day)) >= set.coach_trial) throw new CoachError(428, `Pendant vos jours offerts, Pépite répond à ${set.coach_trial} questions par jour. Elle revient demain, ou sans limite dès que votre abonnement commence.`);
+      await c.add(day);
+    }
   }
   const eco = !!(uid && set.coach_soft > 0 && usage.questions >= set.coach_soft);
   const acc = { usd: 0, searches: 0, eco };

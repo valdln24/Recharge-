@@ -79,6 +79,7 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
     <h2>Ventes · jours offerts et offre de bienvenue</h2>
     <form id="fSale">
       <div class="gift"><label class="muted" style="flex:1">Jours offerts à l'inscription <input id="saTrial" inputmode="numeric" style="width:70px"> jours <small>(0 = paiement dès le 1er jour)</small></label>
+        <label class="muted" style="flex:1">Pendant ces jours, Pépite répond à <input id="saCoach" inputmode="numeric" style="width:60px"> questions par jour <small>(0 = sans limite)</small></label>
         <label class="muted" style="flex:1"><input type="checkbox" id="saExit"> Offre de bienvenue quand on quitte l'écran des offres</label></div>
       <p class="muted" style="margin:8px 0 0">Jours offerts : carte bancaire demandée, rien n'est prélevé avant la fin ; un seul petit email la veille (obligatoire pour prévenir du 1er prélèvement). Jamais pour un prix réservé (prix d'un réseau, code privé) ni pour une personne déjà abonnée avant. La personne peut aussi choisir de payer tout de suite.<br>Offre de bienvenue : <span id="saExitTxt"></span></p>
       <div class="row" style="margin-top:10px"><button class="btnx or" type="submit">Enregistrer</button></div>
@@ -261,13 +262,13 @@ td{padding:10px 14px;border-bottom:1px solid #F0EAE2;vertical-align:middle}tr:la
   });
   function sale() {
     api("GET", "admin/sale-settings").then(function (j) {
-      $("saTrial").value = j.trial_days; $("saExit").checked = !!j.exit_on;
+      $("saTrial").value = j.trial_days; $("saCoach").value = j.coach_trial; $("saExit").checked = !!j.exit_on;
       $("saExitTxt").textContent = j.exit ? ("Pro à " + (j.exit.month / 100).toFixed(2).replace(".", ",") + " €/mois au lieu de " + (j.exit.normal / 100).toFixed(2).replace(".", ",") + " € pendant " + j.exit.months + " mois, à payer dans les " + j.exit.minutes + " minutes, sans jours offerts ; ensuite plus proposée pendant " + j.exit.everyDays + " jours (prix dans pricing.json, exitOffer).") : "pas configurée dans pricing.json.";
     }).catch(function (x) { $("saMsg").className = "err"; $("saMsg").textContent = x.message; });
   }
   $("fSale").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    api("POST", "admin/sale-settings", { trial: $("saTrial").value, exit: $("saExit").checked, confirm: true })
+    api("POST", "admin/sale-settings", { trial: $("saTrial").value, coachTrial: $("saCoach").value, exit: $("saExit").checked, confirm: true })
       .then(function () { $("saMsg").className = "ok"; $("saMsg").textContent = "Enregistré."; sale(); })
       .catch(function (x) { $("saMsg").className = "err"; $("saMsg").textContent = x.message; });
   });

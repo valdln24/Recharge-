@@ -4,7 +4,7 @@
 // - Coach IA (worker/coach.js) : analyse une question ou une capture et propose une réponse.
 // Aucun secret dans ce fichier : RESEND_API_KEY et ANTHROPIC_API_KEY sont des secrets Cloudflare (Variables et secrets).
 
-import { coach, CoachError, Quota, THEMES, PROMPT_VERSION } from "./coach.js";
+import { coach, CoachError, Quota, THEMES, PROMPT_VERSION, coachSettings } from "./coach.js";
 import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk, chargeFirstEuro, EXIT } from "./billing.js";
 import { importDocs, ImportError } from "./importer.js";
 import { playbookSignup, playbookDownload, playbookUnsubscribe, adminProspects, PlaybookError } from "./playbook.js";
@@ -170,6 +170,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/billing/confirm" && m === "POST") return billingConfirm(request, env);
   if (p === "/api/billing/portal" && m === "POST") return billingPortal(request, env, url);
   if (p === "/api/billing/pause" && m === "POST") return billingPause(request, env);
+  if (p === "/api/billing/start-now" && m === "POST") return billingStartNow(request, env);
   if (p === "/api/billing/status" && m === "GET") return billingStatus(request, env);
   if (p === "/api/billing/cancel" && m === "POST") return billingCancel(request, env, url);
   if (p === "/api/digest/off" && (m === "GET" || m === "POST")) return digestOff(request, env, url, sameKey);
@@ -642,6 +643,16 @@ async function billingCheckout(request, env, url) {
     addons: Array.isArray(body.addons) ? body.addons.map(String).slice(0, 4) : [], exit, trialDays };   // options cochées : prix relus côté serveur (billing.js ADDONS)
   return json({ url: await checkout(env, sameOrigin(env, url), offer, u, { invited, refMonths }) });
 }
+/* Fin des jours offerts tout de suite (16/12) : la personne choisit de commencer son abonnement maintenant (Pépite sans limite) */
+async function billingStartNow(request, env) {
+  const u = await auth(request, env);
+  const r = await env.DB.prepare("SELECT stripe_sub, trial_end FROM users WHERE id = ?").bind(u.id).first();
+  if (!r || !r.stripe_sub) throw new HttpError(400, "Aucun abonnement en cours.");
+  if (!(r.trial_end && r.trial_end > Date.now())) return json({ ok: true, already: true });
+  await stripeApi(env, "POST", `subscriptions/${r.stripe_sub}`, { trial_end: "now", proration_behavior: "none" });
+  await env.DB.prepare("UPDATE users SET trial_end = NULL WHERE id = ?").bind(u.id).run();
+  return json({ ok: true });
+}
 /* Prix fondateur : les 100 premiers comptes abonnés (pricing.json), jusqu’au 31/01/2027 (un abonnement arrêté libère la place) */
 /* Code privé déjà utilisé par cette personne ? (colonne code_used, ou un ancien abonnement Stripe pris avec un code) */
 async function codeAlreadyUsed(env, userId) {
@@ -686,7 +697,7 @@ async function offers(request, env, url) {
   const trial = trialFor(ss, u, net);
   const exitAt = u ? ((await env.DB.prepare("SELECT exit_at FROM users WHERE id = ?").bind(u.id).first().catch(() => null)) || {}).exit_at : 0;
   const exit = ss.exit_on && EXIT && !net && !(u && (isPaid(u) || u.stripe_sub || u.team_id)) && !(exitAt && Date.now() - exitAt < (EXIT.everyDays || 7) * 864e5) ? { month: EXIT.month, minutes: EXIT.minutes || 30, months: EXIT.months || 12 } : null;
-  return json({ teamFounderLeft: Math.max(0, teamSlots - ((tl && tl.n) || 0)), teamFounderTotal: teamSlots, founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY, net, trial, exit });
+  return json({ teamFounderLeft: Math.max(0, teamSlots - ((tl && tl.n) || 0)), teamFounderTotal: teamSlots, founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY, net, trial, exit, coachTrial: trial ? (await coachSettings(env)).coach_trial : 0 });
 }
 /* ---------- Jours offerts et offre de bienvenue (16/12) ----------
    Jours offerts : réglés au back-office (app_settings trial_days, défaut pricing.json trialDays), carte bancaire demandée.

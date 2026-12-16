@@ -42,17 +42,17 @@ export async function adminRoute(p, m, request, env, url, h) {
   }
   /* Ventes (16/12) : jours offerts à l'inscription et offre de bienvenue */
   if (p === "/api/admin/sale-settings" && m === "GET") {
-    const out = { trial_days: PRICING.trialDays || 0, exit_on: PRICING.exitOffer ? 1 : 0 };
+    const out = { trial_days: PRICING.trialDays || 0, exit_on: PRICING.exitOffer ? 1 : 0, coach_trial: (await coachSettings(env)).coach_trial };
     try { for (const r of ((await env.DB.prepare("SELECT k, v FROM app_settings WHERE k IN ('trial_days','exit_on')").all()).results || [])) out[r.k] = Math.max(0, Math.round(+r.v || 0)); } catch { /* défauts */ }
     const X = PRICING.exitOffer;
     return json({ ...out, exit: X ? { month: X.month, normal: PRICING.tiers.pro.month, minutes: X.minutes || 30, everyDays: X.everyDays || 7, months: X.months || 12 } : null });
   }
   if (p === "/api/admin/sale-settings" && m === "POST") {
     needConfirm();
-    const trial = Math.max(0, Math.min(60, Math.round(+body.trial || 0))), exit = body.exit ? 1 : 0;
-    for (const [k, x] of [["trial_days", trial], ["exit_on", exit]])
+    const trial = Math.max(0, Math.min(60, Math.round(+body.trial || 0))), exit = body.exit ? 1 : 0, ct = Math.max(0, Math.min(500, Math.round(+body.coachTrial || 0)));
+    for (const [k, x] of [["trial_days", trial], ["exit_on", exit], ["coach_trial", ct]])
       await env.DB.prepare("INSERT INTO app_settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, String(x)).run();
-    await log("ventes_reglages", null, `jours offerts ${trial}, offre de bienvenue ${exit ? "oui" : "non"}`);
+    await log("ventes_reglages", null, `jours offerts ${trial}, Pépite ${ct} questions/jour pendant l'essai, offre de bienvenue ${exit ? "oui" : "non"}`);
     return json({ ok: true });
   }
   if (p === "/api/admin/coach-settings" && m === "POST") {
