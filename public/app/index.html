@@ -1797,6 +1797,21 @@ body.d2 main .csays.dark .csays-h small{color:#5f6368!important;opacity:1}
 body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
 }
 .pr-morebtn{display:block;width:100%;margin:4px 0 14px}
+.vn{display:flex;align-items:center;gap:12px;margin:18px 0 12px;padding:14px 18px;border-radius:999px;background:#FFF0E6;border:1px solid rgba(244,119,50,.18)}
+.vn-dot{width:10px;height:10px;border-radius:50%;background:#E5484D;flex:none;animation:vnb 1.1s ease-in-out infinite}
+@keyframes vnb{50%{opacity:.25}}
+.vn-wave{flex:1;min-width:0;display:flex;align-items:center;gap:3px;height:44px}
+.vn-wave i{flex:1;min-width:2px;max-width:6px;height:6%;border-radius:3px;background:linear-gradient(#FF8E4F,#F47732);transition:height .09s linear}
+.vn-t{font-variant-numeric:tabular-nums;color:#C2501A;min-width:2.6em;text-align:right}
+.vn-txt{min-height:4.6em;max-height:32vh;overflow:auto;font-size:1.08rem;line-height:1.45;padding:4px 2px;color:#202124}
+.vn-txt .int{color:#8a8f98}
+.vn-acts{display:flex;align-items:center;justify-content:space-around;margin:14px 0 4px}
+.vn-s{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#5f6368;font:inherit;cursor:pointer}
+.vn-s svg{width:50px;height:50px;padding:13px;box-sizing:border-box;border-radius:50%;background:#F1F2F4;color:#202124}
+.vn-s small{font-size:.78rem}
+.vn-go{width:76px;height:76px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(150deg,#FF8E4F,#F47732);box-shadow:0 14px 28px -12px rgba(244,119,50,.9)}
+.vn-go svg{width:32px;height:32px}
+@media (prefers-reduced-motion:reduce){.vn-dot{animation:none}}
 </style>
 </head>
 <body>
@@ -8403,8 +8418,74 @@ function openVoice() {
   ta.addEventListener("input", () => saisiePreview(ta.value));
   setTimeout(() => ta.focus(), 120);
 }
+/* ---------- Note vocale (16/12) : un appui sur « Dicter » et Pépite écoute tout de suite, comme un message vocal ----------
+   Onde qui bouge avec la voix, minuteur, texte qui s'écrit en direct ; Envoyer = ce que Pépite a compris, puis Enregistrer.
+   Rien n'est enregistré ni envoyé ailleurs : la dictée est celle du navigateur. Sans dictée (appli d'écran d'accueil sur iPhone) : l'ancienne fenêtre et le micro du clavier. */
+let vn = null;
+const VN_BARS = 34;
+const VN_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const vnSvg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+function openVoiceNote() {
+  if (!SR) return openVoice();
+  openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>${COACH_NAME} vous écoute</span></h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Parlez comme dans un message vocal : une vente, une rencontre, un rappel, une question…</p>
+    <div class="vn"><span class="vn-dot"></span><div class="vn-wave" id="vnWave">${"<i></i>".repeat(VN_BARS)}</div><b class="vn-t" id="vnTime">0:00</b></div>
+    <div class="vn-txt" id="vnTxt"><span class="hint">Je vous écoute…</span></div>
+    <div class="vn-acts"><button class="vn-s" data-act="vnCancel" aria-label="Annuler">${vnSvg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>')}<small>Annuler</small></button>
+      <button class="vn-go" data-act="vnSend" aria-label="Envoyer à ${COACH_NAME}">${vnSvg('<path d="M12 19V5M5 12l7-7 7 7"/>')}</button>
+      <button class="vn-s" data-act="vnWrite" aria-label="Écrire plutôt">${vnSvg('<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 15h8"/>')}<small>Écrire</small></button></div>`);
+  vnStart();
+}
+function vnStart() {
+  vnStop();
+  vn = { base: "", cur: "", t0: Date.now(), on: true, sound: false, bump: 0, lv: new Array(VN_BARS).fill(0.06), last: 0, starts: 0, heard: false };
+  vnListen();
+  vn.timer = setInterval(() => { if (!vn) return; const s = Math.floor((Date.now() - vn.t0) / 1000), t = document.getElementById("vnTime"); if (t) t.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (s >= 180) vnSend(); }, 250);
+  vn.guard = setTimeout(() => { if (vn && !vn.heard) { vnWrite(); toast("La dictée ne marche pas ici : touchez le micro 🎙️ de votre clavier pour parler."); } }, 7000);
+  if (!VN_IOS && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+    if (!vn) return st.getTracks().forEach(t => t.stop());
+    try { vn.stream = st; const C = window.AudioContext || window.webkitAudioContext; vn.ctx = new C(); vn.an = vn.ctx.createAnalyser(); vn.an.fftSize = 512; vn.ctx.createMediaStreamSource(st).connect(vn.an); vn.buf = new Uint8Array(vn.an.fftSize); } catch (e) {}
+  }).catch(() => {});
+  const loop = ts => {
+    if (!vn) return; vn.raf = requestAnimationFrame(loop);
+    if (ts - vn.last < 70) return; vn.last = ts;
+    let l;
+    if (vn.an) { vn.an.getByteTimeDomainData(vn.buf); let q = 0; for (const v of vn.buf) q += (v - 128) * (v - 128); l = Math.min(1, Math.sqrt(q / vn.buf.length) / 28); }
+    else { vn.bump *= 0.82; l = vn.sound ? 0.18 + Math.random() * 0.55 * (0.5 + vn.bump) : 0.05 + Math.random() * 0.05; }
+    vn.lv.push(Math.max(0.06, l)); vn.lv.shift();
+    const w = document.getElementById("vnWave"); if (!w) return;
+    [...w.children].forEach((b, i) => { b.style.height = Math.round(vn.lv[i] * 100) + "%"; });
+  };
+  vn.raf = requestAnimationFrame(loop);
+}
+function vnListen() {
+  if (!vn) return;
+  const r = new SR(); vn.r = r; r.lang = "fr-FR"; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+  vn.starts++;
+  r.onaudiostart = () => { if (vn) vn.heard = true; };
+  r.onsoundstart = r.onspeechstart = () => { if (vn) { vn.heard = true; vn.sound = true; } };
+  r.onsoundend = r.onspeechend = () => { if (vn) vn.sound = false; };
+  r.onresult = e => { if (!vn || vn.r !== r) return; vn.heard = true; vn.sound = true; vn.bump = 1; vn.cur = [...e.results].map(x => x[0].transcript).join(" ").trim(); vnShow(); };
+  r.onerror = e => { if (!vn || vn.r !== r) return;
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { vnWrite(); toast("Autorisez le micro pour Recharge dans les réglages du téléphone, ou touchez le micro 🎙️ du clavier."); } };
+  r.onend = () => { if (!vn || vn.r !== r) return; vn.base = (vn.base + " " + vn.cur).trim(); vn.cur = ""; vn.sound = false;
+    if (vn.on && vn.starts < 40) { try { vnListen(); } catch (e) {} } };
+  try { r.start(); } catch (e) { vnWrite(); }
+}
+const vnText = () => vn ? (vn.base + " " + vn.cur).replace(/\s+/g, " ").trim() : "";
+function vnShow() { const b = document.getElementById("vnTxt"); if (!b || !vn) return; b.innerHTML = vnText() ? `${esc(vn.base)} <span class="int">${esc(vn.cur)}</span>` : `<span class="hint">Je vous écoute…</span>`; b.scrollTop = b.scrollHeight; }
+function vnStop() {
+  if (!vn) return; const v = vn; vn = null; v.on = false;
+  clearInterval(v.timer); clearTimeout(v.guard); cancelAnimationFrame(v.raf);
+  try { if (v.r) { v.r.onresult = v.r.onend = v.r.onerror = null; v.r.abort(); } } catch (e) {}
+  try { if (v.stream) v.stream.getTracks().forEach(t => t.stop()); if (v.ctx) v.ctx.close(); } catch (e) {}
+}
+function vnToForm(text) { sheetSwap = true; openVoice(); const ta = document.getElementById("voiceText"); if (ta && text) { ta.value = text; saisiePreview(text); } }
+function vnSend() { const t = vnText(); vnStop(); if (!t) { vnToForm(""); return toast("Je n'ai rien entendu. Réessayez, ou écrivez."); } vnToForm(t); }
+function vnWrite() { const t = vnText(); vnStop(); vnToForm(t); }
 /* Le micro s'arrête quand on réappuie, quand on ferme la fenêtre ou quand on quitte l'appli : jamais laissé ouvert */
 function stopMic(hard) {
+  if (hard) vnStop();
   try {
     if (!rec) return; const r = rec; rec = null;
     if (hard) { r.onresult = null; r.onerror = null; r.abort(); } else r.stop();
@@ -9212,7 +9293,10 @@ const actions = {
   wkDone: el => { const c = client(el.dataset.id), snap = snapshot(); S.events.push({ id: uid(), type: "wake", clientId: c.id, product: "", date: today(), example: !!c.example }); save(); render(); toast(`Bravo ! Prise de contact notée 🌱${cheer()}`, snap); },
   mapFilter: el => { mapFilter = el.dataset.f; render(); },
   mapCity: el => { if (window.__citySpot) { window.__citySpot(el.dataset.n); document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" }); } },
-  voice: () => { openVoice(); },
+  voice: () => { openVoiceNote(); },
+  vnSend: () => vnSend(),
+  vnWrite: () => vnWrite(),
+  vnCancel: () => { vnStop(); closeSheet(); },
   voiceStart: () => startListening(),
   voiceGo: () => runVoice(document.getElementById("voiceText").value),
   saisieSave: () => saveSaisie(),
