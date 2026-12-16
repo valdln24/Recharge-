@@ -1758,6 +1758,25 @@ body[data-view="coach"] .ai-bar{align-items:flex-end}
 /* Réponse en direct (16/12) : un petit curseur qui clignote au bout du texte */
 .cr-live>:last-child::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:2px;vertical-align:-.12em;border-radius:2px;background:var(--o,#F47732);animation:liveBlink 1s steps(2) infinite}
 @keyframes liveBlink{50%{opacity:0}}
+/* Catalogue de produits et ciblage par produit */
+.cat-tabs{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:none}
+.cat-tabs::-webkit-scrollbar{display:none}
+.cat-tabs button{flex:none;border:1px solid rgba(32,33,36,.12);background:rgba(255,255,255,.7);border-radius:999px;padding:8px 13px;font:inherit;font-size:.86rem;font-weight:600;color:#202124;cursor:pointer}
+.cat-tabs button.on{background:#202124;color:#fff;border-color:#202124}
+.cat-body{margin-top:6px}
+.cat-g{margin-top:14px}
+.cat-gh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.cat-gh b{font-size:.92rem}
+.cat-gh .linkbtn{font-size:.82rem;margin:0 0 0 auto;width:auto;flex:none}
+.pchip.have{opacity:.5}
+.cat-foot{position:sticky;bottom:-1px;margin:14px -4px 0;padding:10px 4px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,252,248,0),#FFFCF8 30%)}
+.cat-foot .btn{width:100%}
+.tgt-r{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgba(32,33,36,.08)}
+.tgt-n{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.tgt-n b{display:block;font-weight:650}
+.tgt-n small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#5f6368;overflow:hidden;line-height:1.3}
+.tgt-a .chip{text-decoration:none}
+.tgt-a{display:flex;gap:6px;flex:none}
 </style>
 </head>
 <body>
@@ -1789,6 +1808,7 @@ body[data-view="coach"] .ai-bar{align-items:flex-end}
 <input type="file" id="importFile" accept="application/json,.json" class="hidden">
 
 <script src="kpi.js?v=2"></script>
+<script src="catalogue.js?v=1"></script>
 <script>
 "use strict";
 /* ---------- Outils dates & texte ---------- */
@@ -5609,6 +5629,88 @@ const CH_ICO = {
   recos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5l-5.5 4.5M12 11.5l5.5 4.5"/></svg>`,
   find: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`
 };
+/* Catalogue de produits par univers (public/app/catalogue.js) : on coche ce que l'on vend au lieu de tout taper */
+let catv = null;
+const catList = () => (window.CATALOGUE || []);
+function catOrder() {
+  const mine = cats(), L = catList().slice();
+  return L.sort((a, b) => (a.cats.some(c => mine.includes(c)) ? 0 : 1) - (b.cats.some(c => mine.includes(c)) ? 0 : 1));
+}
+const catHave = n => S.products.some(p => !p.generic && norm(p.name) === norm(n));
+function openCatalog(back) {
+  const L = catOrder(); if (!L.length) return toast("Catalogue indisponible, réessayez dans un instant.");
+  catv = { k: L[0].k, sel: new Map(), q: "", back: back || "" };
+  catDraw();
+}
+function catDraw() {
+  if (!catv) return;
+  const L = catOrder(), cur = L.find(c => c.k === catv.k) || L[0], q = norm(catv.q);
+  const chip = ([n, d]) => { const have = catHave(n), on = catv.sel.has(n);
+    return `<button type="button" class="pchip ${on || have ? "on" : ""}${have ? " have" : ""}" data-act="catPick" data-n="${esc(n)}" data-d="${d}"${have ? ` aria-disabled="true" title="Déjà dans mes produits"` : ""}>${esc(n)}<small class="num">${d} j</small></button>`; };
+  let body = "";
+  if (q) {
+    const hits = []; for (const c of L) for (const [, items] of c.groups) for (const it of items) if (norm(it[0]).includes(q)) hits.push(it);
+    body = hits.length ? `<div class="pchips">${hits.slice(0, 80).map(chip).join("")}</div>` : `<p class="hint">Rien de ce nom. Vous pourrez l'ajouter à la main dans Mes produits.</p>`;
+  } else body = cur.groups.map(([g, items]) => `<div class="cat-g"><div class="cat-gh"><b>${esc(g)}</b><button type="button" class="linkbtn" data-act="catAll" data-g="${esc(g)}">Tout cocher</button></div><div class="pchips">${items.map(chip).join("")}</div></div>`).join("");
+  const n = catv.sel.size, total = cur.groups.reduce((a, g) => a + g[1].length, 0);
+  openSheet(`<div class="shead"><h3>Choisir mes produits</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Touchez ce que vous vendez. Les durées sont des estimations de Recharge, à vérifier ; vous mettrez vos prix ensuite.</p>
+    <input class="input" id="catQ" value="${esc(catv.q)}" placeholder="Chercher un produit (ex. sérum, lessive…)" autocomplete="off" style="margin-top:10px">
+    ${q ? "" : `<div class="cat-tabs">${L.map(c => `<button type="button" class="${c.k === cur.k ? "on" : ""}" data-act="catTab" data-k="${c.k}">${esc(c.label)}</button>`).join("")}</div>
+    <p class="hint" style="margin:8px 0 0">${plural(total, "produit", "produits")} dans cet univers${cats().length ? " · vos univers en premier" : ""}.</p>`}
+    <div class="cat-body">${body}</div>
+    <div class="cat-foot"><button class="btn primary" data-act="catAdd"${n ? "" : " disabled"}>${n ? `Ajouter ${plural(n, "produit", "produits")}` : "Touchez vos produits"}</button></div>`);
+  const qi = document.getElementById("catQ");
+  if (qi) { qi.addEventListener("input", () => { catv.q = qi.value; clearTimeout(catDraw.t); catDraw.t = setTimeout(() => { catDraw(); const x = document.getElementById("catQ"); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); }); if (catv.q) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+}
+function catAddAll() {
+  if (!catv || !catv.sel.size) return;
+  let n = 0; for (const [name, days] of catv.sel) if (!catHave(name)) { S.products.push({ id: uid(), name: cap(name), days, price: 0, est: true }); n++; }
+  const back = catv.back; catv = null; save(); closeSheet(); render();
+  toast(`${plural(n, "produit ajouté", "produits ajoutés")}. Mettez vos prix dans Réglages › Mes produits.`);
+  if (back === "sale") setTimeout(() => openNewSale(), 200);
+}
+
+/* Cibler par produit : qui l'a acheté, et qui s'y intéresse (intérêt, notes, notes de vente), même sans avoir acheté */
+const TGT_GEN = new Set(["creme", "huile", "soin", "produit", "produits", "pour", "avec", "coffret", "recharge", "complement", "format", "grande", "petit", "petite", "corps", "visage", "naturel", "naturelle"]);
+function prodMatcher(name) {
+  const full = norm(name), toks = full.split(" ").filter(w => w.length >= 4 && !TGT_GEN.has(w));
+  return v => { const n = norm(v || ""); if (!n) return false; if (n.includes(full)) return true;
+    const words = n.split(" "); return toks.length ? toks.every(w => words.some(t => t.length >= 4 && (t.startsWith(w.slice(0, 5)) || w.startsWith(t.slice(0, 5))))) : false; };
+}
+function prodTargets(pid) {
+  const p = S.products.find(x => x.id === pid); if (!p) return [];
+  const hit = prodMatcher(p.name), out = [];
+  for (const c of S.clients) {
+    const bought = S.sales.filter(sl => sl.clientId === c.id && (sl.productId === p.id || norm(sl.product) === norm(p.name))).sort((a, b) => b.date < a.date ? -1 : 1);
+    const noteTxt = [c.interest, c.note, ...S.sales.filter(sl => sl.clientId === c.id).map(sl => sl.note)].filter(Boolean).find(hit);
+    if (bought.length) out.push({ pk: "c", x: c, kind: "achat", n: bought.length, last: bought[0].date });
+    else if (noteTxt) out.push({ pk: "c", x: c, kind: "interet", note: noteTxt });
+  }
+  for (const x of S.prospects) if (x.status !== "won") { const t = [x.interest, x.note].filter(Boolean).find(hit); if (t) out.push({ pk: "p", x, kind: "interet", note: t }); }
+  return out.sort((a, b) => (a.kind === "interet") - (b.kind === "interet") || (b.last || "").localeCompare(a.last || "") || a.x.name.localeCompare(b.x.name, "fr"));
+}
+let tgtv = { pid: "", f: "all" };
+function openTarget(pid) {
+  const P = realProducts(); if (!P.length) return toast("Ajoutez d'abord vos produits (Réglages › Mes produits).");
+  if (pid) tgtv.pid = pid; if (!P.some(p => p.id === tgtv.pid)) tgtv.pid = P[0].id;
+  const p = P.find(x => x.id === tgtv.pid), all = prodTargets(p.id), vous = S.tone === "vous";
+  const nb = all.filter(o => o.kind === "achat").length, ni = all.length - nb;
+  const list = all.filter(o => tgtv.f === "all" || (tgtv.f === "achat" ? o.kind === "achat" : o.kind === "interet"));
+  const msgOf = o => { const f = firstName(o.x.name), pn = p.name.toLowerCase();
+    return o.kind === "achat" ? (vous ? `Bonjour ${f}, où en êtes-vous de votre ${pn} ? Je peux vous en mettre de côté si vous le souhaitez.` : `Coucou ${f} ! Tu en es où de ton ${pn} ? Je peux t'en mettre de côté si tu veux.`)
+      : (vous ? `Bonjour ${f}, vous m'aviez parlé de ${pn} : voulez-vous que je vous en dise plus ?` : `Coucou ${f} ! Tu m'avais parlé de ${pn} : tu veux que je t'en dise plus ?`); };
+  const row = o => { const m = msgOf(o), ph = o.x.phone ? waNumber(o.x.phone) : "";
+    const why = o.kind === "achat" ? `${plural(o.n, "achat", "achats")} · le dernier le ${fmt(o.last)}` : `${o.pk === "c" ? "Client, pas encore acheté" : "Prospect"} · « ${esc(String(o.note).slice(0, 70))} »`;
+    return `<div class="tgt-r"><button class="tgt-n" data-act="${o.pk === "c" ? "fiche" : "pfiche"}" data-id="${o.x.id}"><b>${esc(o.x.name)}</b><small>${why}</small></button>
+      <span class="tgt-a"><a class="chip" href="https://wa.me/${ph}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">WhatsApp</a><button class="chip" data-act="tgtCopy" data-m="${esc(m)}">Copier</button></span></div>`; };
+  openSheet(`<div class="shead"><h3>Cibler par produit</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Qui l'a acheté, et qui s'y intéresse sans l'avoir acheté (intérêt noté, notes du client ou du prospect, notes de vente).</p>
+    <label class="field"><span>Le produit</span><select class="input" id="tgtP">${P.map(x => `<option value="${x.id}"${x.id === p.id ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+    <div class="cat-tabs" style="margin-top:10px">${[["all", `Tous · ${all.length}`], ["achat", `L'ont acheté · ${nb}`], ["interet", `Intéressés · ${ni}`]].map(([k, l]) => `<button type="button" class="${tgtv.f === k ? "on" : ""}" data-act="tgtF" data-f="${k}">${l}</button>`).join("")}</div>
+    <div style="margin-top:10px">${list.length ? list.map(row).join("") : `<p class="hint">Personne pour l'instant. Astuce : notez l'intérêt d'un prospect (« intéressée par… ») ou une note sur la fiche d'un client, Recharge le retrouvera ici.</p>`}</div>`);
+  const sel = document.getElementById("tgtP"); if (sel) sel.addEventListener("change", () => openTarget(sel.value));
+}
 function contactsHub() {
   const t = today(), openP = S.prospects.filter(x => x.status === "open"), pros = (S.contacts || []).filter(x => x.kind === "pro" && !x.archived), nReco = recoCount();
   const nC = S.clients.length, total = nC + openP.length + pros.length + nReco;
@@ -5629,6 +5731,7 @@ function contactsHub() {
   </div>`;
   const nCard = S.clients.filter(c => c.status === "vip").length;
   h += `<button class="chfind" data-act="openLoyalty" style="margin-bottom:10px"><span class="chic">${CH_ICO.clients}</span><span><b>Cartes fidélité</b><small>${nCard ? `${plural(nCard, "carte donnée", "cartes données")} · en donner une en un appui` : "Créez votre carte et donnez-la en un appui"}</small></span><span class="go">›</span></button>`;
+  if (realProducts().length) h += `<button class="chfind" data-act="tgtOpen" style="margin-bottom:10px"><span class="chic">${CH_ICO.prospects}</span><span><b>Cibler par produit</b><small>Qui l'a acheté, qui s'y intéresse</small></span><span class="go">›</span></button>`;
   h += `<button class="chfind" data-act="ctab" data-c="find"><span class="chic">${CH_ICO.find}</span><span><b>Trouver de nouveaux contacts</b><small>Commerces près de chez vous, liste de noms, réseaux</small></span><span class="go">›</span></button>`;
   if (!total) h += `<p class="hint" style="text-align:center;margin-top:14px">Commencez par une vente ou un prospect : le bouton + en bas, ou « Dicter » à Pépite.</p>`;
   return h;
@@ -5834,7 +5937,9 @@ function viewSettings() {
     h += `</div>`;
   }
   h += `<p class="hint" style="margin:10px 0 0">Jours = durée d'un produit. Prix = prix de vente au client.${realProducts().some(x => x.est) ? " Les durées en orange sont des estimations de Recharge : vérifiez-les." : ""}</p>
-    <button class="btn soft" style="margin-top:12px" data-act="addProductRow">Ajouter un produit</button></div>`;
+    <button class="btn primary" style="margin-top:12px" data-act="catOpen">Choisir dans le catalogue</button>
+    <button class="btn soft" style="margin-top:8px" data-act="addProductRow">Ajouter un produit à la main</button>
+    ${realProducts().length ? `<button class="btn soft" style="margin-top:8px" data-act="tgtOpen">Cibler par produit</button>` : ""}</div>`;
 
   const keep = S.settings.margin - S.settings.vipPct;
   h += section("Mes relances") + `<div class="card pad">
@@ -5983,7 +6088,7 @@ function drawChips() {
   const on = p => form.multi ? form.items.some(it => it.pid === p.id) : p.id === form.pid;
   document.getElementById("chips").innerHTML = realProducts().map(p =>
     `<button type="button" class="pchip ${on(p) ? "on" : ""}" data-act="pick" data-id="${p.id}">${esc(p.name)}<small class="num">${p.days} j</small></button>`).join("")
-    + `<button type="button" class="pchip add" data-act="toggleNewProd">+ Autre produit</button>`;
+    + `<button type="button" class="pchip add" data-act="toggleNewProd">+ Autre produit</button><button type="button" class="pchip add" data-act="catOpen" data-b="sale">Catalogue</button>`;
 }
 function updateEnd() {
   if (form.multi) return drawOrder();
@@ -8853,6 +8958,14 @@ const actions = {
     } catch (e) { toast("Le transfert n'a pas pu se préparer. Utilisez « Exporter mes données »."); }
   },
   newSale: () => openNewSale(),
+  catOpen: el => openCatalog(el.dataset.b || ""),
+  catTab: el => { catv.k = el.dataset.k; catDraw(); const b = document.querySelector(".cat-body"); if (b) b.scrollIntoView({ block: "nearest" }); },
+  catPick: el => { if (el.getAttribute("aria-disabled")) return toast("Déjà dans vos produits."); const n = el.dataset.n; if (catv.sel.has(n)) catv.sel.delete(n); else catv.sel.set(n, +el.dataset.d); el.classList.toggle("on", catv.sel.has(n)); const b = document.querySelector(".cat-foot .btn"); if (b) { const k = catv.sel.size; b.disabled = !k; b.textContent = k ? `Ajouter ${plural(k, "produit", "produits")}` : "Touchez vos produits"; } },
+  catAll: el => { const c = catOrder().find(x => x.k === catv.k), g = c && c.groups.find(x => x[0] === el.dataset.g); if (!g) return; const free = g[1].filter(([n]) => !catHave(n)), allOn = free.every(([n]) => catv.sel.has(n)); for (const [n, d] of free) allOn ? catv.sel.delete(n) : catv.sel.set(n, d); catDraw(); },
+  catAdd: () => catAddAll(),
+  tgtOpen: el => openTarget(el.dataset.id || ""),
+  tgtCopy: async el => { const ok = await copyText(el.dataset.m); toast(ok ? "Message copié : collez-le dans WhatsApp ou un SMS." : "Impossible de copier."); },
+  tgtF: el => { tgtv.f = el.dataset.f; openTarget(); },
   newSaleFor: el => { closeSheet(); openNewSale(el.dataset.id); },
   close: () => { closeSheet(); pwAfter(); },
   closeBg: (el, ev) => { if (ev.target === el) { closeSheet(); pwAfter(); } },
