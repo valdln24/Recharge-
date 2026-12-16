@@ -1664,6 +1664,12 @@ body.d2[data-view="coach"] .coachmore>summary{font-size:.86rem;padding:8px 4px;c
 html:has(body.d2),body.d2{overflow-x:clip}
 body.d2[data-view="coach"] .ai-log,body.d2[data-view="coach"] .ai-top{touch-action:pan-y pinch-zoom}
 body.d2[data-view="coach"] .ai-log *{overflow-wrap:anywhere}
+/* Parler à Pépite / l'écouter (16/12) */
+.ai-bar .ai-mic.on{background:var(--o,#F47732);color:#fff;animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(244,119,50,.45)}50%{box-shadow:0 0 0 8px rgba(244,119,50,0)}}
+.cr-listen{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:0;border-radius:99px;padding:7px 13px;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer;color:var(--o-text,#B4531C);background:rgba(244,119,50,.1)}
+.cr-listen svg{width:16px;height:16px}.cr-listen.on{background:var(--o,#F47732);color:#fff}
+@media (max-width:420px){.ai-bar .ai-ic{width:40px;height:40px}}
 </style>
 </head>
 <body>
@@ -4379,7 +4385,7 @@ if (EMBED) document.documentElement.classList.add("embed");
 const DEMO_TAB = DEMO ? new URLSearchParams(location.search).get("tab") : null;
 /* Démo « coach seul » (bouton « Essayer » de la page Coach) : uniquement l'interface du coach, rien d'autre de l'appli */
 const DEMO_ONLY = DEMO && new URLSearchParams(location.search).get("only") === "coach";
-const ONLY_ACTS = ["chatIdea", "chatNew", "chatImgX", "fbUp", "fbDown", "fbReason", "chatCopy", "chatWa", "close", "closeBg"];
+const ONLY_ACTS = ["chatIdea", "chatMic", "chatSpeak", "chatNew", "chatImgX", "fbUp", "fbDown", "fbReason", "chatCopy", "chatWa", "close", "closeBg"];
 let tab = ["clients", "results", "settings", "coach"].includes(DEMO_TAB) ? DEMO_TAB : location.hash === "#coach" ? "coach" : teamNotice.startsWith("Résultats") ? "results" : "today";
 const curTab = () => tab;   // lu depuis tcRender, où une variable locale porte le même nom
 let coachF = null; // domaine choisi dans les tuiles du coach
@@ -6816,6 +6822,37 @@ function openTheme(th) {
 }
 /* ---------- La page « Mon coach » : le chat IA + tout le coach au même endroit ---------- */
 let chat = [], chatImgs = [], chatBusy = false, coachMoreOpen = false;
+/* Parler à Pépite et l'écouter (16/12) : dictée du navigateur dans la barre d'écriture (sinon le micro du clavier),
+   lecture à voix haute de ses réponses par la voix du téléphone (gratuit, rien n'est envoyé ailleurs). */
+let chatRec = null, chatSpeaking = -1;
+function chatMicToggle() {
+  if (chatRec) { try { chatRec.stop(); } catch (e) {} return; }
+  const ta = document.getElementById("chatQ"); if (!ta) return;
+  if (!SR) { ta.focus(); return toast("Touchez le micro de votre clavier pour parler à " + COACH_NAME + "."); }
+  if (chatSpeaking >= 0) chatSpeakStop();
+  const r = new SR(), base = ta.value.trim();
+  r.lang = "fr-FR"; r.interimResults = true; r.continuous = true;
+  r.onresult = ev => { let t = ""; for (let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; const q = document.getElementById("chatQ"); if (q) { q.value = (base ? base + " " : "") + t.trim(); setDraft(q.value); q.dispatchEvent(new Event("input", { bubbles: true })); } };
+  r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { chatRec = null; micFallback(); } };
+  r.onend = () => { chatRec = null; const b = document.querySelector(".ai-mic"); if (b) b.classList.remove("on"); };
+  try { r.start(); chatRec = r; const b = document.querySelector(".ai-mic"); if (b) b.classList.add("on"); toast(COACH_NAME + " vous écoute… touchez le micro pour arrêter."); } catch (e) { chatRec = null; micFallback(); }
+}
+function chatSpeakText(m) {
+  const r = m && m.res; if (!r) return "";
+  const st = Array.isArray(r.etapes) ? r.etapes : [];
+  return [r.reponse || r.analyse || "", st.length ? "Comment y arriver. " + st.map((x, k) => (k + 1) + ". " + x).join(" ") : "", r.message ? "Exemple de message. " + r.message : "", r.conseil || "", r.found || ""]
+    .join("\n").replace(/\*\*/g, "").replace(/https?:\/\/\S+/g, "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "").replace(/^\s*[•\-*]\s*/gm, "").trim();
+}
+function chatSpeakStop() { try { speechSynthesis.cancel(); } catch (e) {} chatSpeaking = -1; render(); }
+function chatSpeak(i) {
+  if (chatSpeaking === i) return chatSpeakStop();
+  const txt = chatSpeakText((chat.length ? chat : DEMO ? demoChat() : [])[i]); if (!txt) return;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const u = new SpeechSynthesisUtterance(txt.slice(0, 3000)); u.lang = "fr-FR"; u.rate = 1.02;
+  const v = speechSynthesis.getVoices().filter(x => /^fr/i.test(x.lang)); if (v.length) u.voice = v.find(x => /Amélie|Audrey|Marie|Google/i.test(x.name)) || v[0];
+  u.onend = u.onerror = () => { if (chatSpeaking === i) { chatSpeaking = -1; render(); } };
+  chatSpeaking = i; speechSynthesis.speak(u); render();
+}
 /* Brouillon du message au coach : gardé quand on touche ailleurs, change de page ou recharge (16/12, retour client). */
 let chatDraft = (() => { try { return localStorage.getItem("recharge.chatDraft") || ""; } catch (e) { return ""; } })();
 const setDraft = v => { chatDraft = v || ""; try { chatDraft ? localStorage.setItem("recharge.chatDraft", chatDraft) : localStorage.removeItem("recharge.chatDraft"); } catch (e) {} };
@@ -7009,6 +7046,7 @@ function chatRes0(r, i) {
     ${r.found ? `<div class="cr-steps" style="margin-top:12px"><b>Trouvé près de chez vous</b></div><div class="cr-local">${localHTML(r.found)}</div>
       ${r.sources && r.sources.length ? `<div class="srcs"><b>Sources à vérifier</b>${r.sources.filter(x => /^https?:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>` : ""}` : ""}
     ${r.manque ? `<div class="miss">⚠️ ${esc(r.manque)}</div>` : ""}
+    ${typeof speechSynthesis !== "undefined" ? `<button type="button" class="cr-listen${chatSpeaking === i ? " on" : ""}" data-act="chatSpeak" data-i="${i}">${CX.ear} ${chatSpeaking === i ? "Arrêter" : "Écouter"}</button>` : ""}
     ${r.eco ? `<p class="hint" style="margin:8px 0 0;font-size:.78rem">Pépite répond en mode rapide jusqu'à la fin du mois (beaucoup de questions ce mois-ci).</p>` : ""}`;
 }
 function demoChat() {
@@ -7023,7 +7061,9 @@ const CX = {
   pin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg>`,
   mem: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h4"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
-  send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`
+  send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`,
+  mic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>`,
+  ear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>`
 };
 /* La phrase qui change sous le titre : tout ce que sait faire le coach, l'une après l'autre */
 const CX_ROT = ["Envoyez son profil : il vous dit comment l'aborder.", "Une objection ? Il vous donne la bonne réponse.", `${IDEAS_N} idées pour développer votre activité.`, "Des événements et partenaires près de chez vous.", "Il retient ce qui compte pour vous."];
@@ -7057,6 +7097,7 @@ function viewCoach() {
   const box = `${chatImgs.length ? `<div class="chatimgs">${chatImgs.map((x, k) => `<div class="chatimg"><img src="${x}" alt="Capture à envoyer"><button data-act="chatImgX" data-k="${k}" aria-label="Retirer la capture">${I.x}</button></div>`).join("")}</div>` : ""}
     <form id="chatForm" class="ai-bar"><label class="ai-ic chatpic" title="Ajouter une photo : son profil, la conversation" aria-label="Ajouter une photo">${CX.plus}<input type="file" id="chatFile" accept="image/*" multiple class="hidden"></label>
       <textarea id="chatQ" rows="1" placeholder="${msgs.length ? "Votre message…" : "Posez votre question…"}">${esc(chatDraft)}</textarea>
+      <button type="button" class="ai-ic ai-mic${chatRec ? " on" : ""}" data-act="chatMic" aria-label="Parler à ${COACH_NAME}" title="Parler au lieu d'écrire">${CX.mic}</button>
       <button class="chatgo ai-send" type="submit" aria-label="Envoyer" ${chatBusy ? "disabled" : ""}>${CX.send}</button></form>`;
   const chips = list => `<div class="ai-chips">${list.map(q => `<button data-act="chatIdea">${esc(q)}</button>`).join("")}</div>`;
   let h = `<section class="cx ai${msgs.length ? " on" : ""}">`;
@@ -9089,6 +9130,8 @@ const actions = {
   memDel: el => { S.coachMem = memList().filter(x => x.id !== el.dataset.id); save(); render(); },
   memAddBtn: () => { const i = document.getElementById("memIn"); if (!i || !i.value.trim()) return toast("Écrivez d'abord ce que le coach doit retenir."); if (!memAdd(i.value, "moi")) return toast("Cette note est déjà dans la mémoire."); render(); toast("Votre coach s'en souviendra ✅"); },
   memClear: () => { if (!memList().length) return; if (!confirm("Effacer toute la mémoire du coach ? Il ne se souviendra plus de ces notes.")) return; S.coachMem = []; save(); render(); toast("Mémoire du coach effacée"); },
+  chatMic: () => chatMicToggle(),
+  chatSpeak: el => chatSpeak(+el.dataset.i),
   chatCopy: async el => { const ok = await copyText(document.getElementById("chatmsg-" + el.dataset.i).value); toast(ok ? "Réponse copiée. Collez-la dans votre conversation." : "Impossible de copier."); },
   chatWa: el => { el.href = `https://wa.me/?text=${encodeURIComponent(document.getElementById("chatmsg-" + el.dataset.i).value)}`; return true; },
   bilanMonth: el => openBilan(el.dataset.m),
