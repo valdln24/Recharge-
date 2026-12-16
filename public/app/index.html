@@ -5684,6 +5684,18 @@ function catAddAll() {
   if (back === "sale") setTimeout(() => openNewSale(), 200);
 }
 
+/* Mon univers (Menu) : ce que la personne vend. Le catalogue s'ouvre dessus ; le reste se tape à la main */
+let nicheSel = null;
+function openNiche() {
+  nicheSel = nicheSel || cats().slice();
+  const L = OB_CATS.filter(([k]) => k !== "autre").concat([["autre", "Enfants, jeux, loisirs, autre"]]);
+  openSheet(`<div class="shead"><h3>Mon univers</h3>${closeBtn}</div>
+    <p class="lede" style="margin-top:6px">Ce que vous vendez. Plusieurs choix possibles. Le catalogue de produits s'ouvre sur votre univers ; un produit qui n'y est pas s'ajoute à la main.</p>
+    <div class="pchips" style="margin-top:12px">${L.map(([k, l]) => `<button type="button" class="pchip ${nicheSel.includes(k) ? "on" : ""}" data-act="nichePick" data-k="${k}">${esc(l)}</button>`).join("")}</div>
+    <button class="btn primary" style="margin-top:16px" data-act="nicheSave">Enregistrer</button>
+    <button class="btn soft" style="margin-top:8px" data-act="nicheCat">Enregistrer et choisir mes produits</button>`);
+}
+function nicheSave() { const p = S.profile = S.profile || {}; p.cats = nicheSel.slice(); delete p.cat; nicheSel = null; save(); }
 /* Cibler par produit : qui l'a acheté, et qui s'y intéresse (intérêt, notes, notes de vente), même sans avoir acheté */
 const TGT_GEN = new Set(["creme", "huile", "soin", "produit", "produits", "pour", "avec", "coffret", "recharge", "complement", "format", "grande", "petit", "petite", "corps", "visage", "naturel", "naturelle"]);
 function prodMatcher(name) {
@@ -5895,7 +5907,7 @@ const tog = (id, label, on) => `<label class="field" style="display:flex;align-i
 const SET_INDEX = ["Mon profil", "Mon plan du jour", "Coach IA", "Mes relances", "Mes produits", "Carte fidélité", "Promo du moment", "Message régulier", "Ton des messages", "Mon équipe", "Mon compte", "Sauvegarder mes clients", "Actions reportées", "Rappels et appli"];
 let setPage = false;   // false = le Menu (tuiles) ; true = la page Réglages
 function viewSettings() {
-  const MODS = [["🛍️", "Clients", "goto", "clients", "clients"], ["👋", "Prospects", "goto", "clients", "prospects"], ["📸", "Importer", "openImport", "", ""], ["📊", "Résultats", "goto", "results", ""]]
+  const MODS = [["🛍️", "Clients", "goto", "clients", "clients"], ["👋", "Prospects", "goto", "clients", "prospects"], ["📸", "Importer", "openImport", "", ""], ["📊", "Résultats", "goto", "results", ""], ["🧴", "Mon univers", "nicheOpen", "", ""]]
     .concat(DEMO && !GRAND ? [] : [["👥", "Mon équipe", "teamOpen", "", ""]]);
   const GROW = [["💳", "Fidélité", "openLoyalty", "", ""], ["📣", "Promo", "newPromo", "", ""], ["🌱", "Développer", "goto", "dev", ""], ["🎁", "Recommander", "openParrain", "", ""]];
   /* Plus de fonctionnalités : le coach les propose dans le plan au bon moment, on peut aussi les gérer ici */
@@ -5918,7 +5930,7 @@ function viewSettings() {
     <label class="field"><span>Ma marque ou mon entreprise</span><input class="input" id="setBrand" value="${esc(pf.brand || "")}" placeholder="Le nom de votre marque"></label>
     <label class="field"><span>Ma ville <i>· pour les hashtags, lieux et comptes locaux</i></span><input class="input" id="setCity" value="${esc(myCity())}" placeholder="ex. : Lyon" autocomplete="address-level2"></label>
     <div class="field"><span>Ce que je vends</span><b style="display:block;margin-top:4px">${esc(catL)}</b></div>
-    <button class="btn soft" style="margin-top:12px" data-act="obOpen">Modifier ce que je vends</button></div>`;
+    <button class="btn soft" style="margin-top:12px" data-act="nicheOpen">Changer mon univers</button></div>`;
   const dur = { ...DUR_DEF, ...(S.settings.dur || {}) };
   h += section("Mon plan du jour") + `<div class="card pad">
     <div class="field" style="margin-top:0"><span>Temps par défaut chaque jour</span></div>
@@ -8988,6 +9000,10 @@ const actions = {
   catPick: el => { if (el.getAttribute("aria-disabled")) return toast("Déjà dans vos produits."); const n = el.dataset.n; if (catv.sel.has(n)) catv.sel.delete(n); else catv.sel.set(n, +el.dataset.d); el.classList.toggle("on", catv.sel.has(n)); const b = document.querySelector(".cat-foot .btn"); if (b) { const k = catv.sel.size; b.disabled = !k; b.textContent = k ? `Ajouter ${plural(k, "produit", "produits")}` : "Touchez vos produits"; } },
   catAll: el => { const c = catOrder().find(x => x.k === catv.k), g = c && c.groups.find(x => x[0] === el.dataset.g); if (!g) return; const free = g[1].filter(([n]) => !catHave(n)), allOn = free.every(([n]) => catv.sel.has(n)); for (const [n, d] of free) allOn ? catv.sel.delete(n) : catv.sel.set(n, d); catDraw(); },
   catAdd: () => catAddAll(),
+  nicheOpen: () => { nicheSel = null; openNiche(); },
+  nichePick: el => { const k = el.dataset.k, i = nicheSel.indexOf(k); if (i >= 0) nicheSel.splice(i, 1); else nicheSel.push(k); el.classList.toggle("on", i < 0); },
+  nicheSave: () => { nicheSave(); closeSheet(); render(); toast("Univers enregistré."); },
+  nicheCat: () => { nicheSave(); render(); sheetSwap = true; openCatalog(""); },
   catNew: () => { const i = document.getElementById("catNew"), n = cap((i.value || "").trim()); if (!n) return i.focus(); if (catHave(n)) return toast("Déjà dans vos produits."); catv.sel.set(n, estimateDays(n).days); if (!catv.own.includes(n)) catv.own.push(n); catDraw(); toast(`${n} : coché, durée estimée ${catv.sel.get(n)} j (à vérifier).`); },
   tgtOpen: el => openTarget(el.dataset.id || ""),
   tgtCopy: async el => { const ok = await copyText(el.dataset.m); toast(ok ? "Message copié : collez-le dans WhatsApp ou un SMS." : "Impossible de copier."); },
