@@ -1782,6 +1782,13 @@ body[data-view="coach"] .ai-bar{align-items:flex-end}
 .cat-own{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
 .cat-own .btn{width:auto;padding-left:16px;padding-right:16px}
 .stbar.cst{margin-top:12px}
+/* iPad : la colonne de Pépite garde toute sa largeur pendant une conversation (elle prenait la largeur de son contenu) */
+body.d2[data-view="coach"] section.cx.ai{width:100%;box-sizing:border-box}
+/* Calendrier : Safari impose une largeur minimale aux champs date et heure, on la retire pour qu'ils ne se chevauchent plus */
+.sch-add input[type=date],.sch-add input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;text-align:left;padding-left:12px;padding-right:8px}
+.sch-add input::-webkit-date-and-time-value{text-align:left;margin:0}
+.sch-add{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@container (max-width:300px){.sch-add #schDate,.sch-add #schHour{grid-column:1/-1}}
 /* Carte Pépite de l'équipe : en verre clair (design 2), le texte doit être foncé */
 body.d2 main .csays.dark{color:#202124!important}
 body.d2 main .csays.dark p,body.d2 main .csays.dark b{color:#202124!important}
