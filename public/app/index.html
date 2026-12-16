@@ -6869,7 +6869,7 @@ function chatSpeak(i) {
 /* Brouillon du message au coach : gardé quand on touche ailleurs, change de page ou recharge (16/12, retour client). */
 let chatDraft = (() => { try { return localStorage.getItem("recharge.chatDraft") || ""; } catch (e) { return ""; } })();
 const setDraft = v => { chatDraft = v || ""; try { chatDraft ? localStorage.setItem("recharge.chatDraft", chatDraft) : localStorage.removeItem("recharge.chatDraft"); } catch (e) {} };
-const IDEAS_N = 568;   // nombre d'idées de la bibliothèque du coach (worker/ideas.js, IDEAS_COUNT) : à garder à jour
+const IDEAS_N = "1 000";   // nombre d'idées de la bibliothèque du coach (worker/ideas.js, IDEAS_COUNT) : à garder à jour
 const MAX_SHOTS = 3;   // profil + conversation (et une de plus)
 /* La mémoire du coach : des notes courtes, dans les données de la vendeuse (téléphone + sauvegarde du compte).
    Elle les voit, les ajoute, les efface. Le coach les reçoit avec chaque question, et en propose au plus 2 par réponse. */

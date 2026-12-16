@@ -3,6 +3,8 @@
 // Règles d'écriture : concret, faisable aujourd'hui, sans promesse de santé ni de résultat, sans chiffre inventé.
 // IDEAS_COUNT est calculé : c'est lui qui justifie la mention « plus de 500 idées ».
 
+import { IDEAS_PLUS } from "./ideas-plus.js";
+
 export const IDEAS = {
   "Méthode de suivi des prospects (inspirée des grands coachs de la vente directe)": [
     "Eric Worre (« Go Pro ») fait de la relance l'une des 7 compétences du métier : trouver, inviter, présenter, relancer, conclure, bien faire démarrer les nouveaux, faire venir aux événements.",
@@ -617,6 +619,8 @@ export const IDEAS = {
     "Proposer aux visiteurs de rejoindre son groupe de bons plans (avec accord)."
   ]
 };
+
+Object.assign(IDEAS, IDEAS_PLUS);   // volume 2 (16/12) : développement de A à Z, suivi, équipe
 
 export const IDEAS_COUNT = Object.values(IDEAS).reduce((n, l) => n + l.length, 0);
 

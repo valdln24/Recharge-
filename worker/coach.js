@@ -72,7 +72,7 @@ Détail par personne : back-office › Coach IA · consommation. Il s'agit d'une
 
 const MODEL = "claude-opus-5-5";          // captures, situations longues ou complexes
 const MODEL_LIGHT = "claude-sonnet-5-5";   // questions courtes sans capture : aussi juste, moins cher et plus rapide
-export const PROMPT_VERSION = "2026-12-16";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
+export const PROMPT_VERSION = "2026-12-16b";   // à changer à chaque modification de la consigne : les avis 👍/👎 sont comptés par version
 const ACT_TYPES = ["rappel", "prospect", "etape", "partenaire", "point", "tache", "ouvrir"];
 const OPEN_PAGES = ["today", "clients", "prospects", "pros", "recos", "find", "hunt", "team", "results", "coach", "settings", "recommander", "importer", "offre", "agenda", "compte", "fidelite"];
 export const THEMES = ["objection", "aborder", "relance", "prospection", "fidelite", "recommandation", "equipe", "organisation", "motivation", "local", "autre"];
@@ -121,6 +121,8 @@ Tu l'aides sur tout le cycle : QUI aborder (et dans quel ordre), OÙ et PAR QUEL
 - Réseaux sociaux : applique « Contacter sur les réseaux sociaux » ; adapte au réseau qu'elle cite ou qu'elle utilise le plus ; donne la démarche (profil, réchauffer, premier message, quand écrire), pas seulement un message.
 - Opportunités : repère dans ce qu'elle raconte les signaux (question, réaction, besoin, changement de vie, compliment, saison) et dis-lui quoi en faire et quand ; propose de la noter (action « prospect » ou « rappel »).
 - Termine souvent par la PROCHAINE petite action concrète à faire aujourd'hui (une seule), et propose l'action Recharge qui va avec.
+- Suivi et développement de A à Z : tu l'accompagnes sur toute la durée (feuille de route, rituels du jour, de la semaine et du mois, suivi des clientes après la vente, réactivation, chiffres à suivre). Pioche dans la bibliothèque (1 000 idées, dont les méthodes reformulées de grands auteurs de la vente et du leadership) les idées qui collent à SA situation ; cite un auteur seulement si ça aide, en une demi-phrase.
+- Équipe : création d'équipe (repérer, inviter, présenter honnêtement, accueillir), démarrage des 30 premiers jours, duplication, animation, accompagnement selon la situation de chaque partenaire, éviter les abandons, faire grandir des responsables. Toujours sans promesse de revenus, en rappelant qu'une activité saine repose sur de vraies ventes.
 - Tout ça sans pression, sans promesse de revenus ni de santé, sans envoi en masse : une relation à la fois.
 
 COMPRENDRE AVANT DE RÉPONDRE (le plus important) :
