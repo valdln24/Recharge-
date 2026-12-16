@@ -4914,8 +4914,8 @@ function viewToday() {
   }
   return h;
 }
-/* Design 2 : maquette activée par ?v2 (gardée sur cet appareil), ?v2=0 pour revenir. */
-const D2 = (() => { try { const q = new URLSearchParams(location.search); if (q.has("v2")) localStorage.setItem("recharge.v2", q.get("v2") === "0" ? "0" : "1"); return localStorage.getItem("recharge.v2") === "1"; } catch (e) { return false; } })();
+/* Design 2 : actif pour tout le monde depuis le 16/12 ; ?v2=0 revient à l'ancien design sur cet appareil (?v2 pour le remettre). */
+const D2 = (() => { try { const q = new URLSearchParams(location.search); if (q.has("v2")) localStorage.setItem("recharge.v2", q.get("v2") === "0" ? "0" : "1"); return localStorage.getItem("recharge.v2") !== "0"; } catch (e) { return true; } })();
 if (D2) { document.body.classList.add("d2"); document.querySelectorAll("nav.tabs .tab").forEach(b => { b.dataset.label = b.textContent.replace(/\d+/g, "").trim(); }); }
 const d2Wide = () => D2 && window.matchMedia("(min-width: 760px)").matches;
 if (D2) { let w = d2Wide(); window.addEventListener("resize", () => { if (d2Wide() !== w) { w = d2Wide(); render(); } }); }
