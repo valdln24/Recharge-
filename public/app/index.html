@@ -1604,6 +1604,28 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
   body.d2 .ai-bar{background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
   body.d2 main .btn.primary,body.d2 main .btn.soft{border-radius:999px}
 }
+
+/* Design 2 sur téléphone (16/12, ?v2) : même fond, mêmes cartes en verre, carte orange du plan ; la mise en page du téléphone ne change pas */
+@media (max-width:759px){
+  body.d2{--g-card:rgba(255,255,255,.7);--g-line:rgba(255,255,255,.9);--g-sh:0 1px 1px rgba(60,30,20,.03),0 14px 30px -20px rgba(120,50,30,.3)}
+  html:has(body.d2),body.d2{background:radial-gradient(70% 40% at 0% 0%,rgba(255,170,120,.55),transparent 70%),radial-gradient(70% 40% at 100% 8%,rgba(255,178,206,.5),transparent 72%),
+      radial-gradient(70% 45% at 100% 60%,rgba(196,182,255,.45),transparent 72%),radial-gradient(80% 40% at 0% 100%,rgba(255,214,170,.55),transparent 70%),#FFF6EF!important;background-attachment:fixed!important}
+  body.d2 .topbar{background:rgba(255,246,239,.55)!important;border:0!important;box-shadow:none!important}
+  body.d2 main :is(.card,.csays,.chc,.ch-hero,.ov-t,.brf-c,.fu-card,.tip,.notice,.idea,.huntcard,.mtile,.tile,.plist,.askt){
+    background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+  body.d2 main .plist>.card{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.d2 main :is(.card,.csays,.ov-t,.brf-c,.fu-card,.tip,.notice,.mtile,.tile){border-radius:20px!important}
+  body.d2 .coach.hello{background:radial-gradient(80% 90% at 100% 0%,rgba(255,190,150,.55),transparent 60%),linear-gradient(150deg,#FF8E4F 0%,#F47732 55%,#E8612A 100%)!important;color:#fff;border:0;box-shadow:0 18px 36px -22px rgba(232,97,42,.8)!important}
+  body.d2 .coach.hello::before,body.d2 .coach.hello::after{display:none}
+  body.d2 .coach.hello .cpill{background:rgba(255,255,255,.22)!important;color:#fff!important;box-shadow:none!important;border:1px solid rgba(255,255,255,.35)}
+  body.d2 .coach.hello .cring .trk{stroke:rgba(255,255,255,.28)}body.d2 .coach.hello .cring .arc{stroke:#fff}
+  body.d2 .coach.hello .chi,body.d2 .coach.hello .cline,body.d2 .coach.hello .cworth{color:#fff!important}
+  body.d2 nav.tabs .in{background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+  body.d2 nav.tabs .plus{background:linear-gradient(150deg,#FF8E4F,#F47732)!important;color:#fff!important}
+  body.d2 .ai-top{background:transparent!important;border:0!important;box-shadow:none!important}
+  body.d2 .ai-bar{background:var(--g-card)!important;border:1px solid var(--g-line)!important}
+  body.d2 main .btn.primary,body.d2 main .btn.soft{border-radius:999px}
+}
 </style>
 </head>
 <body>
