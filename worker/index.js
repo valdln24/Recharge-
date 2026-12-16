@@ -5,7 +5,7 @@
 // Aucun secret dans ce fichier : RESEND_API_KEY et ANTHROPIC_API_KEY sont des secrets Cloudflare (Variables et secrets).
 
 import { coach, CoachError, Quota, THEMES, PROMPT_VERSION } from "./coach.js";
-import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk, chargeFirstEuro } from "./billing.js";
+import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk, chargeFirstEuro, EXIT } from "./billing.js";
 import { importDocs, ImportError } from "./importer.js";
 import { playbookSignup, playbookDownload, playbookUnsubscribe, adminProspects, PlaybookError } from "./playbook.js";
 import { Store, storeDb } from "./store.js";
@@ -140,6 +140,7 @@ async function route(request, env, url, ctx) {
   if (p === "/api/handover/ack" && m === "POST") return handoverAck(request, env);
   if (p === "/api/billing/checkout" && m === "POST") return billingCheckout(request, env, url);
   if (p === "/api/offers" && m === "GET") return offers(request, env, url);
+  if (p === "/api/offers/exit" && m === "POST") return exitStart(request, env);
   if (p === "/api/code" && m === "GET") { const c = await privateCode(env, url.searchParams.get("c")); if (!c) throw new HttpError(404, "Ce code n'est pas valable.");
     let team = null;
     if (c.team_id) { const t = await env.DB.prepare("SELECT name, code FROM teams WHERE id = ?").bind(c.team_id).first();
@@ -629,8 +630,16 @@ async function billingCheckout(request, env, url) {
   if (!u && tier === "equipe" && teamCode) invited = true;   // nouveau membre d'une équipe : 1 mois offert aussi (sa marraine est rattachée à la création du compte)
   let ambassador = false;   // Ambassadrice (3 filleules abonnées) : prix fondateur, sans limite de durée
   if (u && !special) { try { const r = await env.DB.prepare("SELECT ambassador_at FROM users WHERE id = ?").bind(u.id).first(); ambassador = !!(r && r.ambassador_at); } catch { /* colonne absente */ } }
-  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder: founder && !ambassador, founderToo: ambassador && (founder || !!(u && u.founder)), ambassador, cgv, refCode, special, privateCode: privCode,
-    addons: Array.isArray(body.addons) ? body.addons.map(String).slice(0, 4) : [] };   // options cochées : prix relus côté serveur (billing.js ADDONS)
+  // Offre de bienvenue (16/12) : jeton signé valable 30 minutes, Pro au mois seulement, sans essai ni autre réduction
+  let exit = false;
+  if (body.exit) {
+    if (!EXIT || !(await exitCheck(env, body.exit, u))) throw new HttpError(410, "L'offre de bienvenue a expiré. Vous pouvez choisir votre offre au prix affiché.");
+    if (tier !== "pro" || body.period === "year" || special) throw new HttpError(400, "L'offre de bienvenue vaut pour le Pro au mois.");
+    exit = true; founder = false;
+  }
+  const trialDays = exit || body.noTrial ? 0 : trialFor(await saleSettings(env), u, special);
+  const offer = { tier, period: body.period === "year" ? "year" : "month", teamName, teamCode: tier === "equipe" ? teamCode : "", founder: founder && !ambassador && !exit, founderToo: ambassador && (founder || !!(u && u.founder)), ambassador, cgv, refCode, special, privateCode: privCode,
+    addons: Array.isArray(body.addons) ? body.addons.map(String).slice(0, 4) : [], exit, trialDays };   // options cochées : prix relus côté serveur (billing.js ADDONS)
   return json({ url: await checkout(env, sameOrigin(env, url), offer, u, { invited, refMonths }) });
 }
 /* Prix fondateur : les 100 premiers comptes abonnés (pricing.json), jusqu’au 31/01/2027 (un abonnement arrêté libère la place) */
@@ -673,7 +682,43 @@ async function offers(request, env, url) {
   let net = null; try { net = await netPriceFor(env, u, url.searchParams.get("r")); } catch (e) { net = null; }
   const left = await founderLeft(env);
   const tl = await env.DB.prepare("SELECT COUNT(*) AS n FROM teams WHERE founder = 1").first().catch(() => null), teamSlots = PRICING.founder.teamSlots || 0;
-  return json({ teamFounderLeft: Math.max(0, teamSlots - ((tl && tl.n) || 0)), teamFounderTotal: teamSlots, founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY, net });
+  const ss = await saleSettings(env);
+  const trial = trialFor(ss, u, net);
+  const exitAt = u ? ((await env.DB.prepare("SELECT exit_at FROM users WHERE id = ?").bind(u.id).first().catch(() => null)) || {}).exit_at : 0;
+  const exit = ss.exit_on && EXIT && !net && !(u && (isPaid(u) || u.stripe_sub || u.team_id)) && !(exitAt && Date.now() - exitAt < (EXIT.everyDays || 7) * 864e5) ? { month: EXIT.month, minutes: EXIT.minutes || 30, months: EXIT.months || 12 } : null;
+  return json({ teamFounderLeft: Math.max(0, teamSlots - ((tl && tl.n) || 0)), teamFounderTotal: teamSlots, founderLeft: left, founderTotal: FOUNDER_SLOTS, founderOpen: left > 0 && founderDateOk(), founderUntil: PRICING.founder.until, tiers: TIERS, extraSeat: EXTRA_SEAT, billing: !!env.STRIPE_SECRET_KEY, net, trial, exit });
+}
+/* ---------- Jours offerts et offre de bienvenue (16/12) ----------
+   Jours offerts : réglés au back-office (app_settings trial_days, défaut pricing.json trialDays), carte bancaire demandée.
+   Jamais pour un prix réservé (réseau, code privé), ni pour une personne qui a déjà eu un abonnement.
+   Offre de bienvenue : quand on quitte l'écran des offres sans payer, Pro au mois à pricing.json exitOffer.month,
+   valable 30 minutes (jeton signé côté serveur), puis plus proposée pendant 7 jours (users.exit_at). */
+async function saleSettings(env) {
+  const out = { trial_days: PRICING.trialDays || 0, exit_on: EXIT ? 1 : 0 };
+  try { for (const r of ((await env.DB.prepare("SELECT k, v FROM app_settings WHERE k IN ('trial_days','exit_on')").all()).results || [])) out[r.k] = Math.max(0, Math.round(+r.v || 0)); } catch { /* table absente : défauts */ }
+  out.trial_days = Math.min(60, out.trial_days); out.exit_on = out.exit_on ? 1 : 0;
+  return out;
+}
+const trialFor = (ss, u, special) => special || (u && (u.stripe_sub || u.stripe_customer)) ? 0 : ss.trial_days;
+async function exitKey(env) { return crypto.subtle.importKey("raw", new TextEncoder().encode("recharge-bienvenue|" + (env.STRIPE_SECRET_KEY || "dev")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); }
+async function exitSig(env, msg) { const mac = new Uint8Array(await crypto.subtle.sign("HMAC", await exitKey(env), new TextEncoder().encode(msg))); return btoa(String.fromCharCode(...mac)).replace(/[+/=]/g, c => ({ "+": "-", "/": "_", "=": "" }[c])); }
+async function exitCheck(env, token, u) {
+  const [uid, exp, sig] = String(token || "").split(".");
+  if (!uid || !exp || !sig || +exp < Date.now() || sig !== await exitSig(env, uid + "." + exp)) return false;
+  return uid === "0" || !!(u && String(u.id) === uid);
+}
+async function exitStart(request, env) {
+  const u = await optionalUser(request, env);
+  const ss = await saleSettings(env);
+  if (!ss.exit_on || !EXIT) throw new HttpError(404, "Pas d'offre pour le moment.");
+  if (u && (isPaid(u) || u.stripe_sub || u.team_id)) throw new HttpError(409, "Pas d'offre pour le moment.");
+  if (u) {
+    const r = await env.DB.prepare("SELECT exit_at FROM users WHERE id = ?").bind(u.id).first().catch(() => null);
+    if (r && r.exit_at && Date.now() - r.exit_at < (EXIT.everyDays || 7) * 864e5) throw new HttpError(409, "Pas d'offre pour le moment.");
+    await env.DB.prepare("UPDATE users SET exit_at = ? WHERE id = ?").bind(Date.now(), u.id).run().catch(() => null);
+  }
+  const until = Date.now() + (EXIT.minutes || 30) * 60000, uid = u ? String(u.id) : "0";
+  return json({ token: `${uid}.${until}.${await exitSig(env, uid + "." + until)}`, until, month: EXIT.month, normal: TIERS.pro.month, months: EXIT.months || 12 });
 }
 /* ---------- Équipe ----------
    La tête de réseau crée l'équipe (son nom) en payant sa part, et reçoit un code à partager.

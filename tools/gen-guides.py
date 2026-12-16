@@ -18,7 +18,7 @@ def cta(title, text, href="/analyse/", label="Analyser mon activité"):
 
 PRIX = ('<p>Essentiel : <b data-prix="essentiel.month">9,90 €</b> par mois, sans IA. '
         'Pro : <b data-prix="pro.month">19,90 €</b> par mois, avec Pépite, le coach IA '
-        '(<span data-fondateur>prix fondateur <b data-prix="pro.founderMonth">12,90 €</b> pour les 100 premières personnes</span>). '
+        '(<span data-fondateur>prix fondateur <b data-prix="pro.founderMonth">14,90 €</b> pour les 100 premières personnes</span>). '
         'Équipe : <b data-prix="equipe.month">14,90 €</b> par mois et par personne. Sans engagement : on arrête quand on veut, en ligne.</p>')
 
 PAGES = []

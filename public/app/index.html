@@ -1812,6 +1812,15 @@ body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
 .vn-go{width:76px;height:76px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(150deg,#FF8E4F,#F47732);box-shadow:0 14px 28px -12px rgba(244,119,50,.9)}
 .vn-go svg{width:32px;height:32px}
 @media (prefers-reduced-motion:reduce){.vn-dot{animation:none}}
+.trialln{font-size:.84rem;color:#5f6368;text-align:center;margin:8px 4px 0;line-height:1.4}
+.trialln .linkbtn{display:inline;padding:0;margin-left:4px;font-size:inherit;line-height:inherit;vertical-align:baseline;min-height:0}
+.exoff{margin-top:12px;padding:18px;border-radius:22px;background:radial-gradient(90% 120% at 100% 0%,rgba(255,190,150,.55),transparent 60%),linear-gradient(150deg,#FF8E4F,#F47732 60%,#E8612A);color:#fff;box-shadow:0 18px 36px -22px rgba(232,97,42,.8)}
+.exoff small{font-weight:600;opacity:.9;font-size:.8rem;letter-spacing:.02em}
+.exp{display:flex;align-items:baseline;gap:6px;margin:6px 0 8px}.exp b{font-size:2.3rem;letter-spacing:-.02em}.exp s{opacity:.75;margin-left:6px}
+.exoff p{margin:0 0 12px;line-height:1.4;font-size:.95rem}
+.exclock{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font-size:.88rem}
+.exbar{display:flex;align-items:center;width:100%;gap:10px;text-align:left;margin:10px 0 4px;padding:12px 14px;border:0;border-radius:16px;background:linear-gradient(150deg,#FF8E4F,#F47732);color:#fff;font:inherit;cursor:pointer}
+.exbar span{flex:1;display:flex;flex-direction:column}.exbar small{opacity:.9}.exbar i{font-style:normal;font-size:1.3rem}
 </style>
 </head>
 <body>
@@ -1983,7 +1992,7 @@ const VISITE = DEMO && new URLSearchParams(location.search).get("demo") === "vis
 const GRAND = DEMO && new URLSearchParams(location.search).has("grand");
 const KEY = GRAND ? "recharge.grand" : DEMO ? "recharge.demo" : "recharge.v1";
 // Version des CGV/CGU affichées (à changer quand les textes changent) : envoyée avec le paiement comme preuve d'acceptation
-const LEGAL_VERSION = "2026-12-15";
+const LEGAL_VERSION = "2026-12-16";
 if (DEMO) { try { localStorage.removeItem(KEY); } catch (e) {} document.documentElement.classList.add(VISITE ? "visite" : "demo"); }
 const DEFAULT_PRODUCTS = [
   { id: "p1", name: "Thé détox", days: 30, price: 25 },
@@ -2367,6 +2376,7 @@ async function openUpgrade(tier) {
   const html = `<div class="shead"><h3>${pwFlow ? "Passez au Pro" : "Choisir mon offre"}</h3>${closeBtn}</div>${ready}
     ${(() => { const an = S.analyse || readAnalyse(); return an && an.totalAn && !join ? `<p class="devnet" style="margin-top:8px">${myName() ? esc(myName()) + ", votre" : "Votre"} estimation : jusqu'à <b>~${an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher.${an.team && upTier === "equipe" ? ` Avec vos filleuls : ${eur(founder ? OFFERS.equipe.fm : OFFERS.equipe.m)} par mois chacun${founder ? " (prix fondateur)" : ""}.` : ""}</p>` : ""; })()}
     <p class="lede" style="margin-top:8px">${invited ? `<b>Invitation : 1 mois offert</b>, rien n'est prélevé pendant ce mois. Ensuite, sans engagement` : `${firstEuro(upTier) ? "<b>1er mois à 1 €</b>, puis sans engagement" : "<b>Sans engagement</b>"} : tout est débloqué dès aujourd'hui`}, et vous résiliez en ligne en 3 clics quand vous voulez.</p>
+    ${exitLive() && exitEligible() ? `<button type="button" class="exbar" data-act="exitOpen"><span><b>Votre offre de bienvenue : Pro à ${eur(exitLive().month)} / mois</b><small>Encore ${mmss(exitLive().until - Date.now())}</small></span><i>›</i></button>` : ""}
     ${founder ? `<div class="ofound"><span><b>${esc(F.label)}</b>${esc(F.terms)}</span></div>` : ""}
     <div class="seg oftog" hidden><button type="button" class="${upPeriod === "year" ? "on" : ""}" data-act="upPeriod" data-p="year">À l'année</button><button type="button" class="${upPeriod === "month" ? "on" : ""}" data-act="upPeriod" data-p="month">Au mois</button></div>
     <div class="ofrs">${(privInfo && privInfo.team && upTier === "equipe" ? ["equipe"] : Object.keys(OFFERS)).map(card).join("")}</div>
@@ -2381,6 +2391,7 @@ async function openUpgrade(tier) {
     ${privInfo && privInfo.team && upTier !== "equipe" ? "" : privInfo ? `<p class="hint" style="margin:10px 0 0">Code privé <b>${esc(privInfo.code)}</b> appliqué${pp ? "" : ` : valable ${privInfo.month ? "au mois" : "à l'année"} seulement`}. <button type="button" class="linkbtn" style="display:inline;padding:0" data-act="upCodeOff">Retirer</button></p>` : API_OK && !DEMO ? `<button type="button" class="linkbtn" data-act="upCode">J'ai un code privé</button>` : ""}
     <label class="legalchk"><input type="checkbox" id="upCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.${founder ? " J'accepte d'être recontacté pour donner mon avis après " + F.feedbackAfterDays + " jours (contrepartie du prix fondateur)." : ""}</span></label>
     <button class="btn orange" style="margin-top:14px" data-act="upGo">${upGoLabel()}</button>
+    ${trialLine()}
     <div class="pwpay" aria-label="Moyens de paiement"><span>Apple Pay</span><span>Google Pay</span><span>Carte bancaire</span></div>
     <p class="hint" style="text-align:center">Paiement sécurisé par Stripe : Recharge ne voit jamais votre carte. Sans engagement.${BILLING_OK ? "" : " Le paiement en ligne s'ouvre très bientôt."}</p>
     <ul class="pwtl"><li><b>Aujourd'hui</b>Tout Recharge est débloqué, avec vos clients.${invited ? " Votre mois offert commence." : ""}</li><li><b>${upPeriod === "year" ? "Chaque année" : "Chaque mois"}</b>${invited ? "Après le mois offert, le" : "Le"} paiement se fait tout seul, avec sa facture. Si la carte ne passe pas, l'appli vous le dit.</li><li><b>Quand vous voulez</b>Vous résiliez en ligne en 3 clics : aucun autre prélèvement.</li></ul>
@@ -2389,6 +2400,51 @@ async function openUpgrade(tier) {
   const cur = sheetEl.querySelector(".sheet.offsheet");
   if (cur) { const y = cur.scrollTop; cur.innerHTML = `<div class="grab"></div>` + html; cur.scrollTop = y; requestAnimationFrame(() => initScrollers(cur)); }
   else { openSheet(html); sheetEl.querySelector(".sheet").classList.add("offsheet"); }
+}
+/* ---------- Jours offerts et offre de bienvenue (16/12) ----------
+   Jours offerts : une ligne discrète sous le bouton de paiement (le serveur décide : jamais pour un prix réservé), « Payer dès aujourd'hui » pour s'en passer.
+   Offre de bienvenue : quand on ferme l'écran des offres sans payer, Pro au mois moins cher, valable 30 minutes (jeton du serveur), puis plus proposée pendant 7 jours. */
+let upNoTrial = false, exitTimer = null;
+const EXIT_KEY = "recharge.bienvenue";
+const trialDaysNow = () => { const d = offersInfo && +offersInfo.trial || 0; return d > 0 && !privPrice() && !exitLive() ? d : 0; };
+function trialLine() {
+  const d = trialDaysNow(); if (!d) return "";
+  const o = OFFERS[upTier]; if (!o) return "";
+  const fk = fkFor(upTier);
+  const price = upPeriod === "year" ? (fk ? o.fy : o.y) : (fk ? o.fm : o.m), end = new Date(Date.now() + d * 864e5).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  return upNoTrial
+    ? `<p class="trialln">Paiement dès aujourd'hui. <button type="button" class="linkbtn" data-act="upTrial">Reprendre mes ${d} jours offerts</button></p>`
+    : `<p class="trialln"><b>${d} jours offerts</b>, puis ${eur(price)}${upPeriod === "year" ? " par an" : " par mois"} à partir du ${end}. Carte demandée, rien n'est prélevé avant ; annulable en ligne. <button type="button" class="linkbtn" data-act="upTrial">Payer dès aujourd'hui</button></p>`;
+}
+const exitSaved = () => { try { return JSON.parse(localStorage.getItem(EXIT_KEY) || "null") || {}; } catch (e) { return {}; } };
+const exitLive = () => { const x = exitSaved(); return x.token && x.until > Date.now() ? x : null; };
+function exitEligible() {
+  if (!API_OK || DEMO || !BILLING_OK || !offersInfo || !offersInfo.exit || !OFFERS.pro) return false;
+  if (session && (session.paid || session.team)) return false;
+  if (privInfo || privPrice() || (upTier === "equipe" && upTeam.mode === "join")) return false;
+  const x = exitSaved(), every = ((PRICING && PRICING.exitOffer && PRICING.exitOffer.everyDays) || 7) * 864e5;
+  if (x.until > Date.now()) return true;   // encore valable : on la remontre
+  return !(x.shown && Date.now() - x.shown < every);
+}
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+async function exitShow() {
+  let x = exitLive();
+  if (!x) {
+    try { const r = await api("POST", "offers/exit", {}); x = { token: r.token, until: r.until, month: r.month, months: r.months, shown: Date.now() }; writeLS(EXIT_KEY, x); }
+    catch (e) { writeLS(EXIT_KEY, { shown: Date.now() }); closeSheet(); pwAfter(); return; }
+  }
+  const o = OFFERS.pro, was = fkFor("pro") ? o.fm : o.m;
+  sheetSwap = true;
+  openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>Attendez, une offre pour vous</span></h3>${closeBtn}</div>
+    <div class="exoff"><small>Offre de bienvenue · Pro</small><div class="exp"><b class="num">${eur(x.month)}</b><span>/ mois</span><s>${eur(was)}</s></div>
+      <p>Tout le Pro, coach ${COACH_NAME} compris, à ce prix pendant ${x.months || 12} mois, puis au prix en vigueur. Sans engagement.</p>
+      <div class="exclock">Valable encore <b id="exClock" class="num">${mmss(x.until - Date.now())}</b></div></div>
+    <p class="hint" style="margin:10px 0 0">Elle n'est valable que maintenant : passé ce délai, elle n'est plus proposée avant une semaine. Paiement immédiat, sans jours offerts.</p>
+    <label class="legalchk"><input type="checkbox" id="exCgv"><span>J'accepte les <a href="/cgv/" target="_blank" rel="noopener">CGV</a> et les <a href="/cgu/" target="_blank" rel="noopener">conditions d'utilisation</a>.</span></label>
+    <button class="btn orange" style="margin-top:12px" data-act="exitGo">Profiter de l'offre · ${eur(x.month)} / mois</button>
+    <button class="linkbtn" data-act="exitNo">Non merci</button>`);
+  clearInterval(exitTimer);
+  exitTimer = setInterval(() => { const c = document.getElementById("exClock"); if (!c) return clearInterval(exitTimer); const left = x.until - Date.now(); c.textContent = mmss(left); if (left <= 0) { clearInterval(exitTimer); toast("L'offre de bienvenue a expiré."); closeSheet(); } }, 500);
 }
 /* Options à cocher au paiement (pricing.json addons, ex. séance de démarrage) */
 const upAddons = new Set();
@@ -9100,7 +9156,17 @@ const actions = {
   tgtCopy: async el => { const ok = await copyText(el.dataset.m); toast(ok ? "Message copié : collez-le dans WhatsApp ou un SMS." : "Impossible de copier."); },
   tgtF: el => { tgtv.f = el.dataset.f; openTarget(); },
   newSaleFor: el => { closeSheet(); openNewSale(el.dataset.id); },
-  close: () => { closeSheet(); pwAfter(); },
+  close: () => { if (sheetEl.querySelector(".sheet.offsheet") && exitEligible()) return exitShow(); closeSheet(); pwAfter(); },
+  upTrial: () => { upNoTrial = !upNoTrial; openUpgrade(); },
+  exitOpen: () => exitShow(),
+  exitNo: () => { clearInterval(exitTimer); closeSheet(); pwAfter(); },
+  exitGo: async el => {
+    const x = exitLive(); if (!x) { toast("L'offre de bienvenue a expiré."); return openUpgrade("pro"); }
+    const box = document.getElementById("exCgv"); if (box && !box.checked) { toast("Cochez la case pour accepter les conditions de vente."); return box.focus(); }
+    el.disabled = true; el.textContent = "Ouverture du paiement sécurisé…";
+    try { const r = await api("POST", "billing/checkout", { tier: "pro", period: "month", exit: x.token, cgv: LEGAL_VERSION, ref: readRef() }); location.href = r.url; }
+    catch (e) { toast(e.message); el.disabled = false; el.textContent = `Profiter de l'offre · ${eur(x.month)} / mois`; }
+  },
   closeBg: (el, ev) => { if (ev.target === el) { closeSheet(); pwAfter(); } },
   pwGo: () => { rcTrack("valeur_cta"); pwFlow = false; closeSheet(); setTimeout(startOnboarding, 250); },
   pwLater: () => { rcTrack(sheetEl.querySelector(".offsheet") ? "paywall_plus_tard" : "valeur_plus_tard"); const end = !!sheetEl.querySelector(".offsheet") && pwFlow; closeSheet();
@@ -9467,7 +9533,7 @@ const actions = {
     }
     if (!BILLING_OK) return toast("Le paiement en ligne s'ouvre très bientôt. Votre choix est noté : revenez ici dans quelques jours.");
     el.disabled = true; el.textContent = "Ouverture du paiement sécurisé…"; if (pwFlow) rcTrack("paywall_paiement");
-    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: readRef(), code: privOnly() ? privInfo.code : undefined, addons: [...upAddons] }); location.href = r.url; }
+    try { const r = await api("POST", "billing/checkout", { tier: upTier, period: upPeriod, teamName: joining ? "" : upTeam.name, teamCode: joining ? upTeam.code : "", cgv: LEGAL_VERSION, ref: readRef(), code: privOnly() ? privInfo.code : undefined, addons: [...upAddons], noTrial: upNoTrial || undefined }); location.href = r.url; }
     catch (e) { toast(e.message); el.disabled = false; el.textContent = upGoLabel(); }
   },
   upCode: async () => { readUpTeam(); const c = prompt("Votre code privé :", ""); if (!c || !c.trim()) return; if (await loadPriv(c.trim())) { toast("Code appliqué ✅"); openUpgrade(privTier()); } },

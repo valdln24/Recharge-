@@ -1,8 +1,17 @@
 {
   "_lisezmoi": "SOURCE UNIQUE des offres et des prix de Recharge (montants TTC, en centimes). Le serveur (worker/billing.js), l'appli, les pages du site (assets/prix.js) et le coach lisent ce fichier. Ne jamais écrire un prix ailleurs.",
-  "version": "2026-12-15",
+  "version": "2026-12-16",
   "currency": "EUR",
-  "trialDays": 0,
+  "trialDays": 14,
+  "_trialNote": "16/12/2026 : 14 jours offerts avec carte bancaire (défaut). Réglable au back-office (Ventes › Jours offerts, 0 = coupé). Jamais pour un prix réservé (réseau, code privé) ni pour l'offre de bienvenue. Une seule fois par personne (pas de nouvel essai après un abonnement).",
+  "exitOffer": {
+    "tier": "pro",
+    "month": 1190,
+    "minutes": 30,
+    "everyDays": 7,
+    "months": 12,
+    "_note": "Offre de bienvenue (16/12/2026) : proposée quand une personne quitte l'écran des offres sans payer. Pro au mois à ce prix pendant 12 mois, puis prix en vigueur. Valable 30 minutes, puis plus proposée pendant 7 jours. Activable au back-office."
+  },
   "free": {
     "name": "Gratuit",
     "maxClients": 10,
@@ -36,8 +45,8 @@
       "name": "Pro",
       "month": 1990,
       "year": 19900,
-      "founderMonth": 1290,
-      "founderYear": 12900,
+      "founderMonth": 1490,
+      "founderYear": 14900,
       "pitch": "Pour développer son activité.",
       "cta": "Passer au Pro",
       "perks": [
@@ -52,8 +61,8 @@
       "name": "Équipe",
       "month": 1490,
       "year": 14900,
-      "founderMonth": 990,
-      "founderYear": 9900,
+      "founderMonth": 1190,
+      "founderYear": 11900,
       "perPerson": true,
       "viaLink": true,
       "badge": "Le plus choisi",

@@ -26,7 +26,7 @@ export const FOUNDER_UNTIL_MS = Date.parse(PRICING.founder.until + "T23:59:59+01
 export const founderDateOk = (now = Date.now()) => now <= FOUNDER_UNTIL_MS;
 export const MAX_SEATS = 60;
 export const TIER_KEYS = Object.keys(TIERS);
-const TRIAL_DAYS = PRICING.trialDays || 0;
+const TRIAL_DAYS = PRICING.trialDays || 0;   // défaut ; la vraie valeur vient du back-office (app_settings trial_days, index.js saleSettings)
 /* 1er mois à 1 € (pricing.json firstMonth) : au mois, Essentiel et Pro, sans recommandation ni lien d'équipe */
 export const FIRST = PRICING.firstMonth || null;
 export const firstMonthOk = offer => !!(FIRST && offer.period === "month" && FIRST.tiers.includes(offer.tier) && !offer.special && !offer.teamCode);   // 0 depuis le 09/12/2026 : on paie dès le 1er jour (les mois offerts du parrainage restent)
@@ -69,19 +69,20 @@ export async function checkout(env, origin, offer, user, ref = {}) {
   const amount = sp || t[period];   // sinon toujours le prix normal : le prix fondateur passe par une réduction limitée à 12 mois
   const bonusDays = (ref.invited ? inviteeDays() : 0) + 30 * (ref.refMonths || 0);   // 15/12 : plus de 1er mois offert à la personne invitée (pricing.json referral.inviteeDays = 0)
   const oneEuro = !bonusDays && !(user && user.stripe_sub) && firstMonthOk({ ...offer, period });   // 1er mois à 1 € (sinon : mois offert d'une recommandation)
-  const coupon = sp ? null : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period, offer.founderToo) : offer.founder ? await founderCoupon(env, offer.tier, period, oneEuro || bonusDays > 0 ? 1 : 0) : null;
+  const trial = sp || offer.exit ? 0 : Math.max(0, Math.min(60, +offer.trialDays || 0));   // 16/12 : jours offerts (réglés au back-office) ; jamais pour un prix réservé ni l'offre de départ
+  const coupon = sp ? null : offer.exit ? await exitCoupon(env) : offer.ambassador ? await ambassadorCoupon(env, offer.tier, period, offer.founderToo) : offer.founder ? await founderCoupon(env, offer.tier, period, oneEuro || bonusDays > 0 || trial > 0 ? 1 : 0) : null;
   const team = offer.tier === "equipe" ? (offer.teamName ? ` · ma part (équipe « ${offer.teamName} »)` : " · ma part") : "";
-  const label = `Recharge ${t.name}${team}${sp ? (offer.privateCode ? " · prix privé" : " · prix spécial équipe") : offer.ambassador ? " · prix Ambassadeur" : offer.founder ? " · prix fondateur" : ""}`;
+  const label = `Recharge ${t.name}${team}${sp ? (offer.privateCode ? " · prix privé" : " · prix spécial équipe") : offer.ambassador ? " · prix Ambassadeur" : offer.exit ? " · offre de bienvenue" : offer.founder ? " · prix fondateur" : ""}`;
   const items = { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: amount, recurring: { interval: period }, product_data: { name: label } } } };
   // Options cochées (une seule fois, sur la première facture) : prix lu dans pricing.json, jamais envoyé par l'appli
   const addons = (Array.isArray(offer.addons) ? offer.addons : []).filter((k, i, a) => ADDONS[k] && a.indexOf(k) === i);
   addons.forEach((k, i) => { items[i + 1] = { quantity: 1, price_data: { currency: "eur", unit_amount: ADDONS[k].price, product_data: { name: `Recharge · ${ADDONS[k].name}` } } }; });
   // team_code : l'équipe à rejoindre (filleul) ; team_name seul : l'équipe à créer (tête de réseau)
-  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "", addons: addons.join(","), first_euro: 0, reserved: offer.special ? 1 : 0 };   // reserved : prix du réseau ou code privé → pas de 25 % (gains.js)
+  const meta = { private_code: offer.privateCode || "", tier: offer.tier, founder: offer.founder ? 1 : 0, team_name: offer.teamName || "", team_code: offer.teamCode || "", cgv_version: offer.cgv || "", cgv_accepted_at: offer.cgv ? new Date().toISOString() : "", ref_code: offer.refCode || "", addons: addons.join(","), first_euro: 0, reserved: offer.special ? 1 : 0, exit_offer: offer.exit ? 1 : 0, trial_days: trial };   // reserved : prix du réseau ou code privé → pas de 25 % (gains.js)
   // Pas d'essai gratuit : on paie dès le 1er jour. Seuls les mois offerts du parrainage décalent le 1er prélèvement :
   // +30 jours pour une invitée, +30 jours par mois gagné en tant que marraine
   if (oneEuro) meta.first_euro = 1;
-  const days = TRIAL_DAYS + bonusDays + (oneEuro ? FIRST.days : 0);
+  const days = trial + bonusDays + (oneEuro ? FIRST.days : 0);
   const s = await stripe(env, "POST", "checkout/sessions", {
     mode: "subscription",
     locale: "fr",
@@ -120,6 +121,19 @@ export async function founderCoupon(env, tier, period, extraMonths = 0) {
     id, currency: "eur", amount_off: off, name: `Prix fondateur ${t.name}`,
     ...(period === "year" ? { duration: "once" } : { duration: "repeating", duration_in_months: PRICING.founder.guaranteeMonths + (extraMonths || 0) })
   });
+  return id;
+}
+
+/* Offre de bienvenue (16/12, pricing.json exitOffer) : proposée quand on quitte l'écran des offres, valable 30 minutes.
+   Pro au mois, réduction répétée pendant la même durée que le prix fondateur, puis prix en vigueur. */
+export const EXIT = PRICING.exitOffer && PRICING.exitOffer.month > 0 ? PRICING.exitOffer : null;
+export async function exitCoupon(env) {
+  const t = TIERS.pro, off = t.month - EXIT.month;
+  if (!(off > 0)) return null;
+  const months = EXIT.months || PRICING.founder.guaranteeMonths;
+  const id = `recharge_bienvenue_pro_month_${off}_m${months}`;
+  try { await stripe(env, "GET", `coupons/${id}`); return id; } catch (e) { /* pas encore créée */ }
+  await stripe(env, "POST", "coupons", { id, currency: "eur", amount_off: off, name: "Offre de bienvenue Pro", duration: "repeating", duration_in_months: months });
   return id;
 }
 
