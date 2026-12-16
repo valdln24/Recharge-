@@ -968,3 +968,4 @@ h2{letter-spacing:-.035em}
 @media (max-width:700px){.final .fprices{grid-template-columns:1fr}}
 .final .fprices{color:#fff}.final .fprices a{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}.final .fprices span{color:rgba(255,255,255,.7)}.final .fprices b[hidden]{display:none}
 .leak[hidden]{display:none!important}
+.res-band[hidden]{display:none!important}
