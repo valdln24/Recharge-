@@ -1693,6 +1693,18 @@ body.d2[data-view="coach"] section.cx.ai{transform:none!important;filter:none!im
 body.d2.kb-open[data-view="coach"] .ai-dock{bottom:calc(var(--kb,0px) + 12px)!important;background:#FFFCF8!important}
 body.kb-open[data-view="coach"] .ai-bar textarea{max-height:calc(var(--vvh,60vh) * .35)}
 }
+.sched{margin:14px 0 4px;padding:10px 10px 8px;border-radius:18px;background:var(--g-card,#fff);border:1px solid var(--g-line,rgba(0,0,0,.06))}
+.sched-h{display:flex;align-items:baseline;gap:8px;padding:0 4px 6px}.sched-h b{font-size:.95rem}.sched-h span{flex:1;color:var(--ink-3);font-size:.8rem}.sched-h .linkbtn{margin:0;width:auto;font-size:.85rem}
+.sched-d{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.sd{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:12px;border:0;background:transparent;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.sd small{font-size:.68rem;color:var(--ink-3);text-transform:capitalize}.sd b{font-size:1rem;font-weight:700}
+.sd i{font-style:normal;min-width:18px;height:16px;line-height:16px;border-radius:9px;background:#F47732;color:#fff;font-size:.68rem;font-weight:700;text-align:center;padding:0 4px}
+.sd.z i{background:transparent}.sd.now{background:#FFF0E6}.sd:active{transform:scale(.96)}
+.sch-l{margin-top:8px}.sch-day{font-size:.78rem;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;margin:12px 2px 4px}
+.sch-r{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid rgba(0,0,0,.05)}.sch-r b{display:block;font-weight:600;font-size:.92rem;overflow-wrap:anywhere}.sch-r small{display:block;color:var(--ink-3);font-size:.78rem}
+.sch-t{flex:none;width:38px;font-size:.8rem;font-weight:700;color:#F47732}.sch-r .chip{flex:none}
+.sch-add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.sch-add #schText{grid-column:1/-1}.sch-add .btn{grid-column:1/-1}
+.cact.all{background:#F47732;color:#fff;border-color:#F47732}
 #kbProxy{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none}
 body[data-view="coach"] .ai-bar{align-items:flex-end}
 /* Réponse en direct (16/12) : un petit curseur qui clignote au bout du texte */
@@ -4948,6 +4960,7 @@ function viewToday() {
   if (!SIMPLE_HOME) { h += backupReminder(); h += tipCard(); h += exampleNotice(); }
 
   const m3 = h.length;
+  h += schedStrip();
   h += followToday();
   h += briefingHTML();
   h += copDueHTML();
@@ -6975,15 +6988,15 @@ const findByName = nom => { const n = String(nom || "").trim().toLowerCase(); if
   const f = all.filter(x => x.name.toLowerCase().split(/\s+/)[0] === n.split(/\s+/)[0]); return f.length === 1 ? f[0] : null; };
 const teamByName = nom => { const n = String(nom || "").trim().toLowerCase().split(/\s+/)[0], t = teamData && (teamData.members || teamData.sub); if (!n || !t) return null;
   const f = t.filter(x => !x.me && tmName(x.email).toLowerCase().split(/\s+/)[0] === n); return f.length === 1 ? f[0] : null; };
-const OPEN_LBL = { today: "Aujourd'hui", clients: "Mes clients", prospects: "Mes prospects", pros: "Mes partenaires pro", recos: "Mes recommandations", find: "Trouver", hunt: "Trouver plus", team: "Mon équipe", results: "Mes résultats", coach: "Le coach", settings: "Les réglages", recommander: "Recommander Recharge", importer: "Importer", offre: "Choisir mon offre", agenda: "Mon agenda", compte: "Mon compte", fidelite: "Cartes fidélité" };
+const OPEN_LBL = { today: "Aujourd'hui", clients: "Mes clients", prospects: "Mes prospects", pros: "Mes partenaires pro", recos: "Mes recommandations", find: "Trouver", hunt: "Trouver plus", team: "Mon équipe", results: "Mes résultats", coach: "Le coach", settings: "Les réglages", recommander: "Recommander Recharge", importer: "Importer", offre: "Choisir mon offre", agenda: "Mon planning", compte: "Mon compte", fidelite: "Cartes fidélité" };
 function openPage(k) {
   closeSheet();
   if (k === "settings" || k === "compte") { tab = "settings"; setPage = true; render(); window.scrollTo(0, 0); if (k === "compte") setTimeout(() => actions.goto({ dataset: { t: "settings", c: "Mon compte" } }), 50); return; }
-  if (k === "recommander") return openRecommend(); if (k === "importer") return openImport(); if (k === "offre") return openUpgrade(); if (k === "agenda") return openDaily();
+  if (k === "recommander") return openRecommend(); if (k === "importer") return openImport(); if (k === "offre") return openUpgrade(); if (k === "agenda") return openSched();
   pepGo({ to: k });
 }
 function actLabel(a) {
-  const nm = a.nom ? firstName(a.nom) : "", quand = a.jours === 0 ? "aujourd'hui" : a.jours === 1 ? "demain" : `dans ${a.jours} jours`;
+  const nm = a.nom ? firstName(a.nom) : "", quand = (a.jours === 0 ? "aujourd'hui" : a.jours === 1 ? "demain" : a.jours <= 6 ? jourDe(addDays(today(), a.jours)) : "le " + fmt(addDays(today(), a.jours))) + (a.heure ? " à " + a.heure : "");
   switch (a.type) {
     case "rappel": return `Me rappeler ${nm} ${quand}`;
     case "prospect": return findByName(a.nom) ? `${nm} est déjà dans mes contacts` : `Ajouter ${nm} à mes prospects`;
@@ -6996,26 +7009,28 @@ function actLabel(a) {
 }
 function coachActs(m, i) {
   const A = (m.res && m.res.actions) || []; if (!A.length || m.ex) return "";
-  return `<div class="cacts">${A.map((a, j) => a.done ? `<span class="cact done">${icn("check")} ${esc(a.done)}</span>${a.cal ? `<button class="cact" data-act="cal" data-t="${esc(a.cal.title)}" data-d="${esc(a.cal.date)}" data-n="${esc(a.cal.notes || "")}"><span>Ajouter à mon agenda</span></button>` : ""}` : `<button class="cact" data-act="coachAct" data-i="${i}" data-j="${j}">${icn("spark")}<span>${esc(actLabel(a))}</span></button>`).join("")}</div>`;
+  const todo = A.filter(a => !a.done && a.type !== "ouvrir" && a.type !== "prospect" && a.type !== "partenaire").length, cals = A.filter(a => a.cal).length;
+  return `<div class="cacts">${todo >= 3 ? `<button class="cact all" data-act="coachActAll" data-i="${i}">${icn("check")}<span>Tout ranger dans mon planning (${todo})</span></button>` : ""}${cals >= 2 && !todo ? `<button class="cact all" data-act="coachCalAll" data-i="${i}">${icn("spark")}<span>Tout mettre dans mon agenda (${cals})</span></button>` : ""}${A.map((a, j) => a.done ? `<span class="cact done">${icn("check")} ${esc(a.done)}</span>${a.cal && cals < 2 ? `<button class="cact" data-act="cal" data-t="${esc(a.cal.title)}" data-d="${esc(a.cal.date)}" data-h="${esc(a.cal.hour || "")}" data-n="${esc(a.cal.notes || "")}"><span>Ajouter à mon agenda</span></button>` : ""}` : `<button class="cact" data-act="coachAct" data-i="${i}" data-j="${j}">${icn("spark")}<span>${esc(actLabel(a))}</span></button>`).join("")}</div>`;
 }
 function addTask(text, date, who) { S.tasks = S.tasks || []; S.tasks.push({ id: uid(), text: text.slice(0, 140), date, who: who || "", createdAt: today() }); }
 function runCoachAct(m, a) {
   if (a.type === "ouvrir") { openPage(a.page); return ""; }
   const snap = snapshot(), date = addDays(today(), a.jours || 0), p = a.nom ? findByName(a.nom) : null;
   if (a.type === "rappel") {
-    if (p && S.prospects.includes(p) && p.status === "open") { p.next = date; save(); toast(`${firstName(p.name)} : rappel le ${fmt(date)}`, snap); calOffer(`Relancer ${p.name}`, date, a.note); return "Rappel prévu"; }
-    addTask(`Recontacter ${a.nom}${a.note ? " : " + a.note : ""}`, date, p ? p.id : ""); save(); toast(`Rappel ajouté pour le ${fmt(date)}`, snap); calOffer(`Recontacter ${a.nom}`, date, a.note); return "Rappel prévu";
+    if (p && S.prospects.includes(p) && p.status === "open" && !a.heure) { p.next = date; save(); toast(`${firstName(p.name)} : rappel le ${fmt(date)}`, snap); calOffer(`Relancer ${p.name}`, date, a.note); return "Rappel prévu"; }
+    addTask(`Recontacter ${a.nom}${a.note ? " : " + a.note : ""}`, date, p ? p.id : ""); taskHour(a.heure); save(); toast(`Rappel ajouté pour le ${fmt(date)}`, snap); calOffer(`Recontacter ${a.nom}`, date, a.note, a.heure); return "Rappel prévu";
   }
   if (a.type === "prospect") { if (p) { openSheet(""); closeSheet(); S.prospects.includes(p) ? openProspectForm(p.id) : openFiche(p.id); return ""; } openProspectForm(null, { name: a.nom, interest: a.note }); return ""; }
   if (a.type === "etape") { if (!p || !S.prospects.includes(p)) { toast(`${firstName(a.nom)} n'est pas dans vos prospects.`); return ""; } p.stage = a.etape; save(); toast(`${firstName(p.name)} : ${lbl(STAGES, a.etape)}`, snap); return "Étape changée"; }
   if (a.type === "partenaire") { proPre = null; openProForm(null, { name: a.nom, activity: a.note, nextWhat: "Proposer un partenariat", next: date }); return ""; }
-  if (a.type === "point") { const x = teamByName(a.nom); if (x) { fuSet(x.email, { at: date, goal: a.note || "" }); toast(`Point prévu avec ${firstName(a.nom)} le ${fmt(date)}`, snap); calOffer(`Point avec ${a.nom}`, date, a.note); return "Point prévu"; }
-    addTask(`Point avec ${a.nom}${a.note ? " : " + a.note : ""}`, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); return "Ajouté"; }
-  addTask(a.note, date); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); calOffer(a.note, date); return "Ajouté";
+  if (a.type === "point") { const x = teamByName(a.nom); if (x) { fuSet(x.email, { at: date, goal: a.note || "", ...(a.heure ? { hour: a.heure } : {}) }); toast(`Point prévu avec ${firstName(a.nom)} le ${fmt(date)}`, snap); calOffer(`Point avec ${a.nom}`, date, a.note, a.heure); return "Point prévu"; }
+    addTask(`Point avec ${a.nom}${a.note ? " : " + a.note : ""}`, date); taskHour(a.heure); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); calOffer(`Point avec ${a.nom}`, date, a.note, a.heure); return "Ajouté"; }
+  addTask(a.note, date); taskHour(a.heure); save(); toast(`Ajouté pour le ${fmt(date)}`, snap); calOffer(a.note, date, "", a.heure); return "Ajouté";
 }
 /* Après une action de Pépite datée : proposer de la mettre aussi dans l'agenda */
 let calLast = null;
-function calOffer(title, date, notes) { calLast = title ? { title, date, notes: notes || "" } : null; }
+function calOffer(title, date, notes, hour) { calLast = title ? { title, date, notes: notes || "", hour: hour || "" } : null; }
+function taskHour(h) { if (h && /^\d{1,2}:\d{2}$/.test(h) && S.tasks && S.tasks.length) S.tasks[S.tasks.length - 1].hour = h.padStart(5, "0"); }
 /* Les tâches datées (proposées par Pépite ou notées à la main) dans « Aujourd'hui » */
 /* 15/12 · Agenda : ajouter un rappel, une relance ou un rendez-vous à Google Agenda (lien) ou à Apple Calendrier / Outlook (fichier .ics).
    Rien n'est envoyé à Recharge ni à Google : le lien ouvre l'agenda de la personne, le fichier est créé dans le téléphone. */
@@ -7028,11 +7043,13 @@ function calTimes(ev) {
   return { all: false, a: f(t), b: f(e) };
 }
 function calGoogle(ev) { const t = calTimes(ev); return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title)}&dates=${t.a}/${t.b}&details=${encodeURIComponent((ev.notes ? ev.notes + "\n\n" : "") + "Noté dans Recharge")}${ev.rrule ? "&recur=" + encodeURIComponent("RRULE:" + ev.rrule) : ""}`; }
-function calIcs(ev) {
+function calIcs(ev) { return calIcsAll([ev]); }
+function calIcsAll(evs) { return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Recharge//FR", ...evs.flatMap(calVevent), "END:VCALENDAR"].join("\r\n"); }
+function calVevent(ev) {
   const t = calTimes(ev), x = v => String(v || "").replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Recharge//FR", "BEGIN:VEVENT", `UID:${uid()}@getrecharge.fr`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+  return ["BEGIN:VEVENT", `UID:${uid()}@getrecharge.fr`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
     t.all ? `DTSTART;VALUE=DATE:${t.a}` : `DTSTART:${t.a}`, t.all ? `DTEND;VALUE=DATE:${t.b}` : `DTEND:${t.b}`, ...(ev.rrule ? [`RRULE:${ev.rrule}`] : []), `SUMMARY:${x(ev.title)}`, `DESCRIPTION:${x((ev.notes ? ev.notes + "\n" : "") + "Noté dans Recharge")}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(ev.title)}`, t.all ? "TRIGGER:PT9H" : ev.rrule ? "TRIGGER:PT0M" : "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(ev.title)}`, t.all ? "TRIGGER:PT9H" : ev.rrule ? "TRIGGER:PT0M" : "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT"];
 }
 function openCal(ev, lede) {
   calEv = ev;
@@ -7050,6 +7067,47 @@ function calDownload() {
   closeSheet(); toast("Ouvrez le fichier pour l'ajouter à votre agenda");
 }
 const calBtn = (title, date, hour, notes, label) => `<button class="btn soft" style="margin-top:8px" data-act="cal" data-t="${esc(title)}" data-d="${esc(date)}" data-h="${esc(hour || "")}" data-n="${esc(notes || "")}">${label || "Ajouter à mon agenda"}</button>`;
+/* 16/12 · Mon planning : tout ce qui est prévu pour l'activité (relances clients, prospects, partenaires pro, points d'équipe, tâches),
+   en une ligne de 7 jours dans « Aujourd'hui » ; un appui ouvre le jour ; tout part dans l'agenda du téléphone (.ics), rien n'est envoyé ailleurs.
+   Pépite remplit le planning : « Planifie ma semaine », « mets un atelier jeudi à 20 h »… (actions datées, avec heure). */
+const jourDe = d => parse(d).toLocaleDateString("fr-FR", { weekday: "long" });
+const SCHED_K = { client: "Client", prospect: "Prospect", pro: "Partenaire", point: "Équipe", tache: "À faire" };
+function schedEvents(from, days) {
+  const t = today(), end = addDays(from, days - 1), L = [], inR = d => d && d >= from && d <= end, cl = d => d < t ? t : d, rd = S.settings.relanceDays || 5;
+  (S.tasks || []).filter(x => !x.done && x.date).forEach(x => { const d = cl(x.date); if (inR(d)) L.push({ date: d, hour: x.hour || "", title: x.text, kind: "tache", id: x.id, who: x.who || "" }); });
+  S.sales.filter(sl => sl.status === "open" && sl.end && !sl.example).forEach(sl => { const c = client(sl.clientId); if (!c) return; let d = addDays(sl.end, -rd); if (sl.snooze && sl.snooze > d) d = sl.snooze; d = cl(d); if (inR(d) && !L.some(e => e.kind === "client" && e.who === c.id && e.date === d)) L.push({ date: d, title: `Relancer ${c.name}`, notes: sl.product ? "Réassort : " + sl.product : "", kind: "client", who: c.id }); });
+  S.prospects.filter(x => x.status === "open" && x.next).forEach(x => { const d = cl(x.next); if (inR(d)) L.push({ date: d, title: `Recontacter ${x.name}`, notes: x.interest || "", kind: "prospect", who: x.id }); });
+  (S.contacts || []).filter(c => !c.archived && c.next).forEach(c => { const d = cl(c.next); if (inR(d)) L.push({ date: d, title: `${c.nextWhat || "Suivre"} · ${c.name}`, kind: "pro" }); });
+  if (!DEMO) Object.entries(S.follow || {}).forEach(([e, f]) => { if (f && f.at) { const d = cl(f.at); if (inR(d)) L.push({ date: d, hour: f.hour || "", title: `Point avec ${f.name || tmName(e)}`, notes: f.goal || "", kind: "point" }); } });
+  return L.sort((a, b) => (a.date + (a.hour || "99")).localeCompare(b.date + (b.hour || "99")));
+}
+function schedStrip() {
+  const t = today(), ev = schedEvents(t, 7);
+  return `<div class="sched"><div class="sched-h"><b>Ma semaine</b><span>${ev.length ? plural(ev.length, "chose prévue", "choses prévues") : "rien de prévu"}</span><button class="linkbtn" data-act="schedOpen">Planning ›</button></div>
+    <div class="sched-d">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(t, i), n = ev.filter(e => e.date === d).length, dt = parse(d);
+      return `<button class="sd${i ? "" : " now"}${n ? "" : " z"}" data-act="schedDay" data-d="${d}" aria-label="${esc(fmtLong(d))} : ${n}"><small>${i ? dt.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "") : "auj."}</small><b>${dt.getDate()}</b><i>${n || ""}</i></button>`; }).join("")}</div></div>`;
+}
+let schedDay = null;
+function openSched(day) {
+  const t = today(); schedDay = day || null;
+  const from = day || t, ev = schedEvents(from, day ? 1 : 14), by = {};
+  ev.forEach(e => (by[e.date] = by[e.date] || []).push(e));
+  const row = e => `<div class="sch-r"><span class="sch-t">${e.hour ? esc(e.hour) : ""}</span><div style="min-width:0;flex:1"><b>${esc(e.title)}</b><small>${SCHED_K[e.kind]}${e.notes ? " · " + esc(e.notes) : ""}</small></div>
+    ${e.who && person(e.who) ? `<button class="chip" data-act="${client(e.who) ? "fiche" : "pfiche"}" data-id="${e.who}">Ouvrir</button>` : ""}${e.kind === "tache" ? `<button class="chip" data-act="taskDone" data-id="${e.id}">Fait</button>` : ""}<button class="chip" data-act="cal" data-t="${esc(e.title)}" data-d="${esc(e.date)}" data-h="${esc(e.hour || "")}" data-n="${esc(e.notes || "")}" aria-label="Ajouter à mon agenda">${icn("calendar")}</button></div>`;
+  openSheet(`<div class="shead"><h3>${day ? esc(cap(fmtLong(day))) : "Mon planning"}</h3>${closeBtn}</div>
+    ${day ? "" : `<p class="lede" style="margin-top:6px">Les 14 prochains jours : relances, prospects, partenaires, points d'équipe et ce que vous avez noté.</p>`}
+    <div class="sch-l">${ev.length ? Object.keys(by).map(d => `${day ? "" : `<div class="sch-day">${esc(cap(d === t ? "aujourd'hui" : fmtLong(d)))}</div>`}${by[d].map(row).join("")}`).join("") : `<p class="hint" style="margin:14px 0">Rien de prévu${day ? " ce jour-là" : ""}.</p>`}</div>
+    <div class="sch-add"><input class="input" id="schText" placeholder="Ajouter : atelier, livraison, appel…" maxlength="140"><input class="input" type="date" id="schDate" value="${esc(from)}" min="${esc(t)}"><input class="input" type="time" id="schHour"><button class="btn sm orange" data-act="schedAdd">Ajouter</button></div>
+    <button class="btn soft" style="margin-top:10px" data-act="schedPep">${pep("xs", "happy", false)}<span>Demander à ${COACH_NAME} de planifier</span></button>
+    <button class="btn soft" style="margin-top:8px" data-act="schedIcs">${day ? "Ce jour" : "Les 30 prochains jours"} dans mon agenda (Apple, Google, Outlook)</button>
+    <p class="hint" style="margin-top:8px">Le fichier s'ouvre dans votre agenda et ajoute tout d'un coup. Rien n'est envoyé à Recharge.</p>`);
+}
+function icsDownload(evs, name) {
+  if (!evs.length) return toast("Rien à ajouter pour l'instant.");
+  const blob = new Blob([calIcsAll(evs)], { type: "text/calendar;charset=utf-8" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(plural(evs.length, "événement prêt", "événements prêts") + " : ouvrez le fichier pour les ajouter à votre agenda");
+}
 /* Le point Recharge de chaque jour dans l'agenda : un événement qui revient tous les jours, à l'heure choisie (9:00 par défaut) */
 const dailyEv = () => ({ title: "Mon point Recharge (5 min)", date: today(), hour: S.settings.calTime || "09:00", dur: 15, rrule: "FREQ=DAILY",
   notes: "Ouvrez Recharge : vos actions du jour vous attendent, le message est prêt. https://getrecharge.fr/app/" });
@@ -7344,6 +7402,7 @@ function activitySummary() {
     if (fans.length) L.push("Clientes fidèles (à qui demander une recommandation) : " + fans.join(", "));
     const old = cl.filter(c => last[c.id] && diff(t, last[c.id]) > 120).sort((a, b) => (last[b.id] || "").localeCompare(last[a.id] || "")).slice(0, 8).map(c => `${fn(c.name)} (dernier achat ${last[c.id]})`);
     if (old.length) L.push("Anciennes clientes sans achat depuis plus de 4 mois (à réactiver) : " + old.join(" ; ")); }
+  { const sv = schedEvents(t, 7).filter(e => e.kind !== "client").slice(0, 10); if (sv.length) L.push("Déjà dans son planning (7 jours) : " + sv.map(e => `${fmt(e.date)}${e.hour ? " " + e.hour : ""} ${e.title}`).join(" ; ")); }
   return L.join("\n").slice(0, 2600);
 }
 async function sendChat() {
@@ -9495,6 +9554,16 @@ const actions = {
   coachAct: el => { const m = chat[+el.dataset.i], a = m && m.res && m.res.actions && m.res.actions[+el.dataset.j]; if (!a) return; calLast = null; const r = runCoachAct(m, a); if (r) { a.done = r; if (calLast) a.cal = calLast; render(); } },
   cal: el => openCal({ title: el.dataset.t, date: el.dataset.d || today(), hour: el.dataset.h || "", notes: el.dataset.n || "" }),
   calIcs: () => calDownload(),
+  schedOpen: () => openSched(),
+  schedDay: el => openSched(el.dataset.d),
+  schedIcs: () => { const d = schedDay; icsDownload(schedEvents(d || today(), d ? 1 : 30), "recharge-planning.ics"); },
+  schedAdd: () => { const tx = (document.getElementById("schText").value || "").trim(), d = document.getElementById("schDate").value || today(), hr = document.getElementById("schHour").value || "";
+    if (!tx) return toast("Écrivez ce que vous voulez ajouter."); const snap = snapshot(); addTask(tx[0].toUpperCase() + tx.slice(1), d < today() ? today() : d); taskHour(hr); save(); toast(`Ajouté le ${fmt(d)}${hr ? " à " + hr : ""}`, snap); openSched(schedDay); render(); },
+  schedPep: () => { closeSheet(); setDraft("Planifie ma semaine : "); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const q = document.getElementById("chatQ"); if (q) { q.value = chatDraft; q.focus(); } }, 80); },
+  coachActAll: el => { const m = chat[+el.dataset.i], A = (m && m.res && m.res.actions) || []; let n = 0;
+    A.forEach(a => { if (a.done || ["ouvrir", "prospect", "partenaire"].includes(a.type)) return; calLast = null; const r = runCoachAct(m, a); if (r) { a.done = r; if (calLast) a.cal = calLast; n++; } });
+    render(); if (n) toast(`${plural(n, "chose rangée", "choses rangées")} dans votre planning`); },
+  coachCalAll: el => { const m = chat[+el.dataset.i]; icsDownload(((m && m.res && m.res.actions) || []).filter(a => a.cal).map(a => a.cal), "recharge-pepite.ics"); },
   dailyOpen: () => openDaily(),
   calDaily: () => { S.settings.dailyCal = today(); save(); setTimeout(() => { closeSheet(); render(); }, 300); },
   calDailyIcs: () => { S.settings.dailyCal = today(); save(); calDownload(); render(); },
