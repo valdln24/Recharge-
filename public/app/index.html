@@ -1671,7 +1671,14 @@ body.d2[data-view="coach"] .ai-log *{overflow-wrap:anywhere}
 .cr-listen svg{width:16px;height:16px}.cr-listen.on{background:var(--o,#F47732);color:#fff}
 @media (max-width:420px){.ai-bar .ai-ic{width:40px;height:40px}}
 /* En train d'écrire à Pépite (16/12) : plus de suggestions, la barre remonte, tout le texte se voit */
-body.chat-typing[data-view="coach"] .ai-chips,body.chat-typing[data-view="coach"] .ai-sug,body.chat-typing[data-view="coach"] .ai-can,body.chat-typing[data-view="coach"] .ai-first,body.chat-typing[data-view="coach"] .coachmore{display:none!important}
+/* 16/12 (retour Valentin) : rien ne saute quand on écrit ; seules les petites suggestions sous la barre se cachent, les cartes du coach restent */
+body.chat-typing[data-view="coach"] .ai-chips{display:none!important}
+/* Comme une IA classique : la barre d'écriture reste en bas de l'écran, juste au-dessus du clavier, même sur l'écran d'accueil de Pépite */
+body.d2[data-view="coach"] section.cx.ai{display:flex;flex-direction:column;min-height:calc(100svh - 40px)}
+body.d2[data-view="coach"] section.cx.ai>*{order:1}
+body.d2[data-view="coach"] section.cx.ai>.ai-dock{order:50;margin-top:auto}
+body.d2[data-view="coach"] section.cx.ai>.cpbonus,body.d2[data-view="coach"] section.cx.ai>.chatleft,body.d2[data-view="coach"] section.cx.ai>.miss{order:40}
+
 body.chat-typing[data-view="coach"] .ai-bar textarea{max-height:40vh;overflow-y:auto}
 body[data-view="coach"] .ai-bar{align-items:flex-end}
 /* Réponse en direct (16/12) : un petit curseur qui clignote au bout du texte */
