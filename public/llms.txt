@@ -22,7 +22,7 @@ Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais l
 - Essentiel : 9,90 € par mois ou 99 € par an. Clients illimités, relances au bon moment, messages prêts, suivi après achat, carte fidélité. Sans coach IA.
 - Pro : 19,90 € par mois ou 199 € par an. Tout l'Essentiel, plus coach IA, imports photo illimités, prospects, promos, recommandations clients. Prix fondateur : 14,90 € par mois ou 149 € par an pour les 100 premiers abonnés, jusqu'au 31 janvier 2027, garanti 12 mois.
 - Équipe : 14,90 € par mois ou 149 € par an par personne, tout le Pro, uniquement avec le lien d'équipe d'une responsable. Prix fondateur : 11,90 € par mois ou 119 € par an par personne pour les 20 premières équipes, jusqu'au 31 janvier 2027.
-- 14 jours offerts à la première souscription, avec carte bancaire (rien n'est prélevé avant, un email prévient la veille ; pas pour un prix réservé). Sans engagement, résiliable en ligne. Paiement par Stripe.
+- 14 jours offerts à la première souscription, avec carte bancaire (rien n'est prélevé avant, un seul email prévient 7 jours avant ; pas pour un prix réservé). Sans engagement, résiliable en ligne. Paiement par Stripe.
 
 ## Pages
 

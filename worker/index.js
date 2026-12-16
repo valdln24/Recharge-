@@ -55,10 +55,10 @@ export default {
       return json({ error: "Une erreur est survenue. Réessayez dans un instant." }, 500);
     }
   },
-  // Chaque heure : email de rappel la veille de la fin de l'essai
+  // Chaque heure : email de rappel 7 jours avant la fin de l'essai
   async scheduled(event, env, ctx) {
     if (!env.DB && env.STORE) env = { ...env, DB: storeDb(env) };
-    ctx.waitUntil(trialReminders(env).then(r => console.log("rappel J-1", JSON.stringify(r))).catch(e => console.error("rappel J-1", e && e.message)));
+    ctx.waitUntil(trialReminders(env).then(r => console.log("rappel J-7", JSON.stringify(r))).catch(e => console.error("rappel J-7", e && e.message)));
     ctx.waitUntil(founderNotices(env).then(r => console.log("fin prix fondateur", JSON.stringify(r))).catch(e => console.error("fin prix fondateur", e && e.message)));
     ctx.waitUntil(teamMinCheck(env).then(r => (r.warned || r.down || r.up) && console.log("règle des 5", JSON.stringify(r))).catch(e => console.error("règle des 5", e && e.message)));
     ctx.waitUntil(gainsSweep(env).then(r => (r.cancelled || r.toPay) && console.log("recommandation", JSON.stringify(r))).catch(e => console.error("recommandation", e && e.message)));
