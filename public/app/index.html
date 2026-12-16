@@ -1599,8 +1599,6 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
   body.d2 main :is(.card,.chc,.ov-t,.brf-c,.fu-card,.tip,.notice,.mtile,.tile){border-radius:22px!important}
   body.d2 .topbar{padding-top:10px}
   body.d2 main h1{letter-spacing:-.03em}
-  body.d2 .ai-top{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  body.d2 .ai-dock,body.d2 .ai-dock::before,body.d2 .ai-dock::after{background:transparent!important;box-shadow:none!important}
   body.d2 .ai-bar{background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
   body.d2 main .btn.primary,body.d2 main .btn.soft{border-radius:999px}
 }
@@ -1622,9 +1620,45 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
   body.d2 .coach.hello .chi,body.d2 .coach.hello .cline,body.d2 .coach.hello .cworth{color:#fff!important}
   body.d2 nav.tabs .in{background:var(--g-card)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-sh)!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
   body.d2 nav.tabs .plus{background:linear-gradient(150deg,#FF8E4F,#F47732)!important;color:#fff!important}
-  body.d2 .ai-top{background:transparent!important;border:0!important;box-shadow:none!important}
   body.d2 .ai-bar{background:var(--g-card)!important;border:1px solid var(--g-line)!important}
   body.d2 main .btn.primary,body.d2 main .btn.soft{border-radius:999px}
+}
+
+/* Design 2 · écran de Pépite (16/12) : en-tête fixe en haut, barre d'écriture fixe en bas, la conversation défile entre les deux */
+body.d2[data-view="coach"] .topbar{display:none}
+body.d2[data-view="coach"] main{padding-top:0}
+body.d2 .ai-top{position:sticky;top:0;z-index:8;margin:0 -16px 6px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+  background:rgba(255,248,242,.95)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 24px -20px rgba(120,50,30,.35)!important;
+  backdrop-filter:blur(22px) saturate(1.4)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4)!important}
+body.d2 .ai-dock{z-index:7;padding:8px;border-radius:26px;background:rgba(255,250,246,.86);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 40px -22px rgba(120,50,30,.45);
+  backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+body.d2 .ai-dock::before,body.d2 .ai-dock::after{display:none!important}
+body.d2 .ai-bar{background:#fff!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(32,33,36,.06)!important}
+body.d2 .ai-send{background:linear-gradient(150deg,#FF8E4F,#F47732)!important;color:#fff!important}
+body.d2 .ai-chips{margin:8px -8px 0;padding:0 8px 2px}
+body.d2 .ai-chips button{padding:7px 12px;font-size:.8rem;font-weight:600;background:rgba(255,255,255,.9);box-shadow:inset 0 0 0 1px rgba(244,119,50,.18);color:var(--o-text)}
+/* bulles */
+body.d2 .cm.me{background:linear-gradient(150deg,#FF8E4F,#F47732);color:#fff;box-shadow:0 10px 22px -14px rgba(232,97,42,.7);padding:10px 15px}
+body.d2 .cm.me .tag{background:rgba(255,255,255,.25);color:#fff}
+body.d2 .ai .cm-b .cr-a{font-weight:600}
+body.d2 .ai .bubble{background:rgba(255,255,255,.78)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 10px 26px -20px rgba(120,50,30,.4)!important;border-radius:20px!important}
+body.d2 .ai .ctip{background:rgba(255,255,255,.6)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:18px!important}
+body.d2 .ai .send{border-radius:999px}
+/* rien sous la barre d'écriture : « Plus d'outils du coach » remonte sous l'en-tête (replié), la petite note est cachée */
+body.d2[data-view="coach"] #app>.enter{display:flex;flex-direction:column}
+body.d2[data-view="coach"] #app>.enter>.coachmore{order:-1;margin:0 0 4px}
+body.d2[data-view="coach"] #app>.enter>.cx.ai{order:0}
+body.d2 .ai .chatpriv{display:none}
+body.d2[data-view="coach"] .coachmore>summary{font-size:.86rem;padding:8px 4px;color:var(--ink-3)}
+@media (max-width:759px){
+  body.d2 .ai-dock{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));margin:0 -6px}
+  body.d2 .ai-log{min-height:calc(100svh - 330px)}
+
+}
+@media (min-width:760px){
+  body.d2 .ai-top{margin:0 0 8px;border-radius:0 0 22px 22px;padding-top:14px}
+  body.d2 .ai-dock{bottom:16px;margin:0}
+  body.d2 .ai-log{min-height:calc(100svh - 260px)}
 }
 </style>
 </head>
