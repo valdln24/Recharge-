@@ -1670,6 +1670,10 @@ body.d2[data-view="coach"] .ai-log *{overflow-wrap:anywhere}
 .cr-listen{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:0;border-radius:99px;padding:7px 13px;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer;color:var(--o-text,#B4531C);background:rgba(244,119,50,.1)}
 .cr-listen svg{width:16px;height:16px}.cr-listen.on{background:var(--o,#F47732);color:#fff}
 @media (max-width:420px){.ai-bar .ai-ic{width:40px;height:40px}}
+/* En train d'écrire à Pépite (16/12) : plus de suggestions, la barre remonte, tout le texte se voit */
+body.chat-typing[data-view="coach"] .ai-chips,body.chat-typing[data-view="coach"] .ai-sug,body.chat-typing[data-view="coach"] .ai-can,body.chat-typing[data-view="coach"] .ai-first,body.chat-typing[data-view="coach"] .coachmore{display:none!important}
+body.chat-typing[data-view="coach"] .ai-bar textarea{max-height:40vh;overflow-y:auto}
+body[data-view="coach"] .ai-bar{align-items:flex-end}
 </style>
 </head>
 <body>
@@ -4505,7 +4509,16 @@ function render() {
 }
 function fitAreas(root = document) {
   root.querySelectorAll(".bubble textarea").forEach(ta => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; });
+  chatTypingSync();
 }
+/* Quand on écrit à Pépite (16/12) : les suggestions disparaissent, la barre remonte et grandit pour voir tout son texte. */
+function chatTypingSync() {
+  const q = document.getElementById("chatQ"), on = !!(q && (q.value.trim() || document.activeElement === q));
+  document.body.classList.toggle("chat-typing", on);
+  if (q) { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, Math.round(window.innerHeight * .4)) + "px"; }
+}
+document.addEventListener("focusin", ev => { if (ev.target.id === "chatQ") { chatTypingSync(); setTimeout(() => { const d = ev.target.closest(".ai-dock"); if (d) d.scrollIntoView({ block: "nearest" }); }, 300); } });
+document.addEventListener("focusout", ev => { if (ev.target.id === "chatQ") setTimeout(chatTypingSync, 150); });
 function exampleNotice() {
   if (EMBED) return "";
   return S.clients.some(c => c.example) || S.prospects.some(x => x.example)
@@ -9510,7 +9523,7 @@ document.addEventListener("submit", ev => {
 });
 document.addEventListener("input", ev => {
   const t = ev.target;
-  if (t.id === "chatQ") { setDraft(t.value); return; }
+  if (t.id === "chatQ") { setDraft(t.value); chatTypingSync(); return; }
   if (t.id === "lfQ") { lfQ = t.value; const box = document.getElementById("lfRes"); if (box) { const tmp = document.createElement("div"); tmp.innerHTML = loyaltyHTML(); const nb = tmp.querySelector("#lfRes"); box.innerHTML = nb ? nb.innerHTML : ""; } return; }
   if (t.id === "search") {
     query = t.value; const pos = t.selectionStart; render();
