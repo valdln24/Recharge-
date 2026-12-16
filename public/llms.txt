@@ -35,6 +35,14 @@ Recharge n'est liée à aucune marque de vente directe. Elle ne demande jamais l
 - [Fidélité](https://getrecharge.fr/fidelite/): carte de fidélité par lien.
 - [Équipe](https://getrecharge.fr/equipe/): l'offre pour les réseaux.
 - [Appli](https://getrecharge.fr/app/): l'application elle-même.
+- [Guides VDI](https://getrecharge.fr/guides/): guides pratiques pour vendeuses et vendeurs à domicile.
+- [Outil VDI](https://getrecharge.fr/outil-vdi/): ce que fait Recharge pour une VDI, comparaison carnet / Excel / CRM.
+- [Logiciel de vente à domicile](https://getrecharge.fr/logiciel-vente-a-domicile/): les fonctions utiles et les questions à poser avant de choisir.
+- [CRM pour VDI](https://getrecharge.fr/crm-vdi/): pipelines prospects et clients, relances automatiques.
+- [Relancer ses clientes](https://getrecharge.fr/relancer-ses-clientes/): le bon moment, 6 règles, 8 messages modèles.
+- [Fichier clients VDI](https://getrecharge.fr/fichier-clients-vdi/): quoi garder, confidentialité, passer du carnet à l'appli.
+- [Trouver des clients en vente à domicile](https://getrecharge.fr/trouver-des-clients-vente-a-domicile/): 12 pistes et les règles à respecter.
+- [Animer son équipe VDI](https://getrecharge.fr/animer-equipe-vdi/): indicateurs, qui accompagner, 30 premiers jours.
 
 ## Informations légales
 
