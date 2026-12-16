@@ -1660,6 +1660,10 @@ body.d2[data-view="coach"] .coachmore>summary{font-size:.86rem;padding:8px 4px;c
   body.d2 .ai-dock{bottom:16px;margin:0}
   body.d2 .ai-log{min-height:calc(100svh - 260px)}
 }
+/* Retour client 16/12 : la page ne glisse plus à gauche et à droite (la conversation reste fixe), les longs mots passent à la ligne. */
+html:has(body.d2),body.d2{overflow-x:clip}
+body.d2[data-view="coach"] .ai-log,body.d2[data-view="coach"] .ai-top{touch-action:pan-y pinch-zoom}
+body.d2[data-view="coach"] .ai-log *{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -4468,6 +4472,7 @@ function viewGate() {
 let planLeft = null;   // actions restantes du plan du jour (calculé par l'accueil), pour la pastille de l'onglet
 let coachFrom = "";   // rubrique d'où vient la question au coach (contexte, jamais de données en plus)
 function render() {
+  { const q = document.getElementById("chatQ"); if (q) setDraft(q.value); }   // le message en cours d'écriture n'est jamais perdu
   document.querySelectorAll(".pep-say").forEach(b => b.remove());
   if (tab !== "coach") coachFrom = tab === "clients" ? "contacts-" + ctab : tab;
   document.body.classList.toggle("gated", gated());
@@ -6811,6 +6816,9 @@ function openTheme(th) {
 }
 /* ---------- La page « Mon coach » : le chat IA + tout le coach au même endroit ---------- */
 let chat = [], chatImgs = [], chatBusy = false, coachMoreOpen = false;
+/* Brouillon du message au coach : gardé quand on touche ailleurs, change de page ou recharge (16/12, retour client). */
+let chatDraft = (() => { try { return localStorage.getItem("recharge.chatDraft") || ""; } catch (e) { return ""; } })();
+const setDraft = v => { chatDraft = v || ""; try { chatDraft ? localStorage.setItem("recharge.chatDraft", chatDraft) : localStorage.removeItem("recharge.chatDraft"); } catch (e) {} };
 const IDEAS_N = 568;   // nombre d'idées de la bibliothèque du coach (worker/ideas.js, IDEAS_COUNT) : à garder à jour
 const MAX_SHOTS = 3;   // profil + conversation (et une de plus)
 /* La mémoire du coach : des notes courtes, dans les données de la vendeuse (téléphone + sauvegarde du compte).
@@ -7048,7 +7056,7 @@ function viewCoach() {
      Pas d'encadré : la conversation se lit directement sur la page. L'ancienne mise en page (.cx-hero, .chatbox) reste en CSS. */
   const box = `${chatImgs.length ? `<div class="chatimgs">${chatImgs.map((x, k) => `<div class="chatimg"><img src="${x}" alt="Capture à envoyer"><button data-act="chatImgX" data-k="${k}" aria-label="Retirer la capture">${I.x}</button></div>`).join("")}</div>` : ""}
     <form id="chatForm" class="ai-bar"><label class="ai-ic chatpic" title="Ajouter une photo : son profil, la conversation" aria-label="Ajouter une photo">${CX.plus}<input type="file" id="chatFile" accept="image/*" multiple class="hidden"></label>
-      <textarea id="chatQ" rows="1" placeholder="${msgs.length ? "Votre message…" : "Posez votre question…"}"></textarea>
+      <textarea id="chatQ" rows="1" placeholder="${msgs.length ? "Votre message…" : "Posez votre question…"}">${esc(chatDraft)}</textarea>
       <button class="chatgo ai-send" type="submit" aria-label="Envoyer" ${chatBusy ? "disabled" : ""}>${CX.send}</button></form>`;
   const chips = list => `<div class="ai-chips">${list.map(q => `<button data-act="chatIdea">${esc(q)}</button>`).join("")}</div>`;
   let h = `<section class="cx ai${msgs.length ? " on" : ""}">`;
@@ -7222,6 +7230,7 @@ async function sendChat() {
   const ta = document.getElementById("chatQ"), q = ta ? ta.value.trim() : "", imgs = chatImgs.slice();
   if (!q && !imgs.length) return toast("Écrivez une question ou ajoutez une capture 📷");
   if (chatBusy) return;
+  setDraft(""); if (ta) ta.value = "";
   if (DEMO_ONLY || VISITE) {   // démo : pas d'appel à l'IA, une invitation à essayer pour de vrai
     chat.push({ role: "user", text: q, imgs }, { role: "assistant", err: "Dans la démo, le coach montre des exemples. Pour une vraie réponse, personnalisée avec vos clients, créez votre compte : la version gratuite est sans carte, le coach est inclus dans le Pro.", demoCta: true });
     chatImgs = []; render(); scrollChat(); return;
@@ -9020,8 +9029,11 @@ const actions = {
     const ta = document.getElementById("chatQ"); ta.value = `Améliore ce message (${lab.toLowerCase()}), en gardant un ton naturel et sans pression : « ${t} »`; ta.focus();
   },
   chatIdea: el => { if (tab !== "coach") { tab = "coach"; render(); window.scrollTo(0, 0); } const ta = document.getElementById("chatQ"), aborder = /^Comment l'aborder/.test(el.textContent);
-    if (aborder) { const f = document.getElementById("chatFile"); if (f && !chatImgs.length) f.click(); }   // « Comment l'aborder ? » : on ouvre directement les photos pour son profil
-    ta.value = el.dataset.q || (aborder ? "Comment l'aborder ? Voici son profil. Ce que je sais d'elle : " : el.textContent); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); },
+    if (aborder && !ta.value.trim()) { const f = document.getElementById("chatFile"); if (f && !chatImgs.length) f.click(); }   // « Comment l'aborder ? » : on ouvre directement les photos pour son profil
+    const add = el.dataset.q || (aborder ? "Comment l'aborder ? Voici son profil. Ce que je sais d'elle : " : el.textContent), cur = ta.value.trim();
+    // une suggestion touchée sans faire exprès n'efface jamais ce qui est déjà écrit : elle s'ajoute à la suite
+    ta.value = !cur ? add : cur.includes(add.trim()) ? ta.value : cur + "\n" + add; setDraft(ta.value);
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.dispatchEvent(new Event("input", { bubbles: true })); },
   fbUp: el => sendFb(+el.dataset.i, 1, "utile"),
   fbDown: el => { const m = chat[+el.dataset.i]; if (m) { m.fbAsk = true; render(); } },
   fbReason: el => sendFb(+el.dataset.i, -1, el.dataset.r),
@@ -9455,6 +9467,7 @@ document.addEventListener("submit", ev => {
 });
 document.addEventListener("input", ev => {
   const t = ev.target;
+  if (t.id === "chatQ") { setDraft(t.value); return; }
   if (t.id === "lfQ") { lfQ = t.value; const box = document.getElementById("lfRes"); if (box) { const tmp = document.createElement("div"); tmp.innerHTML = loyaltyHTML(); const nb = tmp.querySelector("#lfRes"); box.innerHTML = nb ? nb.innerHTML : ""; } return; }
   if (t.id === "search") {
     query = t.value; const pos = t.selectionStart; render();
@@ -9558,7 +9571,7 @@ document.addEventListener("change", ev => {
   else return;
   save(); toast("Réglage enregistré ✅");
 });
-document.addEventListener("keydown", ev => { if (ev.target.id === "chatQ" && ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); sendChat(); } });
+document.addEventListener("keydown", ev => { if (ev.target.id === "chatQ" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && !matchMedia("(pointer: coarse)").matches) { ev.preventDefault(); sendChat(); } });
 document.getElementById("importFile").addEventListener("change", async ev => {
   const file = ev.target.files[0]; ev.target.value = "";
   if (!file) return;
