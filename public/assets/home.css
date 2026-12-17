@@ -701,3 +701,36 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
 .pq-sub{margin:10px 2px 0;font-size:.86rem;color:var(--ink-2)}
 @media(max-width:620px){.pq{padding:14px 12px 12px;border-radius:24px}.pq-pep{width:38px;height:38px}.pq-f,.pq-res{grid-template-columns:1fr}.pq-me{flex-direction:column}.pq-me .btn{justify-content:center}.pq-dots{display:none}}
 @media(prefers-reduced-motion:reduce){.pq-pep,.pq-eyes,.pq-say.in,.pq-body.in{animation:none}}
+
+/* ---------- 17/12 · Développement commercial à 360° ---------- */
+.d3top{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,64px);align-items:center;text-align:left}
+.d3top h2{margin:8px 0 12px}.d3top p{color:var(--ink-2)}
+.d3leg{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.d3leg li{display:flex;gap:10px;align-items:flex-start;font-size:.95rem;color:var(--ink-2)}.d3leg b{color:var(--ink)}
+.d3leg i{flex:0 0 auto;width:12px;height:12px;margin-top:5px;border-radius:50%}
+.d3vis{display:grid;place-items:center}.d3ring{width:100%;max-width:400px;height:auto;font-family:inherit}
+.d3grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:clamp(26px,4vw,44px)}
+.d3grid article{padding:22px;border-radius:22px;background:rgba(255,255,255,.66);box-shadow:0 0 0 1px rgba(32,33,36,.06),0 18px 40px -30px rgba(32,33,36,.3);text-align:left}
+.d3i{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--o-soft,#FFF0E6);color:var(--o-text,#D45F1E);font-style:normal}
+.d3i svg{width:21px;height:21px}
+.d3grid h3{margin:12px 0 6px;font-size:1.02rem;font-weight:650;letter-spacing:-.02em}
+.d3grid p{margin:0;font-size:.9rem;line-height:1.5;color:var(--ink-2)}
+@media(max-width:860px){.d3top{grid-template-columns:1fr}.d3vis{order:-1}.d3ring{max-width:300px}.d3grid{grid-template-columns:1fr 1fr;gap:10px}.d3grid article{padding:16px 14px}.d3grid h3{font-size:.95rem}.d3grid p{font-size:.84rem}}
+@media(max-width:480px){.d3grid{grid-template-columns:1fr}}
+@media(max-width:860px){.d3grid{grid-template-columns:1fr;gap:8px}.d3grid article{display:grid;grid-template-columns:42px 1fr;column-gap:12px;padding:14px;border-radius:18px}
+  .d3grid .d3i{grid-row:span 2}.d3grid h3{margin:0 0 3px}.d3ring{max-width:260px}}
+
+/* ---------- 17/12 · iPhone : cartes côte à côte, à faire glisser (.sw) ---------- */
+.swdots{display:none}
+@media(max-width:760px){
+  .sw{display:flex!important;flex-wrap:nowrap;gap:10px!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 20px;
+    margin-left:-20px!important;margin-right:-20px!important;padding:4px 20px 16px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .sw::-webkit-scrollbar{display:none}
+  .sw>*{flex:0 0 84%;max-width:340px;scroll-snap-align:start;margin:0!important}
+  .o4.sw>*{flex-basis:62%}
+  .sw.d3grid article{display:block;padding:20px;border-radius:22px}.sw.d3grid h3{margin:12px 0 6px}
+  .sw.price3>*{flex-basis:86%}
+  .swdots{display:flex;justify-content:center;gap:6px;margin:2px 0 6px}
+  .swdots i{width:6px;height:6px;border-radius:99px;background:rgba(32,33,36,.18);transition:width .25s,background .25s}
+  .swdots i.on{width:18px;background:var(--orange,#F47732)}
+}

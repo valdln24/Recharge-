@@ -331,3 +331,24 @@
   }
   s1();
 })();
+
+/* 17/12 · iPhone : les rangées de cartes (.sw) se font glisser du doigt, avec des points qui suivent */
+(function () {
+  var mq = matchMedia("(max-width:760px)");
+  document.querySelectorAll(".sw").forEach(function (box) {
+    var n = box.children.length; if (n < 2) return;
+    var dots = document.createElement("div"); dots.className = "swdots"; dots.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < n; i++) dots.appendChild(document.createElement("i"));
+    box.parentNode.insertBefore(dots, box.nextSibling);
+    var upd = function () {
+      if (!mq.matches) return;
+      var c = box.children, best = 0, bd = 1e9, x = box.getBoundingClientRect().left + 20;
+      for (var j = 0; j < c.length; j++) { var d = Math.abs(c[j].getBoundingClientRect().left - x); if (d < bd) { bd = d; best = j; } }
+      dots.querySelectorAll("i").forEach(function (d, j) { d.classList.toggle("on", j === best); });
+    };
+    box.addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd); upd();
+    // Tarifs : on arrive sur l'offre Pro (au milieu)
+    if (box.classList.contains("price3") && mq.matches) requestAnimationFrame(function () { var pro = box.querySelector('[data-t="pro"]'); if (pro) { box.scrollLeft = pro.offsetLeft - 20; upd(); } });
+  });
+})();
+
