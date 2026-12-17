@@ -578,3 +578,25 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
   .n5c{padding:20px;border-radius:22px}
   .shot{padding:5px;border-radius:16px}.shot img{border-radius:11px}
 }
+
+/* 17/12 · plan du jour (exemple) et tableau de bord d'équipe (exemple) */
+.n5plan,.n5board{padding:22px;border-radius:26px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:0 40px 80px -46px rgba(120,40,0,.5),0 0 0 1px rgba(32,33,36,.05);text-align:left}
+.n5q{display:block;font-size:1.02rem;margin-bottom:10px}
+.n5t{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.n5t span{padding:9px 14px;border-radius:99px;background:#F6F1EC;font-weight:700;font-size:.88rem;color:#5f6368}
+.n5t span.on{background:#F47732;color:#fff}
+.n5row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(32,33,36,.07)}
+.n5row i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#FFF0E6;color:#E0601C;font-style:normal;font-weight:800;font-size:.9rem}
+.n5row span{flex:1;min-width:0}.n5row b{display:block;font-size:.98rem}.n5row small{display:block;color:#B4541F;font-weight:650;font-size:.82rem}
+.n5row em{flex:none;font-style:normal;font-size:.76rem;font-weight:800;padding:6px 10px;border-radius:99px;background:#202124;color:#fff}
+.n5team{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start}
+.n5bh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.n5bh b{font-size:1.02rem}.n5bh span{font-size:.8rem;color:#5f6368;font-weight:650}
+.n5bar{display:flex;gap:3px;height:10px;border-radius:10px;overflow:hidden}.n5bar i{display:block;border-radius:10px}
+.n5leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 14px;font-size:.82rem;font-weight:700}
+.n5leg span{display:inline-flex;align-items:center;gap:6px}.n5leg i{width:8px;height:8px;border-radius:50%}
+.n5big{padding:14px 16px;border-radius:18px;background:#FFF0E6;margin-bottom:10px}
+.n5big b{display:block;font-size:1.9rem;letter-spacing:-.04em;color:#D9581A;line-height:1.1}.n5big span{font-size:.86rem;font-weight:650;color:#5f6368}
+.n5g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.n5g div{padding:12px 14px;border-radius:16px;background:#fff;border:1px solid rgba(32,33,36,.06)}
+.n5g b{display:block;font-size:1.3rem;letter-spacing:-.03em;line-height:1.15}.n5g span{display:block;font-size:.82rem;font-weight:700}.n5g small{display:block;font-size:.74rem;color:#80868b;margin-top:2px}
+@media (max-width:860px){.n5team{grid-template-columns:1fr}.n5row em{display:none}}

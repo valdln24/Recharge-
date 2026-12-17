@@ -2862,10 +2862,14 @@ function tcPlanToday(T, e) {
   const rows = P.slice().sort((a, b) => (td(b).tot ? td(b).done / td(b).tot : -1) - (td(a).tot ? td(a).done / td(a).tot : -1) || td(b).done - td(a).done).map(x => { const t = td(x), pc = t.tot ? Math.min(100, Math.round(100 * t.done / t.tot)) : 0;
     const acts = [["rel", "relance", "relances"], ["dev", "prospection", "prospections"], ["hot", "contact chaud", "contacts chauds"], ["nc", "nouveau contact", "nouveaux contacts"], ["rec", "reco", "recos"]].filter(([k]) => t[k]).map(([k, a, b]) => plural(t[k], a, b));
     return `<button class="pt-r" data-act="tmDetail" data-e="${esc(x.email)}"><span class="pt-n"><b>${esc(x.me ? "Moi" : tmName(x.email))}</b><small>${acts.length ? esc(acts.join(" · ")) : t.tot ? "aucune action encore" : "plan pas encore ouvert"}</small></span>
-      <span class="pt-p"><span class="pt-b"><i style="width:${pc}%" class="${pc >= 100 ? "ok" : ""}"></i></span><small class="num">${t.tot ? `${t.done}/${t.tot}` : "–"}</small></span></button>`; }).join("");
+      <span class="pt-p"><span class="pt-b"><i style="width:${pc}%" class="${pc >= 100 ? "ok" : ""}"></i></span><small class="num">${t.tot ? `${t.done}/${t.tot}` : "–"}</small></span></button>`; });
+  /* 17/12 : page Équipe plus courte. 4 chiffres et 3 personnes d'abord, le reste derrière « Voir les autres ». */
+  const K = [[`${fin.length}/${n}`, "plans terminés"], [started.length, "en cours"], [none.length, "pas commencés"], [sum("done"), "actions faites"], [sum("rel"), "relances"], [sum("dev"), "prospections"], [sum("hot"), "contacts chauds"], [sum("nc"), "nouveaux contacts"]].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`);
+  const more = rows.length > 3;
   return `<div class="tc-h">Plan du jour, en direct <em>${fin.length}/${n} terminés</em></div>
-    <div class="pt-k">${[[`${fin.length}/${n}`, "plans terminés"], [started.length, "en cours"], [none.length, "pas commencés"], [sum("done"), "actions faites"], [sum("rel"), "relances"], [sum("dev"), "prospections"], [sum("hot"), "contacts chauds"], [sum("nc"), "nouveaux contacts"]].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
-    <div class="card list pt">${rows}</div>`;
+    <div class="pt-k">${(more ? K.slice(0, 4) : K).join("")}</div>
+    <div class="card list pt">${rows.slice(0, 3).join("")}</div>
+    ${more ? `<div class="pr-more" hidden><div class="pt-k">${K.slice(4).join("")}</div><div class="card list pt">${rows.slice(3).join("")}</div></div><button class="btn soft pr-morebtn" data-act="prMore" data-n="${rows.length - 3}">Voir les autres (${rows.length - 3})</button>` : ""}`;
 }
 function tcPriority(T, e, me) { return tcPrioHTML(tcPrioList(T, e)); }
 /* Indicateurs d'équipe sur 7, 30 ou 90 jours, comparés à la période d'avant (calculés par le serveur : stats.per, des totaux seulement) */
@@ -9956,7 +9960,7 @@ const actions = {
   period: el => { period = el.dataset.p; render(); },
   kpiP: el => { kpiP = el.dataset.p; kpiInfo = null; const y = scrollY; render(); window.scrollTo(0, y); },
   kpiInfo: el => { kpiInfo = kpiInfo === el.dataset.k ? null : el.dataset.k; const y = scrollY; render(); window.scrollTo(0, y); },
-  prMore: el => { const m = el.previousElementSibling; if (!m) return; const open = m.hidden; m.hidden = !open; el.textContent = open ? "Voir moins" : `Voir les autres (${m.children.length})`; },
+  prMore: el => { const m = el.previousElementSibling; if (!m) return; const open = m.hidden; m.hidden = !open; el.textContent = open ? "Voir moins" : `Voir les autres (${el.dataset.n || m.children.length})`; },
   csaysGo: el => { openCard = el.dataset.k; render(); setTimeout(() => { const c = document.querySelector(`article[data-k="${CSS.escape(el.dataset.k)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); },
   pepTap: el => { el.classList.remove("boing"); void el.offsetWidth; el.classList.add("boing"); pepSay(el); },
   brfCoachQ: el => { closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector("#chatForm textarea, #chatForm input[type=text], #chatQ"); if (i) { i.value = el.dataset.q; i.focus(); } }, 120); },

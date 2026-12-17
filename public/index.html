@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/site.css?v=27">
 <link rel="stylesheet" href="/assets/motion.css?v=3">
 
-<link rel="stylesheet" href="/assets/home.css?v=29">
+<link rel="stylesheet" href="/assets/home.css?v=30">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://getrecharge.fr/#org", "name": "Recharge", "url": "https://getrecharge.fr/", "logo": "https://getrecharge.fr/apple-touch-icon.png"}, {"@type": "WebSite", "@id": "https://getrecharge.fr/#site", "url": "https://getrecharge.fr/", "name": "Recharge", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}}, {"@type": "SoftwareApplication", "name": "Recharge", "url": "https://getrecharge.fr/app/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web (téléphone, ordinateur)", "inLanguage": "fr-FR", "publisher": {"@id": "https://getrecharge.fr/#org"}, "description": "Appli pour les vendeuses et vendeurs en vente directe : calcule quand chaque client arrive au bout de son produit et prépare le message de relance WhatsApp."}]}</script>
 </head>
 <body class="home">
@@ -86,7 +86,7 @@
     <!-- 17/12 : l'appli sur ordinateur et sur téléphone, sans cadre d'appareil (captures du compte d'exemple) -->
     <div class="h4stage" aria-label="Recharge sur ordinateur et sur téléphone">
       <div class="h4mac"><img src="/img/captures/hero-mac.webp?v=2" width="2720" height="1700" alt="Recharge sur ordinateur : le plan du jour, Pépite, les chiffres et la semaine" decoding="async" fetchpriority="high"></div>
-      <div class="h4ph"><img src="/img/captures/hero-iphone.webp?v=1" width="780" height="1600" alt="Recharge sur téléphone : 12 actions dans le plan du jour" decoding="async"></div>
+      <div class="h4ph"><img src="/img/captures/hero-iphone.webp?v=2" width="780" height="1600" alt="Recharge sur téléphone : 14 actions dans le plan du jour" decoding="async"></div>
     </div>
     <ul class="h4facts">
       <li><b><span data-prix="trialDays">14</span> jours</b><span>offerts pour essayer</span></li>
@@ -189,7 +189,22 @@
 
 <!-- ---------- Pépite ---------- -->
 <!-- ---------- 17/12 : accueil court. Vos contacts en 3 étapes, l'équipe, le planning, puis l'IA et les prix ---------- -->
-<section class="s3 n5" id="parcours"><div class="wrap">
+<section class="s3 n5" id="plan"><div class="wrap">
+  <div class="n5split">
+    <div class="rv"><span class="k">Chaque matin</span><h2>Vous dites votre temps. Recharge fait votre plan.</h2><p>15 minutes ou une heure : Recharge choisit les bonnes personnes à contacter, dans le bon ordre, avec le message prêt. Vous ne perdez plus aucune relance.</p>
+      <ul class="n5li"><li>Qui contacter en premier, et pourquoi</li><li>Le message déjà écrit, à votre ton</li><li>Ce qui n’est pas fait revient le lendemain</li></ul></div>
+    <div class="n5plan rv" aria-label="Exemple de plan du jour">
+      <b class="n5q">Combien de temps aujourd’hui ?</b>
+      <div class="n5t"><span>15 min</span><span class="on">30 min</span><span>45 min</span><span>1 h</span></div>
+      <div class="n5row"><i>1</i><span><b>Justine Vincent</b><small>Complément alimentaire terminé depuis 20 jours</small></span><em>Message prêt</em></div>
+      <div class="n5row"><i>2</i><span><b>Delphine Faure</b><small>Shampoing terminé depuis 6 jours</small></span><em>Message prêt</em></div>
+      <div class="n5row"><i>3</i><span><b>Sarah Mathieu</b><small>Complément alimentaire terminé depuis 6 jours</small></span><em>Message prêt</em></div>
+      <small class="n5ex" style="text-align:center">Exemple, données fictives</small>
+    </div>
+  </div>
+</div></section>
+
+<section class="s3 n5" id="parcours" style="padding-top:0"><div class="wrap">
   <div class="hd rv"><span class="k">Vos contacts</span><h2>Du premier client à la recommandation.</h2><p>Trois étapes, dans l’ordre. Recharge vous dit quoi faire à chacune.</p></div>
   <div class="n5steps">
     <article class="n5c rv"><span class="n5n">1</span><h3>Mes premiers clients</h3><p>Notez une vente, à la voix ou à la main. Recharge calcule la fin du produit et vous prévient 5 jours avant, message prêt.</p>
@@ -206,13 +221,21 @@
 
 <section class="s3 n5" id="equipe" style="padding-top:0"><div class="wrap">
   <div class="hd rv"><span class="k">Votre équipe</span><h2>Vous savez qui suivre, et pourquoi.</h2><p>Le plan du jour de chacun, en direct. Vous voyez les chiffres de votre équipe, jamais les clients des autres.</p></div>
-  <figure class="shot rv"><img src="/img/captures/eq-dash.webp?v=1" width="2720" height="1700" alt="Tableau de bord d'une équipe d'exemple : actifs aujourd'hui, plans terminés, montant rapporté, plan du jour en direct" loading="lazy" decoding="async"></figure>
-  <ul class="n5kpi rv">
-    <li><b>19/31</b><span>actifs aujourd’hui</span></li>
-    <li><b>172</b><span>plans du jour terminés en 7 jours</span></li>
-    <li><b>4 321 €</b><span>rapportés ce mois</span></li>
-    <li><b>41</b><span>relances faites aujourd’hui</span></li>
-  </ul>
+  <div class="n5team">
+    <figure class="shot rv"><img src="/img/captures/eq-dash.webp?v=1" width="2720" height="1700" alt="Tableau de bord d'une équipe d'exemple : actifs aujourd'hui, plans terminés, montant rapporté, plan du jour en direct" loading="lazy" decoding="async"></figure>
+    <div class="n5board rv" aria-label="Exemple de tableau de bord d'équipe">
+      <div class="n5bh"><b>Tableau de bord</b><span>31 personnes</span></div>
+      <div class="n5bar"><i style="flex:21;background:#52A866"></i><i style="flex:7;background:#F0A23B"></i><i style="flex:3;background:#D9534F"></i></div>
+      <div class="n5leg"><span><i style="background:#52A866"></i>21 actifs</span><span><i style="background:#F0A23B"></i>7 à accompagner</span><span><i style="background:#D9534F"></i>3 décrochent</span></div>
+      <div class="n5big"><b>4 321 €</b><span>rapportés par Recharge ce mois</span></div>
+      <div class="n5g">
+        <div><b>68 %</b><span>d’activité</span><small>21 sur 31 actifs en 7 jours</small></div>
+        <div><b>79 %</b><span>de régularité</span><small>172 plans terminés sur 217</small></div>
+        <div><b>341</b><span>prospections (7 j)</span><small>11 par personne</small></div>
+        <div><b>183</b><span>relances clients (7 j)</span><small>5,9 par personne</small></div>
+      </div>
+    </div>
+  </div>
   <p class="n5ex">Équipe d’exemple, chiffres fictifs.</p>
   <div class="n5two">
     <article class="n5c rv"><h3>Qui accompagner en priorité</h3><p>Pépite classe vos partenaires : urgent, cette semaine, à surveiller. Avec la raison chiffrée, un conseil, et le bouton pour lui écrire ou prévoir un point.</p>
