@@ -23,6 +23,8 @@
   // ],
   // Compteur d'échanges avec le coach IA (3 gratuits par mois) : créé automatiquement à la mise en ligne
   // Base des comptes (si aucune base D1 n'est branchée) : créée automatiquement à la mise en ligne
+  // IA de Cloudflare (Workers AI) : la voix de Pépite, de la parole au texte (worker/voice.js, Whisper)
+  "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }, { "name": "STORE", "class_name": "Store" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }, { "tag": "v2", "new_sqlite_classes": ["Store"] }],
   // Les fichiers .sql (tables des comptes) sont lus par le serveur

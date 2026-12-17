@@ -1844,6 +1844,15 @@ body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
 .btn .micic{vertical-align:-3px;margin:0 2px}
 .sx-mic .micic{width:22px;height:22px}
 .sx-mic.listening .micic{color:#fff}
+/* Voix de Pépite (17/12) : enregistrement en cours dans la barre du coach, et pendant que Pépite écrit */
+.ai-bar.vrec{box-shadow:0 0 0 2px rgba(230,57,70,.55),0 10px 30px -12px rgba(230,57,70,.45)!important}
+.ai-bar.vrec textarea::placeholder{color:#d23a46;opacity:1}
+.ai-bar.vrec .ai-mic{background:#e63946!important;color:#fff!important}
+.ai-bar.vbusy textarea::placeholder{color:var(--orange);opacity:1}
+.ai-bar.vbusy .ai-send{opacity:.5}
+.vn.vn-busy .vn-dot{background:var(--orange);animation:none}
+.vn.vn-busy .vn-wave i{opacity:.35}
+.sx-mic.busy{opacity:.5;pointer-events:none}
 </style>
 </head>
 <body>
@@ -7226,8 +7235,34 @@ function openTheme(th) {
 let chat = [], chatImgs = [], chatBusy = false, coachMoreOpen = false;
 /* Parler à Pépite et l'écouter (16/12) : dictée du navigateur dans la barre d'écriture (sinon le micro du clavier),
    lecture à voix haute de ses réponses par la voix du téléphone (gratuit, rien n'est envoyé ailleurs). */
-let chatRec = null, chatSpeaking = -1;
+let chatRec = null, chatSpeaking = -1, chatVR = false, chatVRBusy = false, chatVRT = null;
+/* Micro du coach, façon assistant IA (17/12) : un appui = Pépite écoute ; la flèche envoie ; un 2e appui sur le micro = le texte s'écrit pour être corrigé */
+function chatMicUI() {
+  const f = document.getElementById("chatForm"), ta = document.getElementById("chatQ"), b = document.querySelector(".ai-mic");
+  if (f) { f.classList.toggle("vrec", chatVR); f.classList.toggle("vbusy", chatVRBusy); }
+  if (b) b.classList.toggle("on", chatVR || !!chatRec);
+  if (ta) ta.placeholder = chatVR ? "Je vous écoute… touchez la flèche pour envoyer" : chatVRBusy ? COACH_NAME + " écrit ce que vous avez dit…" : (chat.length ? "Votre message…" : "Posez votre question…");
+}
+async function chatVoiceFinish(send) {
+  if (!chatVR) return; chatVR = false; chatVRBusy = true; clearTimeout(chatVRT); chatMicUI();
+  let t = "";
+  try { const b = await vrStop(true); if (b) t = await vrText(b); } catch (e) { toast(e.message); }
+  chatVRBusy = false;
+  const ta = document.getElementById("chatQ");
+  if (t) { const v = ((ta ? ta.value : chatDraft) || "").trim(); setDraft((v ? v + " " : "") + t); if (ta) { ta.value = chatDraft; ta.dispatchEvent(new Event("input", { bubbles: true })); } }
+  chatMicUI();
+  if (send) { if (t) sendChat(); else toast("Je n'ai rien entendu. Réessayez, ou écrivez."); }
+}
 function chatMicToggle() {
+  if (chatVR) return chatVoiceFinish(false);
+  if (chatVRBusy) return;
+  if (voiceAI()) {
+    if (chatSpeaking >= 0) chatSpeakStop();
+    chatVR = true; chatMicUI();
+    vrStart().then(() => { if (!chatVR) return vrStop(false); chatVRT = setTimeout(() => chatVoiceFinish(false), 180000); })
+      .catch(() => { chatVR = false; chatMicUI(); toast("Autorisez le micro pour Recharge (réglages du téléphone), ou écrivez."); });
+    return;
+  }
   if (chatRec) { try { chatRec.stop(); } catch (e) {} return; }
   const ta = document.getElementById("chatQ"); if (!ta) return;
   if (!SR) { ta.focus(); return toast("Touchez le micro de votre clavier pour parler à " + COACH_NAME + "."); }
@@ -7589,9 +7624,9 @@ function viewCoach() {
   /* Le coach IA, façon assistant moderne : une sphère vivante, une phrase d'accueil, des suggestions, une barre d'écriture en pilule.
      Pas d'encadré : la conversation se lit directement sur la page. L'ancienne mise en page (.cx-hero, .chatbox) reste en CSS. */
   const box = `${chatImgs.length ? `<div class="chatimgs">${chatImgs.map((x, k) => `<div class="chatimg"><img src="${x}" alt="Capture à envoyer"><button data-act="chatImgX" data-k="${k}" aria-label="Retirer la capture">${I.x}</button></div>`).join("")}</div>` : ""}
-    <form id="chatForm" class="ai-bar"><label class="ai-ic chatpic" title="Ajouter une photo : son profil, la conversation" aria-label="Ajouter une photo">${CX.plus}<input type="file" id="chatFile" accept="image/*" multiple class="hidden"></label>
-      <textarea id="chatQ" rows="1" placeholder="${msgs.length ? "Votre message…" : "Posez votre question…"}">${esc(chatDraft)}</textarea>
-      <button type="button" class="ai-ic ai-mic${chatRec ? " on" : ""}" data-act="chatMic" aria-label="Parler à ${COACH_NAME}" title="Parler au lieu d'écrire">${CX.mic}</button>
+    <form id="chatForm" class="ai-bar${chatVR ? " vrec" : ""}${chatVRBusy ? " vbusy" : ""}"><label class="ai-ic chatpic" title="Ajouter une photo : son profil, la conversation" aria-label="Ajouter une photo">${CX.plus}<input type="file" id="chatFile" accept="image/*" multiple class="hidden"></label>
+      <textarea id="chatQ" rows="1" placeholder="${chatVR ? "Je vous écoute… touchez la flèche pour envoyer" : chatVRBusy ? COACH_NAME + " écrit ce que vous avez dit…" : msgs.length ? "Votre message…" : "Posez votre question…"}">${esc(chatDraft)}</textarea>
+      <button type="button" class="ai-ic ai-mic${chatRec || chatVR ? " on" : ""}" data-act="chatMic" aria-label="Parler à ${COACH_NAME}" title="Parler au lieu d'écrire">${CX.mic}</button>
       <button class="chatgo ai-send" type="submit" aria-label="Envoyer" ${chatBusy ? "disabled" : ""}>${CX.send}</button></form>`;
   const chips = list => `<div class="ai-chips">${list.map(q => `<button data-act="chatIdea">${esc(q)}</button>`).join("")}</div>`;
   let h = `<section class="cx ai${msgs.length ? " on" : ""}">`;
@@ -7775,6 +7810,8 @@ function activitySummary() {
   return L.join("\n").slice(0, 2600);
 }
 async function sendChat() {
+  if (chatVR) return chatVoiceFinish(true);   // on parlait : la voix part en texte, puis le message est envoyé
+  if (chatVRBusy) return;
   const ta = document.getElementById("chatQ"), q = ta ? ta.value.trim() : "", imgs = chatImgs.slice();
   if (!q && !imgs.length) return toast("Écrivez une question ou ajoutez une capture 📷");
   if (chatBusy) return;
@@ -8597,8 +8634,8 @@ function openVoice() {
     <p class="lede" style="margin-top:8px">Une vente, une rencontre, un partenaire, un rappel, une page à ouvrir ou une question : parlez comme d'habitude, ${COACH_NAME} range tout au bon endroit.</p>
     <div class="sx-ex">${["Julie a pris 2 thés détox hier", "Rappelle-moi d'appeler Karim jeudi", "Relance Julie en mars", "J'ai rencontré Léa au marché, intéressée par la crème", "J'ai un nouveau partenaire qui s'appelle Mathieu, rattaché à moi", "Je viens de rencontrer Paul, il est chaud, note-le", "Comment je crée une équipe ?", "Trouve-moi les réglages", "Je lui écris quoi pour relancer sans déranger ?"].map(t => `<button type="button" data-act="saisieEx">${esc(t)}</button>`).join("")}</div>
     <div class="sx-in"><textarea class="input" id="voiceText" rows="3" placeholder="ex. : Julie a pris 2 thés détox hier" aria-label="Ce que vous voulez dire à Pépite"></textarea>
-      ${SR ? `<button class="sx-mic" data-act="voiceStart" id="voiceGo" aria-label="Dicter">${VOXSVG}</button>` : ""}</div>
-    ${SR ? "" : `<p class="hint" style="margin:6px 0 0">Astuce : le micro 🎙️ de votre clavier marche très bien.</p>`}
+      ${SR || voiceAI() ? `<button class="sx-mic" data-act="voiceStart" id="voiceGo" aria-label="Dicter">${VOXSVG}</button>` : ""}</div>
+    ${SR || voiceAI() ? "" : `<p class="hint" style="margin:6px 0 0">Astuce : le micro 🎙️ de votre clavier marche très bien.</p>`}
     <div class="sx-prev" id="saisiePrev"><p class="hint" style="margin:0">Ce que ${COACH_NAME} comprend s'affiche ici, pendant que vous parlez.</p></div>
     <button class="btn orange" id="saisieSave" style="margin-top:12px" data-act="saisieSave" disabled>Enregistrer</button>
     <button class="linkbtn" data-act="saisieForm">Remplir le formulaire classique</button>`);
@@ -8609,12 +8646,52 @@ function openVoice() {
 /* ---------- Note vocale (16/12) : un appui sur « Dicter » et Pépite écoute tout de suite, comme un message vocal ----------
    Onde qui bouge avec la voix, minuteur, texte qui s'écrit en direct ; Envoyer = ce que Pépite a compris, puis Enregistrer.
    Rien n'est enregistré ni envoyé ailleurs : la dictée est celle du navigateur. Sans dictée (appli d'écran d'accueil sur iPhone) : l'ancienne fenêtre et le micro du clavier. */
+/* ---------- La voix de Pépite (17/12) : comme un assistant IA ----------
+   On touche le micro, on parle, on touche « Envoyer » : la voix est enregistrée (MediaRecorder), envoyée à Recharge
+   (POST /api/voice, compte connecté), mise en texte par Whisper chez Cloudflare (rien n'est gardé), puis le texte part.
+   Marche partout, même dans l'appli d'écran d'accueil de l'iPhone. Sans compte, en démo ou si le serveur refuse : l'ancienne dictée. */
+const VREC = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+let voiceOff = false, vr = null;
+const voiceAI = () => VREC && !voiceOff && !DEMO && !!(session && session.token);
+const voiceHint = () => { const seen = new Set(), out = [];
+  [...(S.clients || []), ...(S.prospects || []), ...(S.contacts || [])].forEach(c => { const n = String(c.name || "").trim(); if (n && !seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); out.push(n); } });
+  const pr = (S.products || []).map(x => x && x.name).filter(Boolean).slice(0, 30);
+  return (out.slice(0, 70).join(", ") + (pr.length ? ". Produits : " + pr.join(", ") : "")).slice(0, 600); };
+async function vrStart() {
+  const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || "";
+  let rec; try { rec = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined); } catch (e) { rec = new MediaRecorder(st); }
+  const o = { stream: st, rec, chunks: [], mime: rec.mimeType || mime || "audio/mp4" };
+  rec.ondataavailable = e => { if (e.data && e.data.size) o.chunks.push(e.data); };
+  rec.start(1000); vr = o; return o;
+}
+function vrStop(keep) {
+  const o = vr; vr = null; if (!o) return Promise.resolve(null);
+  return new Promise(res => {
+    let fin = false; const done = () => { if (fin) return; fin = true; try { o.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      res(keep && o.chunks.length ? new Blob(o.chunks, { type: String(o.mime).split(";")[0] || "audio/mp4" }) : null); };
+    if (o.rec.state === "inactive") return done();
+    o.rec.onstop = done; setTimeout(done, 2500);
+    try { o.rec.stop(); } catch (e) { done(); }
+  });
+}
+async function vrText(blob) {
+  const hd = { "Content-Type": blob.type || "audio/mp4", "X-Recharge-Device": deviceId() };
+  try { hd["X-Hint"] = encodeURIComponent(voiceHint()); } catch (e) {}
+  if (session && session.token) hd.Authorization = "Bearer " + session.token;
+  let r; try { r = await fetch(new URL("../api/voice", location.href), { method: "POST", headers: hd, body: blob }); }
+  catch (e) { throw new Error("Pas de connexion internet : le message vocal n'est pas parti."); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 503 || r.status === 404 || r.status === 415) voiceOff = true;   // pas branché ici : retour à la dictée du téléphone
+  if (!r.ok) throw new Error(d.error || "Pépite n'a pas pu écouter ce message. Réessayez.");
+  return String(d.text || "").trim();
+}
 let vn = null;
 const VN_BARS = 34;
 const VN_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const vnSvg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 function openVoiceNote() {
-  if (!SR) return openVoice();
+  if (!SR && !voiceAI()) return openVoice();
   openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>${COACH_NAME} vous écoute</span></h3>${closeBtn}</div>
     <p class="lede" style="margin-top:6px">Parlez comme dans un message vocal : une vente, une rencontre, un rappel, une question…</p>
     <div class="vn"><span class="vn-dot"></span><div class="vn-wave" id="vnWave">${"<i></i>".repeat(VN_BARS)}</div><b class="vn-t" id="vnTime">0:00</b></div>
@@ -8626,11 +8703,17 @@ function openVoiceNote() {
 }
 function vnStart() {
   vnStop();
-  vn = { base: "", cur: "", t0: Date.now(), on: true, sound: false, bump: 0, lv: new Array(VN_BARS).fill(0.06), last: 0, starts: 0, heard: false };
-  vnListen();
-  vn.timer = setInterval(() => { if (!vn) return; const s = Math.floor((Date.now() - vn.t0) / 1000), t = document.getElementById("vnTime"); if (t) t.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (s >= 180) vnSend(); }, 250);
-  vn.guard = setTimeout(() => { if (vn && !vn.heard) { vnWrite(); toast("La dictée ne marche pas ici : touchez le micro 🎙️ de votre clavier pour parler."); } }, 7000);
-  if (!VN_IOS && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+  vn = { base: "", cur: "", t0: Date.now(), on: true, sound: false, bump: 0, lv: new Array(VN_BARS).fill(0.06), last: 0, starts: 0, heard: false, ai: voiceAI() };
+  if (vn.ai) {   // la voix part chez Pépite quand on touche « Envoyer » ; l'onde suit le vrai niveau du micro
+    const me = vn;
+    const tx = document.getElementById("vnTxt"); if (tx) tx.innerHTML = `<span class="hint">Je vous écoute… touchez la flèche quand vous avez fini.</span>`;
+    vrStart().then(o => { if (vn !== me) return vrStop(false); me.heard = true;
+      try { const C = window.AudioContext || window.webkitAudioContext; me.ctx = new C(); me.an = me.ctx.createAnalyser(); me.an.fftSize = 512; me.ctx.createMediaStreamSource(o.stream).connect(me.an); me.buf = new Uint8Array(me.an.fftSize); } catch (e) {} })
+      .catch(() => { if (vn !== me) return; vnStop(); vnToForm(""); toast("Autorisez le micro pour Recharge (réglages du téléphone), ou écrivez."); });
+  } else vnListen();
+  vn.timer = setInterval(() => { if (!vn) return; const s = Math.floor((Date.now() - vn.t0) / 1000), t = document.getElementById("vnTime"); if (t) t.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (s >= 180 && !vn.sending) vnSend(); }, 250);
+  if (!vn.ai) vn.guard = setTimeout(() => { if (vn && !vn.heard) { vnWrite(); toast("La dictée ne marche pas ici : touchez le micro 🎙️ de votre clavier pour parler."); } }, 7000);
+  if (!vn.ai && !VN_IOS && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
     if (!vn) return st.getTracks().forEach(t => t.stop());
     try { vn.stream = st; const C = window.AudioContext || window.webkitAudioContext; vn.ctx = new C(); vn.an = vn.ctx.createAnalyser(); vn.an.fftSize = 512; vn.ctx.createMediaStreamSource(st).connect(vn.an); vn.buf = new Uint8Array(vn.an.fftSize); } catch (e) {}
   }).catch(() => {});
@@ -8667,9 +8750,24 @@ function vnStop() {
   clearInterval(v.timer); clearTimeout(v.guard); cancelAnimationFrame(v.raf);
   try { if (v.r) { v.r.onresult = v.r.onend = v.r.onerror = null; v.r.abort(); } } catch (e) {}
   try { if (v.stream) v.stream.getTracks().forEach(t => t.stop()); if (v.ctx) v.ctx.close(); } catch (e) {}
+  if (v.ai && vr && !v.sending) vrStop(false);
 }
 function vnToForm(text) { sheetSwap = true; openVoice(); const ta = document.getElementById("voiceText"); if (ta && text) { ta.value = text; saisiePreview(text); } }
-function vnSend() { const t = vnText(); vnStop(); if (!t) { vnToForm(""); return toast("Je n'ai rien entendu. Réessayez, ou écrivez."); } pepAct(t); }
+/* Mode IA : on garde l'enregistrement, Pépite écrit, puis le texte part (Envoyer) ou s'affiche pour être corrigé (Écrire) */
+async function vnAiDone(send) {
+  const v = vn; if (!v || v.sending) return; v.sending = true;
+  const tx = document.getElementById("vnTxt"); if (tx) tx.innerHTML = `<span class="hint">${COACH_NAME} écrit ce que vous avez dit…</span>`;
+  document.querySelectorAll(".vn-acts button").forEach(b => b.disabled = true);
+  const wv = document.querySelector(".vn"); if (wv) wv.classList.add("vn-busy");
+  let t = "", err = "";
+  try { const b = await vrStop(true); if (b) t = await vrText(b); } catch (e) { err = e.message; }
+  if (vn !== v) return;   // fenêtre fermée entre-temps
+  vnStop();
+  if (err) { vnToForm(""); return toast(err); }
+  if (!t) { vnToForm(""); return toast("Je n'ai rien entendu. Réessayez, ou écrivez."); }
+  if (send) pepAct(t); else vnToForm(t);
+}
+function vnSend() { if (vn && vn.ai) return vnAiDone(true); const t = vnText(); vnStop(); if (!t) { vnToForm(""); return toast("Je n'ai rien entendu. Réessayez, ou écrivez."); } pepAct(t); }
 /* 17/12 : la commande vocale agit. Ce qui est sûr est fait tout de suite (avec « Annuler ») ; le reste, Pépite (l'IA, en Pro) le lit en entier ;
    sans IA et pas sûr : le formulaire prérempli. */
 function pepAct(t) {
@@ -8677,10 +8775,10 @@ function pepAct(t) {
   vnToForm(t);
   if (sure || pepAI() || r.kind === "ask") return saveSaisie();
 }
-function vnWrite() { const t = vnText(); vnStop(); vnToForm(t); }
+function vnWrite() { if (vn && vn.ai) return vnAiDone(false); const t = vnText(); vnStop(); vnToForm(t); }
 /* Le micro s'arrête quand on réappuie, quand on ferme la fenêtre ou quand on quitte l'appli : jamais laissé ouvert */
 function stopMic(hard) {
-  if (hard) vnStop();
+  if (hard) { vnStop(); if (chatVR) { chatVR = false; vrStop(false); chatMicUI(); } if (formVR) { formVR = false; vrStop(false); } }
   try {
     if (!rec) return; const r = rec; rec = null;
     if (hard) { r.onresult = null; r.onerror = null; r.abort(); } else r.stop();
@@ -8689,7 +8787,23 @@ function stopMic(hard) {
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopMic(true); });
 window.addEventListener("pagehide", () => stopMic(true));
+/* Dans la fenêtre « Dites-le à Pépite » : micro = Pépite écoute, 2e appui = le texte s'ajoute (voix IA, 17/12) */
+let formVR = false;
+async function formVoice() {
+  const btn = document.getElementById("voiceGo"), inp = document.getElementById("voiceText");
+  if (formVR) {
+    formVR = false; if (btn) { btn.classList.remove("listening"); btn.classList.add("busy"); } if (inp) inp.placeholder = COACH_NAME + " écrit ce que vous avez dit…";
+    let t = ""; try { const b = await vrStop(true); if (b) t = await vrText(b); } catch (e) { toast(e.message); }
+    const i2 = document.getElementById("voiceText"), b2 = document.getElementById("voiceGo"); if (b2) b2.classList.remove("busy");
+    if (!i2) return; i2.placeholder = "ex. : Julie a pris 2 thés détox hier";
+    if (t) { i2.value = (i2.value.trim() ? i2.value.trim() + " " : "") + t; saisiePreview(i2.value); } else toast("Je n'ai rien entendu. Réessayez, ou écrivez.");
+    return;
+  }
+  formVR = true; if (btn) btn.classList.add("listening"); if (inp) inp.placeholder = "Je vous écoute… touchez le micro quand vous avez fini.";
+  vrStart().then(() => { if (!formVR) vrStop(false); }).catch(() => { formVR = false; const b = document.getElementById("voiceGo"); if (b) b.classList.remove("listening"); toast("Autorisez le micro pour Recharge (réglages du téléphone), ou écrivez."); });
+}
 function startListening() {
+  if (voiceAI()) return formVoice();
   if (!SR) return;
   if (rec) return stopMic(false);   // 2e appui = j'ai fini de parler
   const r = rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
@@ -9512,7 +9626,7 @@ const actions = {
   mapFilter: el => { mapFilter = el.dataset.f; render(); },
   mapCity: el => { if (window.__citySpot) { window.__citySpot(el.dataset.n); document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" }); } },
   voice: () => { openVoiceNote(); },
-  voiceRel: el => { sheetSwap = true; openVoice(); const ta = document.getElementById("voiceText"); if (ta) { ta.value = "Relancer " + el.dataset.n + " "; saisiePreview(ta.value); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } if (SR) setTimeout(() => startListening(), 150); },
+  voiceRel: el => { sheetSwap = true; openVoice(); const ta = document.getElementById("voiceText"); if (ta) { ta.value = "Relancer " + el.dataset.n + " "; saisiePreview(ta.value); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } if (SR || voiceAI()) setTimeout(() => startListening(), 150); },
   vnSend: () => vnSend(),
   vnWrite: () => vnWrite(),
   vnCancel: () => { vnStop(); closeSheet(); },

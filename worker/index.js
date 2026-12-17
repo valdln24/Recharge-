@@ -4,6 +4,7 @@
 // - Coach IA (worker/coach.js) : analyse une question ou une capture et propose une réponse.
 // Aucun secret dans ce fichier : RESEND_API_KEY et ANTHROPIC_API_KEY sont des secrets Cloudflare (Variables et secrets).
 
+import { transcribe, VoiceError } from "./voice.js";
 import { coach, CoachError, Quota, THEMES, PROMPT_VERSION, coachSettings } from "./coach.js";
 import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk, chargeFirstEuro, EXIT } from "./billing.js";
 import { importDocs, ImportError } from "./importer.js";
@@ -50,7 +51,7 @@ export default {
       res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
       return res;
     } catch (e) {
-      if (e instanceof HttpError || e instanceof CoachError || e instanceof ImportError || e instanceof BillingError || e instanceof PlaybookError) return json({ error: e.message }, e.status);
+      if (e instanceof HttpError || e instanceof VoiceError || e instanceof CoachError || e instanceof ImportError || e instanceof BillingError || e instanceof PlaybookError) return json({ error: e.message }, e.status);
       console.error("API", url.pathname, e && e.stack || e);   // visible dans Cloudflare › Observabilité
       return json({ error: "Une erreur est survenue. Réessayez dans un instant." }, 500);
     }
@@ -102,6 +103,13 @@ async function route(request, env, url, ctx) {
       return new Response(readable, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
     }
     return json(await coach(request, env, plan, who, ctx));
+  }
+  /* Note vocale (17/12) : l'audio part en texte (worker/voice.js), compte connecté obligatoire */
+  if (p === "/api/voice" && m === "POST") {
+    const origin = request.headers.get("Origin");
+    if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
+    if (!env.DB) throw new HttpError(503, "La base de données n'est pas encore branchée.");
+    return json(await transcribe(request, env, await auth(request, env)));
   }
   if (p === "/api/import" && m === "POST") {
     const origin = request.headers.get("Origin");

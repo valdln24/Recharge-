@@ -83,6 +83,7 @@
   </ul>
   <p>Nous gardons votre adresse email, cette sauvegarde et les informations de votre abonnement, rien d'autre. Si vous résiliez votre abonnement, votre compte repasse en version gratuite et la sauvegarde reste disponible. Si vous fermez votre compte, Recharge vous fait d'abord garder ou transmettre vos clients (voir plus bas), puis efface le compte et la sauvegarde.</p>
   <p>Les autres services qui reçoivent des données, chacun pour un usage précis : <b>Stripe</b> (paiement), <b>Resend</b> (envoi des emails), <b>Anthropic</b> (coach IA et lecture intelligente des photos, États-Unis), <b>geo.api.gouv.fr</b> (le nom de ville tapé). Détails dans « Nos prestataires ».</p>
+  <p><b>Parler à Pépite (messages vocaux)</b> : quand vous touchez le micro de Recharge et parlez, l'enregistrement de votre voix est envoyé à Recharge puis mis en texte par l'intelligence artificielle de notre hébergeur Cloudflare (Workers AI), avec les prénoms de vos contacts et le nom de vos produits pour qu'ils soient bien écrits. <b>Ni l'enregistrement ni le texte ne sont gardés</b> : Recharge les oublie dès que le texte est affiché, et Cloudflare ne conserve pas ces données. Seul un compteur du nombre de messages vocaux par jour est tenu, pour éviter les abus.</p>
   <p><b>Importer vos clients depuis une photo</b> (cahier, liste, capture de votre back-office) se fait de deux façons. La <b>lecture simple</b> se fait entièrement dans votre téléphone : la photo n'est envoyée nulle part. La <b>lecture intelligente</b> envoie la photo à notre fournisseur d'intelligence artificielle, Anthropic, uniquement pour en extraire la liste ; Recharge ne garde ni la photo ni son contenu, seule la liste que vous validez est ajoutée à votre appli. Une photo peut contenir les noms et numéros de vos clients : n'envoyez que ce qui est utile.</p>
   <p>Recharge ne vous demandera jamais vos identifiants de connexion à votre marque.</p>
 
@@ -158,7 +159,7 @@
 <div style="overflow-x:auto"><table class="ltable">
 <thead><tr><th>Prestataire</th><th>Rôle</th><th>Où</th></tr></thead>
 <tbody>
-<tr><td>Cloudflare</td><td>Hébergement du site, de l'appli et des sauvegardes</td><td>Réseau mondial, société aux États-Unis</td></tr>
+<tr><td>Cloudflare</td><td>Hébergement du site, de l'appli et des sauvegardes ; mise en texte des messages vocaux (Workers AI)</td><td>Réseau mondial, société aux États-Unis</td></tr>
 <tr><td>Stripe</td><td>Paiement et factures</td><td>Stripe Payments Europe (Irlande)</td></tr>
 <tr><td>Resend</td><td>Envoi des emails (connexion, rappels de fin de mois offert, email du matin, Playbook, analyse)</td><td>États-Unis</td></tr>
 <tr><td>Anthropic</td><td>Intelligence artificielle du coach et de la lecture intelligente</td><td>États-Unis</td></tr>
