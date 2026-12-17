@@ -2342,7 +2342,7 @@ function openValue() {
 }
 /* Offre fondateur ouverte : 100 premiers abonnés payants ET jusqu'à la date de fin (le serveur tranche) */
 /* Prix fondateur selon l'offre (grille du 12/12/2026) : Pro (100 premiers), Équipe (20 premières équipes, lu sur le lien), jamais l'Essentiel */
-const fkFor = k => founderNow() && !!(OFFERS[k] && OFFERS[k].fm) && (k !== "equipe" || !!upTeam.founder || upTeam.mode === "create" && !(offersInfo && offersInfo.teamFounderLeft === 0));   // 17/12 : créer son équipe = équipe fondatrice tant qu'il reste des places
+const fkFor = k => founderNow() && !!(OFFERS[k] && OFFERS[k].fm) && (k !== "equipe" || !!upTeam.founder || !(upTeam.mode === "join" && upTeam.code) && !(offersInfo && offersInfo.teamFounderLeft === 0));   // 17/12 : créer son équipe = équipe fondatrice tant qu'il reste des places ; avec le code d'une équipe, son prix à elle
 /* 1er mois à 1 € : au mois, Essentiel et Pro, sans invitation ni code */
 const firstEuro = k => !!(PRICING && PRICING.firstMonth && upPeriod === "month" && PRICING.firstMonth.tiers.includes(k) && !(session && session.billing) && !readRef() && !privPrice());
 /* Essentiel : pas d'IA (coach, import photo) ni prospection, promos */
@@ -2369,7 +2369,7 @@ async function openUpgrade(tier) {
   if (!PRICING) await pricingReady;
   if (!PRICING) return toast("Les offres ne se chargent pas. Vérifiez votre connexion.");
   if (!OFFERS[upTier]) upTier = "pro";   // l'ancienne offre Starter n'est plus proposée
-  if (upTier === "equipe" && !(privInfo && privInfo.team) && upTeam.mode !== "create") upTeam = { ...upTeam, mode: "join" };   // Équipe : proposée à tous, payée avec le code de son équipe (14/12)
+  if (upTier === "equipe" && !(privInfo && privInfo.team) && upTeam.mode !== "create" && upTeam.mode !== "join") upTeam = { ...upTeam, mode: upTeam.code ? "join" : "create" };   // 17/12 : sans code d'équipe, « Créer mon équipe » d'abord (prix fondateur Équipe tant qu'il reste des places) ; « Rejoindre » reste à un appui
   if (!privInfo && API_OK && !DEMO && readLS(CODE_KEY)) { if (await loadPriv(readLS(CODE_KEY), true) && privInfo.team) upTier = "equipe"; }
   if (privInfo && privInfo.team && upTier === "equipe") upTeam = { ...upTeam, mode: "join", code: privInfo.team.code };   // code bêta rattaché à une équipe : on la rejoint
   const pp = privPrice();
@@ -10452,6 +10452,13 @@ if (!DEMO && new URLSearchParams(location.search).get("code")) {   // lien priv�
   history.replaceState(null, "", location.pathname + "#abonnement");
 }
 if (!DEMO && location.hash === "#equipe") { upTier = "equipe"; history.replaceState(null, "", location.pathname + "#abonnement"); }
+/* 17/12 : les boutons des tarifs du site ouvrent directement le paiement de leur offre (?offre=essentiel|pro|equipe&periode=mois|an) */
+{ const q = new URLSearchParams(location.search), of = q.get("offre"), pe = q.get("periode");
+  if (!DEMO && of && ["essentiel", "pro", "equipe"].includes(of)) {
+    upTier = of; if (of === "equipe") upTeam = { ...upTeam, mode: "create" };
+    if (pe === "an" || pe === "mois") { upPeriod = pe === "an" ? "year" : "month"; try { localStorage.setItem("recharge.periode", upPeriod); } catch (e) {} }
+    history.replaceState(null, "", location.pathname + "#abonnement");
+  } }
 const HASH_GO = DEMO ? "" : location.hash;
 /* « S'inscrire » et « Tarifs » vont droit au but : le choix de l'offre, sans onboarding.
    L'onboarding reste réservé au parcours « Analyser mon activité » (?from=analyse). */

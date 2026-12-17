@@ -734,3 +734,6 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
   .swdots i{width:6px;height:6px;border-radius:99px;background:rgba(32,33,36,.18);transition:width .25s,background .25s}
   .swdots i.on{width:18px;background:var(--orange,#F47732)}
 }
+
+/* 17/12 · tarifs : lien discret sous le bouton Équipe */
+.pc .lnk3{display:block;text-align:center;margin-top:10px;font-size:.86rem;font-weight:600;color:var(--muted,#6b6b6b);text-decoration:underline;text-underline-offset:3px}

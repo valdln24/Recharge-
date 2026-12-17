@@ -74,8 +74,11 @@
   if (tog) tog.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     tog.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
-    year = b.dataset.p === "year"; prices();
+    year = b.dataset.p === "year"; prices(); buyLinks();
   });
+  /* 17/12 : chaque bouton des tarifs ouvre directement le paiement de son offre, à la période choisie */
+  function buyLinks() { document.querySelectorAll("a[data-buy]").forEach(function (a) { a.href = "/app/?offre=" + a.dataset.buy + "&periode=" + (year ? "an" : "mois") + "#abonnement"; }); }
+  buyLinks();
   /* Pro : « Tarif spécial fondateur » visible seulement tant que le prix fondateur est ouvert */
   function spBadge() { var c = document.querySelector(".pc.sp"); if (c) c.classList.toggle("nosp", !founder);
     var t = document.querySelector('.pc.hot[data-t="equipe"]'); if (t) t.classList.toggle("nosp", !teamFounder); }
