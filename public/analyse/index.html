@@ -270,7 +270,9 @@ body{background:var(--bg)}
   fetch("/api/health").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { accounts = !!(j && j.accounts); var b = document.getElementById("rsave"); if (b) { if (accounts) b.hidden = false; else b.remove(); } }).catch(function () {});
 
   var c0 = new URLSearchParams(location.search).get("c");
-  if (c0 !== null && CLIENTS[+c0]) { st.clients = +c0; track("analyse_q1"); }   // la réponse du site est gardée, on demande d’abord le prénom
+  if (c0 !== null && CLIENTS[+c0]) { st.clients = +c0; track("analyse_q1"); }
+  var k0 = new URLSearchParams(location.search).get("cat");
+  if (k0 !== null && CATS[+k0]) st.cat = +k0;   // 17/12 : domaine choisi sur l’accueil   // la réponse du site est gardée, on demande d’abord le prénom
   track("analyse_debut");
 
   function me() { return st.me.trim().split(/\s+/)[0] || ""; }
@@ -375,14 +377,14 @@ body{background:var(--bg)}
     liveRun();
   }
   function meStep(S) {
-    var pre = st.clients !== null ? CLIENTS[st.clients][0] + " clients, c’est noté. " : "";
+    var pre = st.clients !== null ? CLIENTS[st.clients][0] + " clients" + (st.cat !== null ? " en " + CATS[st.cat][1].split(",")[0].toLowerCase().replace("autre", "vente directe") : "") + ", c’est noté. " : "";
     draw(head(S) + '<h1 class="aq">' + pre + "Et vous, quel est votre prénom ?</h1>" +
       '<p class="asub">Votre analyse et votre plan d’action seront à votre nom. 2 minutes, gratuit, sans compte.</p>' +
       '<form id="meForm" novalidate><input class="tin" id="meIn" placeholder="Votre prénom" autocomplete="given-name" autocapitalize="words" maxlength="30" value="' + esc(st.me) + '">' +
       '<div class="anav"><span></span><button type="submit" class="btn orange" id="meGo"' + (st.me.trim() ? "" : " disabled") + ">C’est parti" + ARROW + "</button></div></form>");
     var i = document.getElementById("meIn"), g = document.getElementById("meGo");
     i.addEventListener("input", function () { st.me = i.value; g.disabled = !i.value.trim(); });
-    document.getElementById("meForm").addEventListener("submit", function (e) { e.preventDefault(); if (!st.me.trim()) return; track("analyse_prenom"); st.i = st.clients !== null ? 2 : 1; question(); });
+    document.getElementById("meForm").addEventListener("submit", function (e) { e.preventDefault(); if (!st.me.trim()) return; track("analyse_prenom"); st.i = st.clients !== null ? (st.cat !== null ? 3 : 2) : 1; question(); });
     liveRun();
     if (window.matchMedia("(min-width:700px)").matches) i.focus();
   }

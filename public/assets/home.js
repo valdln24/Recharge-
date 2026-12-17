@@ -47,7 +47,7 @@
     svg.innerHTML = h;
   }
   /* 5. Mobile : le bouton « Analyser » collé en bas apparaît une fois la carte du haut passée, et disparaît sur l'appel final */
-  var mc = document.getElementById("mcta"), ac = document.getElementById("acard"), fin = document.querySelector(".fin3");
+  var mc = document.getElementById("mcta"), ac = document.getElementById("qcard") || document.getElementById("acard"), fin = document.querySelector(".fin3");
   if (mc && ac && fin) {
     var mcu = function () { var past = ac.getBoundingClientRect().bottom < 0, end = fin.getBoundingClientRect().top < innerHeight * .9; mc.classList.toggle("show", past && !end); };
     addEventListener("scroll", mcu, { passive: true }); mcu();
@@ -246,4 +246,21 @@
   function on() { if (!tick) { tick = true; requestAnimationFrame(frame); } }
   measure(); addEventListener("resize", function () { measure(); on(); }); addEventListener("scroll", on, { passive: true }); frame();
   ds.forEach(function (d, j) { d.style.cursor = "pointer"; d.addEventListener("click", function () { var r = vo.getBoundingClientRect(), run = r.height - innerHeight; scrollTo({ top: scrollY + r.top + run * (BIG + (1 - BIG) * (j + .5) / N), behavior: "smooth" }); }); });
+})();
+
+/* 17/12 · Haut de page : « Que vendez-vous ? » puis « Combien de clients ? » ouvre l'analyse déjà remplie */
+(function () {
+  var q = document.getElementById("qcard"); if (!q) return;
+  var s1 = q.querySelector('[data-s="1"]'), s2 = q.querySelector('[data-s="2"]'), cat = null;
+  var tr = function (e) { try { window.rcTrack && window.rcTrack(e); } catch (x) {} };
+  var show = function (a, b) { a.classList.remove("on"); a.hidden = true; b.hidden = false; requestAnimationFrame(function () { b.classList.add("on"); }); };
+  s1.querySelectorAll("button[data-cat]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      cat = b.dataset.cat; s1.querySelectorAll("button").forEach(function (x) { x.classList.toggle("sel", x === b); });
+      s2.querySelectorAll("a[data-c]").forEach(function (a) { a.href = "/analyse/?cat=" + cat + "&c=" + a.dataset.c; });
+      tr("accueil_q1"); setTimeout(function () { show(s1, s2); }, 160);
+    });
+  });
+  s2.querySelectorAll("a[data-c]").forEach(function (a) { a.addEventListener("click", function () { tr("analyse_cta"); }); });
+  q.querySelector(".qback").addEventListener("click", function () { show(s2, s1); });
 })();
