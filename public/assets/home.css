@@ -614,3 +614,21 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
 .f6 h3{margin:14px 0 6px;font-size:1.02rem;font-weight:650;letter-spacing:-.02em}
 .f6 p{margin:0 auto;max-width:24em;font-size:.9rem;line-height:1.5;color:var(--ink-2)}
 @media(max-width:860px){.f6{grid-template-columns:1fr 1fr;gap:10px}.f6 article{padding:18px 12px}.f6 h3{font-size:.95rem}.f6 p{font-size:.84rem}}
+
+/* ---------- 17/12 · Toutes vos opportunités : 4 familles de contacts + pipeline ---------- */
+.o4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.o4>div,.opipe{border-radius:22px;background:rgba(255,255,255,.66);box-shadow:0 0 0 1px rgba(32,33,36,.06),0 18px 40px -30px rgba(32,33,36,.3)}
+.o4>div{padding:20px 22px;text-align:left}
+.o4 small{display:block;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--o-text,#D45F1E)}
+.o4 b{display:block;margin:6px 0 4px;font-size:clamp(2rem,3.4vw,2.8rem);font-weight:650;letter-spacing:-.04em;line-height:1;color:var(--ink)}
+.o4 span{font-size:.88rem;color:var(--ink-2)}
+.opipe{margin-top:14px;padding:22px;text-align:left}
+.oph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:14px}
+.oph b{font-size:1.05rem;font-weight:650;letter-spacing:-.02em}.oph span{font-size:.86rem;color:var(--ink-3,#5f6368)}
+.opipe ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.opipe li{position:relative;padding:14px 14px 13px;border-radius:14px;background:#FFF7F1}
+.opipe li:nth-child(2){background:#FFEFE3}.opipe li:nth-child(3){background:#FFE4D1}.opipe li:nth-child(4){background:#FFD6BA}.opipe li:nth-child(5){background:#FDC49E}
+.opipe li.win{background:var(--orange,#F47732)}.opipe li.win b,.opipe li.win span{color:#fff}
+.opipe li b{display:block;font-size:1.5rem;font-weight:650;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.opipe li span{display:block;margin-top:3px;font-size:.8rem;color:var(--ink-2)}
+@media(max-width:860px){.o4{grid-template-columns:1fr 1fr;gap:10px}.o4>div{padding:16px}.opipe{padding:16px}.opipe ol{grid-template-columns:repeat(3,1fr)}.opipe li{padding:11px 10px}.opipe li b{font-size:1.25rem}.opipe li span{font-size:.74rem}}

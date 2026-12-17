@@ -1439,6 +1439,7 @@ html.embed .tag,html.embed #toast,html.embed .pbpop{display:none!important}html.
 .stbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px 0 4px}
 .stbar::-webkit-scrollbar{display:none}
 .stbar button{flex:0 0 auto;min-width:78px;border:1px solid var(--glass-line,rgba(0,0,0,.06));background:var(--glass,#fff);border-radius:14px;padding:8px 10px;text-align:left;font:inherit;cursor:pointer}
+.stbar .stc{flex:1 0 auto;min-width:78px;border:1px solid var(--glass-line,rgba(0,0,0,.06));background:var(--glass,#fff);border-radius:14px;padding:8px 10px}.stbar .stc b{display:block;font-size:1.1rem;color:#202124}.stbar .stc small{font-size:.72rem;color:#5f6368}
 .stbar button b{display:block;font-size:1.1rem;color:#202124}
 .stbar button small{font-size:.72rem;color:#5f6368}
 .stbar button.on{border-color:#F47732;background:#FFF0E6}
@@ -5387,11 +5388,21 @@ function stageBarHTML() {
   return `<div class="stbar">${STAGES.map(([k, l]) => { const n = open.filter(x => stageOf(x) === k).length; return `<button class="${pfilter === "st:" + k ? "on" : ""}" data-act="pfilter" data-f="st:${k}"><b class="num">${n}</b><small>${l}</small></button>`; }).join("")}</div>`;
 }
 /* Partenaires pro : commerces, praticiens, associations… avec qui travailler (dépôt, atelier, échange de recommandations) */
+let prosF = "all";
 function viewPros(q) {
-  const list = (S.contacts || []).filter(c => c.kind === "pro" && !c.archived && (!q || (c.name + " " + (c.activity || "") + " " + (c.city ? c.city.n : "")).toLowerCase().includes(q)))
+  const all = (S.contacts || []).filter(c => c.kind === "pro" && !c.archived);
+  const isNom = c => c.who === "nom";
+  const list = all.filter(c => (prosF === "all" || (prosF === "noms") === isNom(c)) && (!q || (c.name + " " + (c.activity || "") + " " + (c.city ? c.city.n : "")).toLowerCase().includes(q)))
     .sort((a, b) => (a.next || "9").localeCompare(b.next || "9") || a.name.localeCompare(b.name, "fr"));
-  let h = `<p class="lede">Commerces, praticiens, associations : les partenaires qui vous envoient des clients ou vous ouvrent leurs portes.</p>
-    <button class="btn soft" data-act="proNew">+ Nouveau partenaire</button>`;
+  const nNom = all.filter(isNom).length;
+  let h = `<p class="lede">Vos partenaires : les commerces et praticiens qui vous ouvrent leurs portes, et les personnes qui pourraient rejoindre votre activité (clients, proches, connaissances).</p>
+    <div class="stbar">${PRO_ST.map(([k, l]) => `<div class="stc"><b class="num">${all.filter(c => (PRO_ST.some(z => z[0] === c.status) ? c.status : c.status ? "discussion" : "acontacter") === k).length}</b><small>${l}</small></div>`).join("")}</div>
+    <div class="fchips">${[["all", "Tous", all.length], ["noms", "Liste de noms", nNom], ["pros", "Commerces et pros", all.length - nNom]].map(([k, l, n]) => `<button class="${prosF === k ? "on" : ""}" data-act="prosF" data-f="${k}">${l} <small>${n}</small></button>`).join("")}</div>`;
+  if (prosF !== "pros") h += `<div class="card pad"><b>Liste de noms · futurs partenaires</b><p class="meta2" style="margin:4px 0 10px">Qui pourrait aimer cette activité ? Une cliente fidèle, quelqu'un de votre entourage… Notez le prénom, sans vous demander si la personne dira oui.</p>
+      <div style="display:flex;gap:8px"><input class="input" id="pnName" list="pnList" placeholder="Prénom et nom" autocomplete="off" style="flex:1;min-width:0"><button class="btn orange" style="width:auto;margin:0;padding:0 18px" data-act="proName">Ajouter</button></div>
+      <datalist id="pnList">${S.clients.slice(0, 200).map(c => `<option value="${esc(c.name)}">`).join("")}</datalist></div>`;
+  if (prosF !== "noms") h += `<button class="btn soft" data-act="proNew">+ Nouveau commerce ou pro</button>`;
+  if (inTeam()) h += `<button class="btn soft" data-act="goTeam">Les partenaires de mon équipe ›</button>`;
   if (list.length) {
     h += `<div class="card">`;
     for (const c of list) {
@@ -5401,8 +5412,16 @@ function viewPros(q) {
         <span class="rside">${due ? `<span class="chip soon">À faire</span>` : c.next ? `<span class="chip ok num">${fmt(c.next)}</span>` : ""}</span></button>`;
     }
     h += `</div>`;
-  } else h += `<p class="empty">${q ? "Aucun partenaire ne correspond." : "Aucun partenaire pour l'instant.<br>Un salon de coiffure, une salle de sport, une pharmacie… Notez-les ici, ou trouvez-en avec « Trouver »."}</p>`;
+  } else h += `<p class="empty">${q ? "Aucun partenaire ne correspond." : prosF === "noms" ? "Aucun nom pour l'instant.<br>Commencez par 3 personnes qui aiment vos produits." : "Aucun partenaire pour l'instant.<br>Un salon de coiffure, une salle de sport, une cliente fidèle… Notez-les ici, ou trouvez-en avec « Trouver »."}</p>`;
   return h;
+}
+function addProName() {
+  const el = document.getElementById("pnName"), name = capName((el && el.value || "").trim()); if (!name) return toast("Écrivez un prénom.");
+  S.contacts = S.contacts || [];
+  if (S.contacts.some(c => c.kind === "pro" && !c.archived && c.name.toLowerCase() === name.toLowerCase())) return toast(`${name} est déjà dans vos partenaires.`);
+  const snap = snapshot(), cli = S.clients.find(c => c.name.toLowerCase() === name.toLowerCase());
+  S.contacts.push({ id: uid(), kind: "pro", who: "nom", createdAt: today(), name, phone: cli && cli.phone || "", activity: cli ? "Dans mes clients" : "Liste de noms", status: "acontacter", nextWhat: "Lui parler de l'activité", next: today() });
+  save(); render(); toast(`${firstName(name)} est dans votre liste de noms`, snap);
 }
 function openProForm(id, pre = {}) {
   const c = id ? (S.contacts || []).find(z => z.id === id) : null, v = c || pre;
@@ -9966,6 +9985,9 @@ const actions = {
   brfCoachQ: el => { closeSheet(); tab = "coach"; render(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector("#chatForm textarea, #chatForm input[type=text], #chatQ"); if (i) { i.value = el.dataset.q; i.focus(); } }, 120); },
   goCtab: el => { tab = "clients"; ctab = el.dataset.c; render(); window.scrollTo(0, 0); },
   proNew: () => { proPre = null; openProForm(null); },
+  prosF: el => { prosF = el.dataset.f; render(); },
+  proName: () => addProName(),
+  goTeam: () => { tab = "team"; render(); window.scrollTo(0, 0); },
   proOpen: el => openProForm(el.dataset.id),
   proArchive: el => { const c = (S.contacts || []).find(z => z.id === el.dataset.id); if (!c) return; const snap = snapshot(); c.archived = today(); save(); closeSheet(); render(); toast(`${c.name} est retiré de vos partenaires`, snap); },
   introNew: el => { const pro = el.dataset.pro ? (S.contacts || []).find(z => z.id === el.dataset.pro) : null; closeSheet(); openIntroForm(null, { pro: !!pro, from: pro ? pro.name : "" }); },
