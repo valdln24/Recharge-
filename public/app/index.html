@@ -2319,7 +2319,7 @@ function openValue() {
 }
 /* Offre fondateur ouverte : 100 premiers abonnés payants ET jusqu'à la date de fin (le serveur tranche) */
 /* Prix fondateur selon l'offre (grille du 12/12/2026) : Pro (100 premiers), Équipe (20 premières équipes, lu sur le lien), jamais l'Essentiel */
-const fkFor = k => founderNow() && !!(OFFERS[k] && OFFERS[k].fm) && (k !== "equipe" || !!upTeam.founder);
+const fkFor = k => founderNow() && !!(OFFERS[k] && OFFERS[k].fm) && (k !== "equipe" || !!upTeam.founder || upTeam.mode === "create" && !(offersInfo && offersInfo.teamFounderLeft === 0));   // 17/12 : créer son équipe = équipe fondatrice tant qu'il reste des places
 /* 1er mois à 1 € : au mois, Essentiel et Pro, sans invitation ni code */
 const firstEuro = k => !!(PRICING && PRICING.firstMonth && upPeriod === "month" && PRICING.firstMonth.tiers.includes(k) && !(session && session.billing) && !readRef() && !privPrice());
 /* Essentiel : pas d'IA (coach, import photo) ni prospection, promos */

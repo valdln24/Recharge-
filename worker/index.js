@@ -618,6 +618,7 @@ async function billingCheckout(request, env, url) {
   let founder = false;
   if (!special && founderDateOk()) {
     if (tier === "pro") founder = (await founderLeft(env)) > 0;
+    else if (tier === "equipe" && !teamCode && teamName && TEAM_SELF_CREATE) { const tl = await env.DB.prepare("SELECT COUNT(*) AS n FROM teams WHERE founder = 1").first().catch(() => null); founder = ((tl && tl.n) || 0) < (PRICING.founder.teamSlots || 0); }   // 17/12 : nouvelle équipe créée au paiement = équipe fondatrice tant qu'il reste des places (createTeam la marque founder)
     else if (tier === "equipe" && teamCode) { const tf = await env.DB.prepare("SELECT t2.founder AS f FROM teams t LEFT JOIN teams t2 ON t2.id = COALESCE(t.merged_into, t.id) WHERE t.code = ?").bind(teamCode).first().catch(() => null); founder = !!(tf && tf.f); }
   }
   // Version des CGV/CGU acceptée (case cochée dans l'appli juste avant le paiement), gardée comme preuve dans Stripe
