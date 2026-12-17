@@ -1817,7 +1817,7 @@ body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
 .trialln .linkbtn{display:inline;padding:0;margin-left:4px;font-size:inherit;line-height:inherit;vertical-align:baseline;min-height:0}
 .exoff{margin-top:12px;padding:18px;border-radius:22px;background:radial-gradient(90% 120% at 100% 0%,rgba(255,190,150,.55),transparent 60%),linear-gradient(150deg,#FF8E4F,#F47732 60%,#E8612A);color:#fff;box-shadow:0 18px 36px -22px rgba(232,97,42,.8)}
 .exoff small{font-weight:600;opacity:.9;font-size:.8rem;letter-spacing:.02em}
-.exp{display:flex;align-items:baseline;gap:6px;margin:6px 0 8px}.exp b{font-size:2.3rem;letter-spacing:-.02em}.exp s{opacity:.75;margin-left:6px}
+.xprice{display:flex;align-items:baseline;gap:6px;margin:6px 0 8px}.xprice b{font-size:2.3rem;letter-spacing:-.02em}.xprice s{opacity:.75;margin-left:6px}
 .exoff p{margin:0 0 12px;line-height:1.4;font-size:.95rem}
 .exclock{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font-size:.88rem}
 .exbar{display:flex;align-items:center;width:100%;gap:10px;text-align:left;margin:10px 0 4px;padding:12px 14px;border:0;border-radius:16px;background:linear-gradient(150deg,#FF8E4F,#F47732);color:#fff;font:inherit;cursor:pointer}
@@ -1853,6 +1853,8 @@ body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
 .vn.vn-busy .vn-dot{background:var(--orange);animation:none}
 .vn.vn-busy .vn-wave i{opacity:.35}
 .sx-mic.busy{opacity:.5;pointer-events:none}
+/* Fiche du plan ouverte (17/12) : sur iPad et ordinateur elle prend toute la largeur du plan. Le bloc prix utilise maintenant .xprice (avant .exp, qui mettait la fiche ouverte en ligne avec un « Pourquoi » géant) */
+body.d2 .td2 .plist .rcard.lite.exp{grid-column:1/-1;height:auto}
 </style>
 </head>
 <body>
@@ -2469,7 +2471,7 @@ async function exitShow() {
   const o = OFFERS.pro, was = fkFor("pro") ? o.fm : o.m;
   sheetSwap = true;
   openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>Attendez, une offre pour vous</span></h3>${closeBtn}</div>
-    <div class="exoff"><small>Offre de bienvenue · Pro</small><div class="exp"><b class="num">${eur(x.month)}</b><span>/ mois</span><s>${eur(was)}</s></div>
+    <div class="exoff"><small>Offre de bienvenue · Pro</small><div class="xprice"><b class="num">${eur(x.month)}</b><span>/ mois</span><s>${eur(was)}</s></div>
       <p>Tout le Pro, coach ${COACH_NAME} compris, à ce prix pendant ${x.months || 12} mois, puis au prix en vigueur. Sans engagement.</p>
       <div class="exclock">Valable encore <b id="exClock" class="num">${mmss(x.until - Date.now())}</b></div></div>
     <p class="hint" style="margin:10px 0 0">Elle n'est valable que maintenant : passé ce délai, elle n'est plus proposée avant une semaine. Paiement immédiat, sans jours offerts.</p>

@@ -23,8 +23,10 @@
   // ],
   // Compteur d'échanges avec le coach IA (3 gratuits par mois) : créé automatiquement à la mise en ligne
   // Base des comptes (si aucune base D1 n'est branchée) : créée automatiquement à la mise en ligne
-  // IA de Cloudflare (Workers AI) : la voix de Pépite, de la parole au texte (worker/voice.js, Whisper)
-  "ai": { "binding": "AI" },
+  // IA de Cloudflare (Workers AI) : la voix de Pépite, de la parole au texte (worker/voice.js, Whisper).
+  // Coupée le 17/12 : la mise en ligne avec cette ligne a échoué (cause exacte à lire dans le journal Cloudflare).
+  // Sans elle, /api/voice répond 503 et l'appli reprend la dictée du téléphone. Retirer les « // » pour la remettre.
+  // "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }, { "name": "STORE", "class_name": "Store" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }, { "tag": "v2", "new_sqlite_classes": ["Store"] }],
   // Les fichiers .sql (tables des comptes) sont lus par le serveur
