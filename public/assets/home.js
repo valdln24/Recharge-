@@ -248,19 +248,86 @@
   ds.forEach(function (d, j) { d.style.cursor = "pointer"; d.addEventListener("click", function () { var r = vo.getBoundingClientRect(), run = r.height - innerHeight; scrollTo({ top: scrollY + r.top + run * (BIG + (1 - BIG) * (j + .5) / N), behavior: "smooth" }); }); });
 })();
 
-/* 17/12 · Haut de page : « Que vendez-vous ? » puis « Combien de clients ? » ouvre l'analyse déjà remplie */
+/* 17/12 · Haut de page : Pépite en 3 temps.
+   1. Que vendez-vous ?  2. Une vraie cliente : prénom, produit, quand → date de relance + message prêt (même calcul que /analyse/)
+   3. Comment vous appelez-vous ? → /analyse/ (onboarding) avec tout déjà rempli. Rien n'est envoyé ni enregistré. */
 (function () {
-  var q = document.getElementById("qcard"); if (!q) return;
-  var s1 = q.querySelector('[data-s="1"]'), s2 = q.querySelector('[data-s="2"]'), cat = null;
+  var q = document.getElementById("qcard"); if (!q || !q.classList.contains("pq")) return;
+  var say = document.getElementById("pqSay"), body = document.getElementById("pqBody"), dots = q.querySelectorAll(".pq-dots i");
   var tr = function (e) { try { window.rcTrack && window.rcTrack(e); } catch (x) {} };
-  var show = function (a, b) { a.classList.remove("on"); a.hidden = true; b.hidden = false; requestAnimationFrame(function () { b.classList.add("on"); }); };
-  s1.querySelectorAll("button[data-cat]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      cat = b.dataset.cat; s1.querySelectorAll("button").forEach(function (x) { x.classList.toggle("sel", x === b); });
-      s2.querySelectorAll("a[data-c]").forEach(function (a) { a.href = "/analyse/?cat=" + cat + "&c=" + a.dataset.c; });
-      tr("accueil_q1"); setTimeout(function () { show(s1, s2); }, 160);
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); };
+  // mêmes univers, durées et exemples que la page Analyse (CATS, PRODS)
+  var CATS = [["Bien-être", 30, ["Thé détox", "Complément vitalité", "Collagène"], '<path d="M12 21c-5-3-8-6.5-8-10.5A4.5 4.5 0 0 1 12 8a4.5 4.5 0 0 1 8 2.5C20 14.5 17 18 12 21z"/>'],
+    ["Cosmétiques", 45, ["Crème de jour", "Sérum", "Shampoing"], '<path d="M9 3h6v4H9z"/><path d="M8 7h8l1 14H7z"/>'],
+    ["Maison", 60, ["Lessive", "Liquide vaisselle", "Nettoyant multi-usage"], '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'],
+    ["Cuisine", 90, ["Épices", "Huile d'olive", "Robot pâtissier"], '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>'],
+    ["Parfums, bougies", 45, ["Bougie parfumée", "Parfum", "Diffuseur"], '<path d="M12 3c2 3 4 4.5 4 7.5a4 4 0 0 1-8 0C8 7.5 10 6 12 3z"/><path d="M9 21h6M12 15v6"/>'],
+    ["Autre", 45, ["Mon produit"], '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>']];
+  var AGO = [[7, "1 semaine"], [14, "2 semaines"], [30, "1 mois"], [60, "2 mois"]];
+  var st = { cat: null, name: "", prod: "", ago: 14, me: "" };
+  var svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
+  var talk = function (t) { say.classList.remove("in"); void say.offsetWidth; say.textContent = t; say.classList.add("in"); };
+  var step = function (n) { dots.forEach(function (d, i) { d.classList.toggle("on", i <= n); }); body.classList.remove("in"); void body.offsetWidth; body.classList.add("in"); };
+  var first = function () { return (st.name.trim().split(/\s+/)[0] || "Julie").replace(/^./, function (c) { return c.toUpperCase(); }); };
+  var prod = function () { return st.prod.trim() || CATS[st.cat][2][0]; };
+  var low = function (t) { return t.charAt(0).toLowerCase() + t.slice(1); };
+  var dayFmt = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); };
+
+  function s1() {
+    step(0);
+    body.innerHTML = '<div class="qchips">' + CATS.map(function (c, i) { return '<button type="button" data-cat="' + i + '">' + svg(c[3]) + "<span>" + c[0] + "</span></button>"; }).join("") + "</div>";
+    body.querySelectorAll("[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () { st.cat = +b.dataset.cat; b.classList.add("sel"); tr("accueil_q1"); setTimeout(s2, 180); });
     });
-  });
-  s2.querySelectorAll("a[data-c]").forEach(function (a) { a.addEventListener("click", function () { tr("analyse_cta"); }); });
-  q.querySelector(".qback").addEventListener("click", function () { show(s2, s1); });
+  }
+  function preview() {
+    var box = document.getElementById("pqRes"); if (!box) return;
+    var left = CATS[st.cat][1] - st.ago, p = first();
+    var when = left <= 0 ? "Relancez " + esc(p) + " aujourd’hui" : left <= 5 ? "Relancez " + esc(p) + " cette semaine" : "Je vous rappelle " + esc(p) + " " + dayFmt(left - 5);
+    var why = left <= 0 ? "Sa réserve de " + esc(low(prod())) + " est sans doute finie." : "Sa réserve de " + esc(low(prod())) + " sera finie dans environ " + left + " jours.";
+    var msg = "Coucou " + p + " ! Ta réserve de " + low(prod()) + (left <= 0 ? " doit être finie." : " doit bientôt être finie.") + " Je t’en mets de côté ?";
+    box.innerHTML = '<div class="pq-when"><b>' + when + "</b><small>" + why + " Durée estimée, vous la réglez dans l’appli.</small></div>" +
+      '<div class="pq-msg">' + esc(msg) + '<small>Message prêt · WhatsApp ou SMS</small></div>';
+  }
+  function s2() {
+    var c = CATS[st.cat];
+    talk(c[0] === "Autre" ? "Parfait. Prenez une de vos clientes : son prénom, ce qu’elle a pris, et quand ?" : c[0] + ", j’adore. Prenez une de vos clientes : son prénom, ce qu’elle a pris, et quand ?");
+    step(1);
+    body.innerHTML = '<div class="pq-f"><input id="pqName" placeholder="Prénom de votre cliente" autocomplete="off" maxlength="30">' +
+      '<input id="pqProd" placeholder="Ce qu’elle a pris (ex. : ' + esc(c[2][0]) + ')" autocomplete="off" maxlength="40"></div>' +
+      (c[2].length > 1 ? '<div class="pq-chips" data-k="prod">' + c[2].map(function (x) { return '<button type="button" data-v="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" : "") +
+      '<div class="pq-lab">Acheté il y a</div><div class="pq-chips" data-k="ago">' + AGO.map(function (a) { return '<button type="button" data-v="' + a[0] + '"' + (a[0] === st.ago ? ' class="on"' : "") + ">" + a[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="pq-res" id="pqRes"></div>' +
+      '<div class="pq-nav"><button type="button" class="qback" aria-label="Revenir">‹</button><button type="button" class="btn orange" id="pqGo">C’est exactement ça<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
+    var n = document.getElementById("pqName"), pr = document.getElementById("pqProd");
+    n.addEventListener("input", function () { st.name = n.value; preview(); });
+    pr.addEventListener("input", function () { st.prod = pr.value; body.querySelectorAll('[data-k="prod"] button').forEach(function (x) { x.classList.toggle("on", x.dataset.v === pr.value); }); preview(); });
+    body.querySelectorAll(".pq-chips button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.parentNode.dataset.k; b.parentNode.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+        if (k === "prod") { st.prod = b.dataset.v; pr.value = b.dataset.v; } else st.ago = +b.dataset.v;
+        preview();
+      });
+    });
+    body.querySelector(".qback").addEventListener("click", function () { talk("Vous vendez quoi ?"); s1(); });
+    document.getElementById("pqGo").addEventListener("click", function () { tr("accueil_essai"); s3(); });
+    preview();
+    if (matchMedia("(min-width:700px)").matches) n.focus({ preventScroll: true });
+  }
+  function s3() {
+    talk("Et je fais ça pour toutes vos clientes, chaque matin, sans rien oublier. Et vous, comment vous appelez-vous ?");
+    step(2);
+    body.innerHTML = '<form class="pq-me" id="pqMe" novalidate><input id="pqMeIn" placeholder="Votre prénom" autocomplete="given-name" autocapitalize="words" maxlength="30">' +
+      '<button type="submit" class="btn orange" id="pqMeGo" disabled>Créer mon plan<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>' +
+      '<p class="pq-sub">Encore 4 petites questions et Pépite vous montre ce que votre activité peut vous rapporter.</p>';
+    var i = document.getElementById("pqMeIn"), g = document.getElementById("pqMeGo");
+    i.addEventListener("input", function () { st.me = i.value; g.disabled = !i.value.trim(); });
+    document.getElementById("pqMe").addEventListener("submit", function (e) {
+      e.preventDefault(); if (!st.me.trim()) return; tr("analyse_cta");
+      var u = new URLSearchParams({ cat: st.cat, me: st.me.trim().slice(0, 30), cl: first(), pr: prod().slice(0, 40), ago: st.ago });
+      location.href = "/analyse/?" + u.toString();
+    });
+    if (matchMedia("(min-width:700px)").matches) i.focus({ preventScroll: true });
+  }
+  s1();
 })();

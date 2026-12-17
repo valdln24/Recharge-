@@ -272,7 +272,15 @@ body{background:var(--bg)}
   var c0 = new URLSearchParams(location.search).get("c");
   if (c0 !== null && CLIENTS[+c0]) { st.clients = +c0; track("analyse_q1"); }
   var k0 = new URLSearchParams(location.search).get("cat");
-  if (k0 !== null && CATS[+k0]) st.cat = +k0;   // 17/12 : domaine choisi sur l’accueil   // la réponse du site est gardée, on demande d’abord le prénom
+  var catPre = false;
+  if (k0 !== null && CATS[+k0]) { st.cat = +k0; catPre = true; }   // 17/12 : domaine choisi sur l’accueil
+  (function () {   // 17/12 : Pépite de l’accueil : prénom et cliente d’essai déjà donnés
+    var u = new URLSearchParams(location.search), me0 = (u.get("me") || "").trim().slice(0, 30);
+    if (u.get("cl")) tr.name = u.get("cl").slice(0, 30);
+    if (u.get("pr")) tr.prod = u.get("pr").slice(0, 40);
+    if (u.get("ago") && AGO.some(function (a) { return a[0] === +u.get("ago"); })) tr.ago = +u.get("ago");
+    if (me0) { st.me = me0; st.i = st.clients !== null ? (st.cat !== null ? 3 : 2) : 1; track("analyse_prenom"); }
+  })();   // la réponse du site est gardée, on demande d’abord le prénom
   track("analyse_debut");
 
   function me() { return st.me.trim().split(/\s+/)[0] || ""; }
@@ -361,6 +369,7 @@ body{background:var(--bg)}
       '<div class="anav"><button type="button" class="back" data-a="back">← Retour</button><button type="button" class="btn orange" data-a="tnext">Continuer' + ARROW + "</button></div>");
   }
   function question() {
+    if (catPre && steps()[st.i] && steps()[st.i].k === "cat" && st.cat !== null) { st.i++; }   // domaine déjà choisi sur l’accueil
     var S = steps(), q = S[st.i], val = st[q.k];
     if (q.k === "try") return tryStep(S);
     if (q.k === "reco") return recoStep(S);
@@ -645,7 +654,7 @@ body{background:var(--bg)}
       o.classList.add("on"); setTimeout(function () { st.i++; question(); }, 180); return;
     }
     if (!a) return;
-    if (a.dataset.a === "back") { st.i = Math.max(0, st.i - 1); question(); }
+    if (a.dataset.a === "back") { st.i = Math.max(0, st.i - 1); if (catPre && st.cat !== null && steps()[st.i].k === "cat") st.i--; question(); }
     if (a.dataset.a === "send") { tr.sent = true; preview(); track("analyse_essai_envoi"); }
     if (a.dataset.a === "reco") { tr.reco = 3; track("analyse_essai_reco"); var y = window.scrollY; question(); window.scrollTo(0, y); }
     if (a.dataset.a === "tnext") { st.i++; question(); }
