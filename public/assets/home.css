@@ -632,3 +632,22 @@ html:not(.mv) .vo-feed{height:auto}html:not(.mv) .vx{position:relative;opacity:1
 .opipe li b{display:block;font-size:1.5rem;font-weight:650;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
 .opipe li span{display:block;margin-top:3px;font-size:.8rem;color:var(--ink-2)}
 @media(max-width:860px){.o4{grid-template-columns:1fr 1fr;gap:10px}.o4>div{padding:16px}.opipe{padding:16px}.opipe ol{grid-template-columns:repeat(3,1fr)}.opipe li{padding:11px 10px}.opipe li b{font-size:1.25rem}.opipe li span{font-size:.74rem}}
+
+/* ---------- 17/12 · opportunités : même dessin que l'écran Contacts de l'appli ---------- */
+.oport{margin-bottom:14px;padding:24px 26px;border-radius:26px;text-align:left;background:linear-gradient(135deg,#FFF3E8,#FFE9DD 60%,#F9E6EC);box-shadow:0 0 0 1px rgba(244,119,50,.22),0 18px 40px -30px rgba(120,40,0,.35)}
+.oport small{display:block;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#B4551C}
+.oport b{display:block;margin:8px 0 6px;font-size:clamp(2rem,3.6vw,2.9rem);font-weight:650;letter-spacing:-.04em;line-height:1.05;color:var(--ink)}
+.oport span{font-size:.98rem;color:var(--ink-2)}.oport em{font-style:normal;font-weight:650;color:#B4551C}
+.obar{display:flex;gap:5px;margin-top:18px}.obar i{height:10px;border-radius:99px}
+.o4>div{padding:20px 22px 22px;border-radius:26px;background:#fff}
+.o4 .oh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:14px}
+.o4 .ohi{display:grid;place-items:center;flex:0 0 auto;width:46px;height:46px;border-radius:14px;font-style:normal}
+.o4 .ohi svg{width:22px;height:22px}
+.o4 .oh em{font-style:normal;font-size:.78rem;font-weight:700;color:#fff;padding:6px 11px;border-radius:99px;white-space:nowrap}
+.o4 h3{margin:0;font-size:1.08rem;font-weight:650;letter-spacing:-.02em}
+.o4 b{margin:2px 0 6px}
+.o-c .ohi{background:#FFEFE3;color:#E8813F}.o-c .oh em{background:#E8813F}
+.o-p .ohi{background:#FBE6EE;color:#D4507A}.o-p .oh em{background:#D4507A}
+.o-a .ohi{background:#EEEEFD;color:#7B83F6}.o-a .oh em{background:#7B83F6}
+.o-r .ohi{background:#E6F3EA;color:#52A866}.o-r .oh em{background:#52A866}
+@media(max-width:860px){.oport{padding:20px}.o4 .oh{flex-direction:column}.o4 .oh em{font-size:.72rem}}
