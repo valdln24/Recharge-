@@ -1822,6 +1822,22 @@ body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
 .exclock{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font-size:.88rem}
 .exbar{display:flex;align-items:center;width:100%;gap:10px;text-align:left;margin:10px 0 4px;padding:12px 14px;border:0;border-radius:16px;background:linear-gradient(150deg,#FF8E4F,#F47732);color:#fff;font:inherit;cursor:pointer}
 .exbar span{flex:1;display:flex;flex-direction:column}.exbar small{opacity:.9}.exbar i{font-style:normal;font-size:1.3rem}
+
+@media(max-width:759px){
+  .pd-k.tsw>div{width:40%;min-width:130px;padding:11px 12px}.pd-k.tsw>.w{width:64%}.pd-k.tsw>.w b{font-size:1.35rem}
+  .pd-k.tsw small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tsw>.tc-c{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;row-gap:8px}.tsw>.tc-c .tc-acts{grid-column:1/-1;justify-content:flex-start}
+  .tsw>.pr-c{width:86%;margin:0!important}
+}
+/* 17/12 · iPhone : rangées à faire glisser dans l'onglet Équipe (chiffres du tableau de bord, À féliciter) */
+@media(max-width:759px){
+  .tsw{display:flex!important;flex-wrap:nowrap;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;overscroll-behavior-x:contain;
+    margin:0 -16px;padding:2px 16px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tsw::-webkit-scrollbar{display:none}
+  .tsw>*{scroll-snap-align:start;flex:0 0 auto}
+  /* largeurs des tuiles : bloc compact au-dessus */
+  .tsw>.tc-c{width:86%;margin:0!important}
+}
 </style>
 </head>
 <body>
@@ -2791,7 +2807,7 @@ function tcDash(T, e) {
   const bar = ["ok", "mid", "bad", "off"].map(c => cnt[c] ? `<span class="${c}" style="flex:${cnt[c]}"></span>` : "").join("");
   return `<div class="tc-h">Tableau de bord <em>${P.length} sur Recharge${O.length ? ` · ${O.length} sans` : ""}</em></div>
     <div class="pd-health"><div class="pd-bar">${bar}</div><div class="pd-lg"><span><i class="ok"></i>${cnt.ok} actifs</span><span><i class="mid"></i>${cnt.mid} à accompagner</span><span><i class="bad"></i>${cnt.bad} décrochent</span>${cnt.off ? `<span><i class="off"></i>${cnt.off} pas encore démarrés</span>` : ""}</div></div>
-    <div class="tc-k pd-k">${k(euros(sum("rap")), "rapportés par Recharge ce mois", "relances, prospects devenus clients, recommandations", 1)}
+    <div class="tc-k pd-k tsw">${k(euros(sum("rap")), "rapportés par Recharge ce mois", "relances, prospects devenus clients, recommandations", 1)}
       ${k(`${act} %`, "d'activité", `${cnt.ok} sur ${P.length} actifs en 7 jours`)}${k(`${reg} %`, "de régularité", `${sum("full7")} plans du jour terminés sur ${P.length * 7} possibles`)}
       ${k(sum("dev7"), "prospections (7 j)", `${(sum("dev7") / n).toFixed(1).replace(".", ",")} par personne · ${sum("hot7")} contacts chauds écrits`)}${k(sum("r7"), "relances clients (7 j)", `${(sum("r7") / n).toFixed(1).replace(".", ",")} par personne`)}
       ${k(euros(sum("ca") + msum("ca")), "chiffre d'affaires du mois", `${sum("v") + msum("v")} ventes${man.length ? ` · dont ${euros(msum("ca"))} noté à la main` : ""}`)}${k(sum("nc") + sum("np") + msum("nc"), "nouveaux contacts du mois", `${sum("rec") + msum("rec")} recommandations · ${sum("hot")} prospects chauds en cours`)}
@@ -2931,6 +2947,7 @@ function tcPrioHTML(out) {
     return `<div class="pr-c ${LV[o.l][0]}"><div class="pr-top"><span class="tc-av p${o.x.spot ? " og-sp" : ""}">${tcIni(o.nm)}</span><span class="tc-b"><b>${esc(o.nm)}</b><small>${o.x.spot ? "sans Recharge" : esc(tmStatus(o.x.stats)[1])}${o.lead ? ` · équipe de ${esc(o.lead)}` : ""}</small></span><span class="pr-lvl">${LV[o.l][1]}</span></div>
       <p class="pr-why">${esc(o.why)}</p><p class="pr-tip"><b>Conseil</b>${esc(o.tip)}</p>
       <div class="pr-acts">${o.x.spot ? `<button class="chip" data-act="ogSpot" data-e="${esc(o.x.email)}">Noter ses chiffres</button>` : `<a class="chip" href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener">Lui écrire</a>`}<button class="chip" data-act="fuOpen" data-e="${esc(o.x.email)}">Prévoir un point</button><button class="chip" data-act="fuPrep" data-e="${esc(o.x.email)}">Préparer avec le coach</button></div></div>`; };
+  if (matchMedia("(max-width:759px)").matches) return `<div class="tc-h">Qui accompagner en priorité <em>${out.length}</em></div><div class="tsw pr-sw">${out.slice(0, 10).map(card).join("")}</div>${out.length > 10 ? `<div class="pr-more" hidden>${out.slice(10).map(card).join("")}</div><button class="btn soft pr-morebtn" data-act="prMore">Voir les autres (${out.length - 10})</button>` : ""}`;   // 17/12 · iPhone : cartes à faire glisser
   return `<div class="tc-h">Qui accompagner en priorité <em>${out.length}</em></div>${out.slice(0, 3).map(card).join("")}${out.length > 3 ? `<div class="pr-more" hidden>${out.slice(3).map(card).join("")}</div><button class="btn soft pr-morebtn" data-act="prMore">Voir les autres (${out.length - 3})</button>` : ""}`;
 }
 /* ---------- Suivi partenaire ----------
@@ -3268,7 +3285,8 @@ function tcRender(asPage) {
     const M = kids.filter(x => x.stats && !x.spot);   // seulement le niveau juste en dessous : les équipes plus bas sont résumées dans leur carte
     const cheer = M.map(x => [x, tmBravo(x.stats)[0]]).filter(y => y[1]), help = M.map(x => [x, tmHelp(x.stats)[0]]).filter(y => y[1]);
     const prio = tcPrioList(T, e);
-    body = `${tcCoachSays(prio)}${tcPlanToday(T, e)}${tcDash(T, e)}${cheer.length ? `<div class="tc-h">À féliciter <em>${cheer.length}</em></div>${cheer.slice(0, 4).map(([x, b]) => `<div class="tc-c" style="cursor:default"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="ok"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(b)}</small></span><span class="tc-acts"><button class="chip" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button><a class="chip" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a></span></div>`).join("")}` : ""}
+    const narrow = matchMedia("(max-width:759px)").matches;   // 17/12 · iPhone : le tableau de bord d'abord, chiffres et « À féliciter » à faire glisser
+    body = `${tcCoachSays(prio)}${narrow ? tcDash(T, e) + tcPlanToday(T, e) : tcPlanToday(T, e) + tcDash(T, e)}${cheer.length ? `<div class="tc-h">À féliciter <em>${cheer.length}</em></div><div class="tsw">${cheer.slice(0, 6).map(([x, b]) => `<div class="tc-c" style="cursor:default"><span class="tc-av p">${tcIni(tmName(x.email))}<i class="ok"></i></span><span class="tc-b"><b>${esc(tmName(x.email))}</b><small class="k">${esc(b)}</small></span><span class="tc-acts"><button class="chip" data-act="tmKudo" data-e="${esc(x.email)}" data-t="${esc(bravoMsg(x, b))}">Bravo</button><a class="chip" href="https://wa.me/?text=${encodeURIComponent(bravoMsg(x, b))}" target="_blank" rel="noopener">WhatsApp</a></span></div>`).join("")}</div>` : ""}
       ${tcPrioHTML(prio)}
       ${teams.length ? `<div class="tc-h">Les équipes <em>${teams.length}</em></div>${teams.map(x => tcTeamCard(T, x)).join("")}` : ""}
       ${build.length ? `<div class="tc-h">En construction <em>moins de 5</em></div>${build.map(x => tcTeamCard(T, x)).join("")}` : ""}
