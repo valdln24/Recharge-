@@ -88,3 +88,23 @@ html.mv-down .mv-ring::before { transform: scale(.8); }
 @media (max-width: 759px) { .screen .capshow { display: block; } .screen:has(.capshow) iframe#demo { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+
+/* ---------- 17/12 : mode calme (html.mv.calm, voir CALM dans motion.js) ----------
+   Une seule règle : un fondu discret de 12 px, une fois, même durée et même courbe partout. Rien ne saute, rien ne rebondit. */
+html.mv.calm { --ease: cubic-bezier(.22,.61,.36,1); --dur: .6s; }
+html.mv.calm .rv:not(.keep), html.mv.calm .reveal:not(.keep) { transform: translateY(12px) !important; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease) !important; transition-delay: 0s !important; }
+html.mv.calm .rv.in:not(.keep), html.mv.calm .reveal.in:not(.keep) { transform: none !important; }
+/* Le haut de page est là tout de suite : rien n'apparaît sous les yeux à l'ouverture */
+html.mv.calm main > section:first-child .rv, html.mv.calm main > section:first-child .reveal, html.mv.calm .hero .rv, html.mv.calm .hero .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+/* D'une page à l'autre : simple fondu, sans flou ni zoom */
+html.calm::view-transition-old(root) { animation: calmOut .18s ease both; }
+html.calm::view-transition-new(root) { animation: calmIn .28s ease both; }
+@keyframes calmOut { to { opacity: 0; } }
+@keyframes calmIn { from { opacity: 0; } }
+/* Boutons et cartes : un survol sobre */
+html.mv.calm .btn { transition: background-color .2s, box-shadow .2s, transform .2s; }
+html.mv.calm .btn::after { display: none; }
+html.mv.calm .btn:hover { box-shadow: 0 8px 20px -12px rgba(244,119,50,.5); }
+html.mv.calm .btn:active { scale: .98; }
+html.mv.calm .bx:hover, html.mv.calm .capg figure:hover { scale: 1; }
+html.mv.calm .go:hover svg, html.mv.calm .btn:hover svg { transform: translateX(2px); }

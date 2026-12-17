@@ -9,6 +9,10 @@
   var root = document.documentElement;
   if (reduce) return;
   root.classList.add("mv");
+  /* 17/12 : mode calme. Une seule règle de mouvement (fondu discret, une fois), tout le reste coupé.
+     Les effets sont gardés dans ce fichier : passer CALM à false pour les retrouver. */
+  var CALM = true;
+  if (CALM) root.classList.add("calm");
   var raf = window.requestAnimationFrame.bind(window), clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
   /* 2. Transitions entre pages : préchargement des pages du site au survol (Chrome), fondu à l'arrivée */
@@ -23,19 +27,20 @@
 
   /* Onglet du navigateur : quand on part, le titre change ; quand on revient, il reprend */
   var title = document.title;
-  document.addEventListener("visibilitychange", function () { document.title = document.hidden ? "Vos clients vous attendent · Recharge" : title; });
+  if (!CALM) document.addEventListener("visibilitychange", function () { document.title = document.hidden ? "Vos clients vous attendent · Recharge" : title; });
 
   /* 4. Apparitions en cascade : les enfants des grilles arrivent l'un après l'autre */
-  document.querySelectorAll(".bento, .res-band, .st3s, .steps, .faq, .chipsf, .bw-row, .tp3, .cards, .grid3").forEach(function (g) {
+  if (!CALM) document.querySelectorAll(".bento, .res-band, .st3s, .steps, .faq, .chipsf, .bw-row, .tp3, .cards, .grid3").forEach(function (g) {
     Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--mvi", i); c.classList.add("mv-st"); });
   });
-  var auto = document.querySelectorAll(".mv-st, main h2, section h2, .mv-img, figure img, .capg figure");
+  var auto = CALM ? [] : document.querySelectorAll(".mv-st, main h2, section h2, .mv-img, figure img, .capg figure");
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("mv-on"); io.unobserve(e.target); } }); }, { threshold: .12, rootMargin: "0px 0px -8% 0px" });
     auto.forEach(function (e) { e.classList.add("mv-a"); io.observe(e); });
   }
 
   /* 1 et 3. Sections qui arrivent en douceur + parallaxe, en un seul calcul par image */
+  if (CALM) return;
   var secs = Array.prototype.slice.call(document.querySelectorAll("main > section, body > section")).filter(function (s, i) { return i > 0 && !s.hidden && !s.hasAttribute("data-nomv") && !s.querySelector(".mcta, .sfab, .pbanner"); });
   secs.forEach(function (s) { s.classList.add("mv-sec"); });
   var par = Array.prototype.slice.call(document.querySelectorAll("[data-par], .blob, .ab-ph img, .capg figure:nth-child(odd)"));
