@@ -1838,6 +1838,12 @@ body.d2 main .csays.dark .linkbtn{color:#C2501A!important}
   /* largeurs des tuiles : bloc compact au-dessus */
   .tsw>.tc-c{width:86%;margin:0!important}
 }
+/* 17/12 · micros visibles */
+.micic{width:17px;height:17px;flex:0 0 auto;color:var(--orange,#F47732)}
+.micbtn .micic{margin-left:-2px}
+.btn .micic{vertical-align:-3px;margin:0 2px}
+.sx-mic .micic{width:22px;height:22px}
+.sx-mic.listening .micic{color:#fff}
 </style>
 </head>
 <body>
@@ -1877,6 +1883,7 @@ const pad = n => String(n).padStart(2, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const today = () => iso(new Date());
+const VOXSVG = `<svg class="micic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>`;   // 17/12 : un vrai micro (avant : des barres)
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 const diff = (a, b) => Math.round((parse(a) - parse(b)) / 864e5); // a - b, en jours
 const fmt = s => parse(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -2835,7 +2842,7 @@ function pep(size = "sm", mood = "idle", tap = true) {
     ${eyes}${mood === "happy" ? `<path d="M28 37q4 4 8 0" stroke="#3A1A08" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : mood === "think" ? `<circle cx="32" cy="38" r="1.6" fill="#3A1A08"/>` : `<path d="M29 37q3 2 6 0" stroke="#3A1A08" stroke-width="2" fill="none" stroke-linecap="round"/>`}</g></svg></span>`;
 }
 /* 15/12 · Pépite dans « Dicter » : le bouton du haut est Pépite ; on lui dit une vente, un prospect, un rappel, « ouvre mes prospects » ou une question */
-document.querySelectorAll(".micbtn").forEach(b => { b.innerHTML = pep("xs", "idle", false) + "<span>Dicter</span>"; b.setAttribute("aria-label", "Dicter à Pépite : une vente, un prospect, un rappel, une question"); b.classList.add("pepmic"); });
+document.querySelectorAll(".micbtn").forEach(b => { b.innerHTML = pep("xs", "idle", false) + VOXSVG + "<span>Dicter</span>"; b.setAttribute("aria-label", "Dicter à Pépite : une vente, un prospect, un rappel, une question"); b.classList.add("pepmic"); });
 function pepLine() {
   const L = [], left = typeof planLeft === "number" ? planLeft : 0;
   if (left) L.push(`Encore ${plural(left, "action", "actions")} aujourd'hui. On commence par la première ? Le message est prêt.`);
@@ -4791,7 +4798,7 @@ const heat = k => { const f = { w: 1, t: .62, f: .3, r: .3 }[k] || .3, c = 2 * M
 const dayBlock = () => { const d = parse(today()); return `<span class="dblk"><b class="num">${d.getDate()}</b><small>${d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</small></span>`; };
 /* Pastille d'une personne : ses initiales dans un anneau dont la couleur dit le type d'action (suivi, recommandation, promo…) */
 const pAv = (name, k) => `<span class="avatar pv k-${k}" style="width:52px;height:52px">${esc(initials(name || "?"))}</span>`;
-const VOXSVG = `<svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg>`;
+const VOXSVG_OLD = `<svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg>`;
 const exTag = c => c && c.example && !EMBED ? `<span class="tag">Exemple</span>` : "";
 const section = (title, count) => `<div class="section"><h2>${title}</h2>${count != null ? `<span class="pill num">${count}</span>` : ""}</div>`;
 
@@ -5183,7 +5190,7 @@ function viewToday() {
      Ligne 1 : bonjour · Pépite · chiffres ; puis le plan (2 colonnes) et la colonne de droite (briefing, suivis, tâches, conseils). */
   if (d2Wide()) {
     const mainH = h.slice(m2, m3) + h.slice(m4, m5);
-    return `<div class="td2-head"><div><h1>${hi}${who ? " " + esc(who) : ""}</h1><p>${cap(longDate())} · ${left ? plural(left, "action", "actions") + " dans votre plan" : "Rien d'urgent pour l'instant"}</p></div><button class="btn" data-act="voice">${pep("xs", "idle")} Dicter à ${COACH_NAME}</button></div><div class="td2"><div class="td2-hello">${h.slice(0, m0).replace(/<span class="chi">[^<]*<\/span>/, `<span class="chi">Votre plan du jour</span>`)}</div><div class="td2-says">${h.slice(m0, m1) || `<div class="csays"><div class="csays-h">${pep("xs", "happy")}<b>${COACH_NAME}</b><small>votre priorité du jour</small></div><p>Tout est à jour. Profitez-en pour trouver de nouveaux contacts.</p><button class="btn sm primary" data-act="huntOpen">Trouver plus</button></div>`}</div>
+    return `<div class="td2-head"><div><h1>${hi}${who ? " " + esc(who) : ""}</h1><p>${cap(longDate())} · ${left ? plural(left, "action", "actions") + " dans votre plan" : "Rien d'urgent pour l'instant"}</p></div><button class="btn" data-act="voice">${pep("xs", "idle")}${VOXSVG} Dicter à ${COACH_NAME}</button></div><div class="td2"><div class="td2-hello">${h.slice(0, m0).replace(/<span class="chi">[^<]*<\/span>/, `<span class="chi">Votre plan du jour</span>`)}</div><div class="td2-says">${h.slice(m0, m1) || `<div class="csays"><div class="csays-h">${pep("xs", "happy")}<b>${COACH_NAME}</b><small>votre priorité du jour</small></div><p>Tout est à jour. Profitez-en pour trouver de nouveaux contacts.</p><button class="btn sm primary" data-act="huntOpen">Trouver plus</button></div>`}</div>
       <div class="td2-kpi">${h.slice(m1, m2)}</div><div class="td2-main">${mainH || `<p class="empty">Rien d'urgent aujourd'hui.</p>`}</div><aside class="td2-side">${h.slice(m3, m4) + h.slice(m5)}</aside></div>`;
   }
   return h;
@@ -6178,7 +6185,7 @@ function openNewSale(clientId, fromProspect) {
   const names = S.clients.map(x => `<option value="${esc(x.name)}">`).join("");
   const refNames = S.clients.concat(S.prospects.filter(y => y.status === "open")).map(x => `<option value="${esc(x.name)}">`).join("");
   openSheet(`<div class="shead"><h3>Nouvelle vente</h3>${closeBtn}</div>
-    ${!c && !pr ? `<button type="button" class="sx-short" data-act="voice">✨ <b>Plus rapide : dites-le en une phrase</b><span>« Julie a pris 2 thés détox hier »</span></button>` : ""}
+    ${!c && !pr ? `<button type="button" class="sx-short" data-act="voice">${VOXSVG} <b>Plus rapide : dites-le en une phrase</b><span>« Julie a pris 2 thés détox hier »</span></button>` : ""}
     ${!c && !pr ? `<div class="seg" style="margin:12px 0 0"><button type="button" class="on">Une vente</button><button type="button" data-act="toRencontre">Une rencontre</button></div>` : ""}
     <form id="saleForm" autocomplete="off">
       <label class="field"><span>Client</span><input class="input" id="fName" list="clientNames" required placeholder="Prénom Nom" value="${c ? esc(c.name) : pr ? esc(pr.name) : ""}" enterkeyhint="next"></label>
@@ -6518,6 +6525,8 @@ function openProspectForm(id, opts = {}) {
     ${x && x.status !== "client" && diff(today(), x.createdAt || today()) >= 90 ? `<div class="notice" style="margin-top:10px"><span>🤝 Prospect depuis plus de 3 mois : demandez-lui s'il connaît quelqu'un d'intéressé.</span></div>` : ""}
     ${x || opts.refId ? "" : `<div class="seg" style="margin:12px 0 0"><button type="button" data-act="toVente">Une vente</button><button type="button" class="on">Une rencontre</button></div>`}
     ${x ? "" : `<p class="lede" style="margin-top:10px">Quelqu'un d'intéressé qui n'a pas encore acheté ? Notez-le : Recharge vous rappellera de le recontacter, avec le message prêt.</p>`}
+    ${x ? (x.status !== "client" ? `<button type="button" class="sx-short" data-act="voiceRel" data-n="${esc(x.name)}">${VOXSVG} <b>Dire quand relancer ${esc(firstName(x.name))}</b><span>« en mars », « fin avril », « jeudi à 14 h »…</span></button>` : "")
+      : `<button type="button" class="sx-short" data-act="voice">${VOXSVG} <b>Plus rapide : dites-le en une phrase</b><span>« J'ai rencontré Léa au marché, elle est chaude »</span></button>`}
     <form id="prospectForm" data-id="${x ? x.id : ""}" autocomplete="off">
       <label class="field"><span>Nom</span><input class="input" id="pName" required placeholder="Prénom Nom" value="${x ? esc(x.name) : esc(opts.name || "")}"></label>
       <label class="field"><span>Téléphone <i>· facultatif</i></span><input class="input" id="pPhone" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${x ? esc(x.phone) : esc(opts.phone || "")}"></label>
@@ -8331,19 +8340,95 @@ function pepGo(go) {
   else tab = go.to;
   render(); window.scrollTo(0, 0);
 }
+/* ---------- 17/12 : Pépite comprend les dates dites ----------
+   « en mars » = début mars (1er jour ouvré), « mi-mars » = le 15, « fin mars » = le 25, « le 12 mars », « le 12 », « 12/03 »,
+   « lundi », « la semaine prochaine », « le mois prochain », « dans 3 semaines », « à la rentrée »… null si aucune date n'est dite. */
+const MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+const MOIS_RX = "(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|janv|fevr|avr|juil|sept|oct|nov|dec)";
+const moisN = w => { w = norm(w); const i = MOIS.findIndex(m => m === w || m.startsWith(w)); return i < 0 ? 0 : i + 1; };
+const ymd = (y, m, d) => { const dt = new Date(y, m - 1, Math.min(d, new Date(y, m, 0).getDate()), 12); return iso(dt); };
+function workday(d) { const g = parse(d).getDay(); return g === 6 ? addDays(d, 2) : g === 0 ? addDays(d, 1) : d; }
+function pepWhen(raw) {
+  const n = norm(raw), t = today(), Y = +t.slice(0, 4), M = +t.slice(5, 7), D = +t.slice(8, 10); let m;
+  const fut = (mo, d) => { let y = Y; if (mo < M || (mo === M && d < D)) y++; return ymd(y, mo, d); };
+  if (/apres ?demain/.test(n)) return addDays(t, 2);
+  if (/\bdemain\b/.test(n)) return addDays(t, 1);
+  if (/\baujourd ?hui\b|\bce soir\b|\bcet apres midi\b|\btout a l heure\b|\btout de suite\b/.test(n)) return t;
+  if ((m = n.match(/\bdans (\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze) (jours?|semaines?|mois)\b/))) {
+    const k = m[1] === "quinze" ? 15 : NUMW[m[1]] || +m[1] || 1;
+    if (/^mois/.test(m[2])) { const d = parse(t); return workday(ymd(d.getFullYear(), d.getMonth() + 1 + k, D)); }
+    return addDays(t, k * (/^semaine/.test(m[2]) ? 7 : 1));
+  }
+  if (/\bdans (une |1 )?quinzaine\b/.test(n)) return addDays(t, 14);
+  if ((m = raw.match(/\b(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?\b/))) { const d = +m[1], mo = +m[2]; if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) { if (m[3]) { let y = +m[3]; if (y < 100) y += 2000; return ymd(y, mo, d); } return fut(mo, d); } }
+  if ((m = n.match(new RegExp("\\b(1er|premier|\\d{1,2}) " + MOIS_RX + "\\b(?: (\\d{4}))?")))) { const d = /^(1er|premier)$/.test(m[1]) ? 1 : +m[1], mo = moisN(m[2]); if (mo && d >= 1 && d <= 31) return m[3] ? ymd(+m[3], mo, d) : fut(mo, d); }
+  if ((m = n.match(new RegExp("\\b(?:(debut|mi|fin|courant|milieu|en|au mois|mois|pour|vers|avant|a partir|des|apres) (?:de |d |du mois de |du mois d )?)?" + MOIS_RX + "\\b(?: (\\d{4}))?")))) {
+    const mo = moisN(m[2]), k = m[1] || "en", d = /^(mi|milieu)$/.test(k) ? 15 : k === "fin" ? 25 : 1;
+    if (mo) {
+      let dt = m[3] ? ymd(+m[3], mo, d) : fut(mo, d);
+      if (!m[3] && mo === M && dt > addDays(t, 300) && k !== "fin" && !/^(mi|milieu)$/.test(k)) dt = t;   // « en décembre », dit en décembre : maintenant
+      return workday(dt);
+    }
+  }
+  if (/\bsemaine prochaine\b/.test(n)) { const g = parse(t).getDay(); return addDays(t, ((8 - g) % 7) || 7); }
+  if (/\bmois prochain\b/.test(n)) { const d = parse(t); return workday(ymd(d.getFullYear(), d.getMonth() + 2, 1)); }
+  if (/\bfin (du |de )?mois\b/.test(n)) return workday(D < 25 ? ymd(Y, M, 25) : ymd(Y, M + 1, 25));
+  if (/\bfin (de (la )?)?semaine\b|\bce week ?end\b/.test(n)) { const g = parse(t).getDay(); return addDays(t, g <= 5 ? 5 - g : 6); }
+  if (/\brentree\b/.test(n)) return workday(fut(9, 1));
+  if (/\bapres les fetes\b|\bdebut d annee\b|\bnouvel an\b/.test(n)) return workday(fut(1, 5));
+  if ((m = n.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/))) { const g = parse(t).getDay(); let k = (PEP_DAYS.indexOf(m[1]) - g + 7) % 7; if (!k) k = 7; return addDays(t, k); }
+  if ((m = n.match(/\ble (1er|premier|\d{1,2})\b(?! ?h\b)(?! (heures?|h))/))) { const d = /^(1er|premier)$/.test(m[1]) ? 1 : +m[1]; if (d >= 1 && d <= 31) return d >= D ? ymd(Y, M, d) : ymd(Y, M + 1, d); }
+  return null;
+}
+/* Ce que la date veut dire, retiré du texte d'une tâche */
+const WHEN_STRIP = new RegExp("\\s*\\b(apres-demain|après-demain|apres demain|demain|aujourd'hui|ce soir|(ce |le )?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( prochain)?|dans \\S+ (jours?|semaines?|mois)|dans (une )?quinzaine|la semaine prochaine|le mois prochain|(à |a )?la rentrée|fin (du |de )?mois|(en |à la |a la )?fin de (la )?semaine|ce week-?end|((le )?(1er|premier|\\d{1,2}) )?(début |debut |mi-|mi |fin |courant |milieu |en |au mois de |pour |vers |avant |à partir de |dès |après )?(de |d')?(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)( \\d{4})?|le (1er|\\d{1,2})(?! ?h)|\\d{1,2}\\s*/\\s*\\d{1,2}(\\s*/\\s*\\d{2,4})?)\\b", "gi");
+/* ---------- 17/12 : « Relance Julie en mars » → la relance de Julie passe en mars (prospect, cliente ou partenaire pro).
+   Sans date dite : dans 6 jours (jour ouvré). */
+const REL_RX = /\b(relance|relancer|relances|relancez|recontacte|recontacter|reprendre contact|rappeler|reappeler|rappelle|rappelles|revoir|recontactez)\b/;
+function relPeople() { return S.clients.filter(x => !x.archived && (DEMO || !x.example)).map(x => ({ x, k: "client" }))
+  .concat((S.prospects || []).filter(x => !x.archived && x.status !== "client" && (DEMO || !x.example)).map(x => ({ x, k: "prospect" })))
+  .concat((S.contacts || []).filter(x => x.kind === "pro" && x.name).map(x => ({ x, k: "pro" }))); }
+function relFind(n) {
+  const all = relPeople(), has = w => w && new RegExp("(^| )" + w + "( |$)").test(n);
+  const full = all.filter(o => norm(o.x.name).includes(" ") && has(norm(o.x.name)));
+  if (full.length) return full.sort((a, b) => b.x.name.length - a.x.name.length)[0];
+  const fn = all.filter(o => has(norm(firstName(o.x.name))));
+  if (!fn.length) return null;
+  return fn.find(o => o.k === "prospect") && fn.filter(o => o.k === "prospect").length === 1 ? fn.find(o => o.k === "prospect") : fn.length === 1 ? fn[0] : fn[0];
+}
+function pepRelParse(raw, n) {
+  if (!REL_RX.test(n) || /\?\s*$/.test(raw) || /^(comment|pourquoi|quoi|que |qu est|quel|quelle|est ce|aide|conseille|ecris|redige|propose|prepare|je lui (ecris|dis)|dis moi|trouve)/.test(n)) return null;
+  if (/\b(rappelle|rappel) ?moi\b/.test(n) && !/relanc|rappeler|recontact/.test(n)) return null;   // « rappelle-moi de … » : un rappel
+  if (/\b(a pris|achete|commande)\b/.test(n)) return null;
+  const f = relFind(n); let name = f ? f.x.name : "";
+  if (!f) { const m = raw.match(/(?:[Rr]elance[rz]?s?|[Rr]econtacte[rz]?|[Rr]appeler|[Rr]appelle|[Rr]evoir|[Rr]eprendre contact avec)\s+(?:avec\s+)?(?:la |le |l['’]|ma |mon |notre )?(?:cliente?s? |prospects? |partenaires? |copine |amie? |voisine? )?(\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+)?)/u); if (m && !/^(Moi|Lui|Elle|Le|La|Les|En|Dans|Demain)$/.test(m[1])) name = m[1]; }
+  if (!name) return null;
+  const when = pepWhen(raw), date = when || workday(addDays(today(), 6));
+  const hm = raw.match(/\b(?:à|a|vers)\s+(\d{1,2})\s*h\s*(\d{2})?\b/i) || raw.match(/\b(\d{1,2})\s*h\s*(\d{2})?\b/i);
+  const hour = hm && +hm[1] < 24 ? `${pad(+hm[1])}:${hm[2] || "00"}` : "";
+  const pm = raw.match(/\bpour\s+(?!(?:la |le )?(?:rentr|semaine|mois))(.{3,80})$/i), why = pm ? pm[1].replace(WHEN_STRIP, " ").replace(/\s+/g, " ").replace(/[.!]+$/, "").trim() : "";
+  return { kind: "relance", name, who: f ? f.x.id : "", wk: f ? f.k : "", date, auto: !when, hour, why };
+}
+function relWhoLbl(r) { return r.wk === "prospect" ? "prospect" : r.wk === "client" ? "cliente ou client" : r.wk === "pro" ? "partenaire pro" : "pas encore dans vos contacts"; }
+function relDateTxt(r) { return (r.date === today() ? "aujourd'hui" : r.date === addDays(today(), 1) ? "demain" : fmtLong(r.date)) + (r.hour ? " à " + r.hour : "") + (r.auto ? " (aucune date dite : dans quelques jours)" : ""); }
+function applyRelance(r, quiet) {
+  const snap = snapshot(), fn = firstName(r.name), txt = `Relancer ${r.name}${r.why ? " : " + r.why : ""}`;
+  if (r.wk === "prospect") { const p = S.prospects.find(x => x.id === r.who); if (p) { p.next = r.date; if (r.why) p.nextWhat = r.why; if (r.hour) { addTask(txt, r.date, p.id); taskHour(r.hour); } } }
+  else if (r.wk === "pro") { const c = (S.contacts || []).find(x => x.id === r.who); if (c) { c.next = r.date; c.nextWhat = r.why || c.nextWhat || "Relancer"; } }
+  else { addTask(txt, r.date, r.who || ""); taskHour(r.hour); }
+  save(); calOffer(txt, r.date, "", r.hour);
+  if (quiet) return `relance de ${fn} ${r.date === today() ? "aujourd'hui" : "le " + fmt(r.date)}`;
+  closeSheet(); render();
+  toast(`${fn} : relance le ${fmtLong(r.date)}${r.hour ? " à " + r.hour : ""}`, snap);
+}
 /* Pépite : « rappelle-moi d'appeler Karim jeudi » → une tâche datée, affichée dans Aujourd'hui le bon jour */
 const PEP_DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 function pepRemindParse(raw, n) {
   if (!/^(rappelle|rappel|pense a|penser a|n oublie|noublie|a faire|tache|note de|je dois|il faut que je|faut que je|rdv|rendez vous)/.test(n) && !/\bagenda\b|\bcalendrier\b/.test(n)) return null;
-  let date = today(), m;
-  if (/apres ?demain/.test(n)) date = addDays(today(), 2);
-  else if (/\bdemain\b/.test(n)) date = addDays(today(), 1);
-  else if ((m = n.match(/dans (\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|dix) (jour|semaine|mois)/))) { const k = NUMW[m[1]] || +m[1] || 1; date = addDays(today(), k * (m[2] === "semaine" ? 7 : m[2] === "mois" ? 30 : 1)); }
-  else if ((m = n.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/))) { const d = new Date(today() + "T12:00:00"), want = PEP_DAYS.indexOf(m[1]); let k = (want - d.getDay() + 7) % 7; if (!k) k = 7; date = addDays(today(), k); }
-  else { const fd = parseDateFR(raw); if (fd && fd >= today()) date = fd; }
+  const date = pepWhen(raw) || today();
   let text = raw.replace(/\s*(ajoute[rz]?|mets?|mettre|note[rz]?|inscris)?\s*(ça |le |la |un |une )?(à|a|dans|sur) (mon|l') ?(agenda|calendrier)\s*:?\s*/i, " ").replace(/^\s*(ajoute[rz]?|mets?|note[rz]?)\s*:?\s*/i, "").trim();
   text = text.replace(/^\s*(rappelle[- ]?moi|rappel|pense à|penser à|n'?oublie pas|à faire|tâche|note|je dois|il faut que je|faut que je)\s*:?\s*(de |d'|qu'il faut |que je dois )?/i, "")
-    .replace(/\s*\b(après-demain|apres demain|demain|aujourd'hui|(ce |le )?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( prochain)?|dans \S+ (jours?|semaines?|mois))\b/gi, "").trim();
+    .replace(WHEN_STRIP, " ").replace(/\s+/g, " ").trim();
   const hm = text.match(/\s*(?:à|a|vers)?\s*\b(\d{1,2})\s*h\s*(\d{2})?\b/i); let hour = "";
   if (hm && +hm[1] < 24) { hour = `${pad(+hm[1])}:${hm[2] || "00"}`; text = text.replace(hm[0], "").trim(); }
   if (!text) return null;
@@ -8440,6 +8525,7 @@ function parseSaisie(text) {
   if (!raw) return { kind: "sale", segs: [] };
   const hp = pepHelpParse(raw, n); if (hp) return { kind: "help", help: hp };
   const go = pepGoParse(n); if (go) return { kind: "go", go };
+  const rl = pepRelParse(raw, n); if (rl) return rl;
   const pt = pepPartParse(raw, n); if (pt) return pt;
   const pn = pepProsParse(raw, n); if (pn) return pn;
   const rp = pepRemindParse(raw, n); if (rp) return { kind: "rappel", ...rp };
@@ -8469,6 +8555,10 @@ function saisiePreview(text) {
   if (r.kind === "rappel") {
     box.innerHTML = `<div class="sx"><div class="sx-h"><span class="grow"><b>Rappel : ${esc(r.text)}</b><small>${r.date === today() ? "aujourd'hui" : esc(fmtLong(r.date))}${r.hour ? " à " + esc(r.hour) : ""} · dans « À faire aujourd'hui » le jour venu</small></span></div></div>`;
     go.textContent = "Noter le rappel"; go.disabled = false; go.dataset.k = r.kind; return;
+  }
+  if (r.kind === "relance") {
+    box.innerHTML = `<div class="sx"><div class="sx-h"><span class="avatar">${esc(initials(r.name))}</span><span class="grow"><b>Relancer ${esc(r.name)}</b><small>${esc(relWhoLbl(r))} · ${esc(relDateTxt(r))}${r.why ? " · " + esc(r.why) : ""}</small></span></div></div>`;
+    go.textContent = `Relancer ${firstName(r.name)} ${r.date === today() ? "aujourd'hui" : "le " + fmt(r.date)}`; go.disabled = false; go.dataset.k = r.kind; return;
   }
   if (r.kind === "help") { box.innerHTML = `<p class="hint" style="margin:0">${COACH_NAME} vous explique : <b>${esc(r.help.t)}</b></p>`; go.textContent = "Voir comment faire"; go.disabled = false; go.dataset.k = r.kind; return; }
   if (r.kind === "prospectNote") {
@@ -8505,9 +8595,9 @@ function saisiePreview(text) {
 function openVoice() {
   openSheet(`<div class="shead"><h3 class="pephead">${pep("sm", "happy", false)}<span>Dites-le à ${COACH_NAME}</span></h3>${closeBtn}</div>
     <p class="lede" style="margin-top:8px">Une vente, une rencontre, un partenaire, un rappel, une page à ouvrir ou une question : parlez comme d'habitude, ${COACH_NAME} range tout au bon endroit.</p>
-    <div class="sx-ex">${["Julie a pris 2 thés détox hier", "Rappelle-moi d'appeler Karim jeudi", "J'ai rencontré Léa au marché, intéressée par la crème", "J'ai un nouveau partenaire qui s'appelle Mathieu, rattaché à moi", "Je viens de rencontrer Paul, il est chaud, note-le", "Comment je crée une équipe ?", "Trouve-moi les réglages", "Je lui écris quoi pour relancer sans déranger ?"].map(t => `<button type="button" data-act="saisieEx">${esc(t)}</button>`).join("")}</div>
+    <div class="sx-ex">${["Julie a pris 2 thés détox hier", "Rappelle-moi d'appeler Karim jeudi", "Relance Julie en mars", "J'ai rencontré Léa au marché, intéressée par la crème", "J'ai un nouveau partenaire qui s'appelle Mathieu, rattaché à moi", "Je viens de rencontrer Paul, il est chaud, note-le", "Comment je crée une équipe ?", "Trouve-moi les réglages", "Je lui écris quoi pour relancer sans déranger ?"].map(t => `<button type="button" data-act="saisieEx">${esc(t)}</button>`).join("")}</div>
     <div class="sx-in"><textarea class="input" id="voiceText" rows="3" placeholder="ex. : Julie a pris 2 thés détox hier" aria-label="Ce que vous voulez dire à Pépite"></textarea>
-      ${SR ? `<button class="sx-mic" data-act="voiceStart" id="voiceGo" aria-label="Dicter"><svg class="vox" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#7B83F6"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="var(--orange)"/><rect x="13" y="7.5" width="3" height="9" rx="1.5" fill="var(--orange)"/><rect x="18" y="10" width="3" height="4" rx="1.5" fill="#7B83F6"/></svg></button>` : ""}</div>
+      ${SR ? `<button class="sx-mic" data-act="voiceStart" id="voiceGo" aria-label="Dicter">${VOXSVG}</button>` : ""}</div>
     ${SR ? "" : `<p class="hint" style="margin:6px 0 0">Astuce : le micro 🎙️ de votre clavier marche très bien.</p>`}
     <div class="sx-prev" id="saisiePrev"><p class="hint" style="margin:0">Ce que ${COACH_NAME} comprend s'affiche ici, pendant que vous parlez.</p></div>
     <button class="btn orange" id="saisieSave" style="margin-top:12px" data-act="saisieSave" disabled>Enregistrer</button>
@@ -8579,7 +8669,14 @@ function vnStop() {
   try { if (v.stream) v.stream.getTracks().forEach(t => t.stop()); if (v.ctx) v.ctx.close(); } catch (e) {}
 }
 function vnToForm(text) { sheetSwap = true; openVoice(); const ta = document.getElementById("voiceText"); if (ta && text) { ta.value = text; saisiePreview(text); } }
-function vnSend() { const t = vnText(); vnStop(); if (!t) { vnToForm(""); return toast("Je n'ai rien entendu. Réessayez, ou écrivez."); } vnToForm(t); }
+function vnSend() { const t = vnText(); vnStop(); if (!t) { vnToForm(""); return toast("Je n'ai rien entendu. Réessayez, ou écrivez."); } pepAct(t); }
+/* 17/12 : la commande vocale agit. Ce qui est sûr est fait tout de suite (avec « Annuler ») ; le reste, Pépite (l'IA, en Pro) le lit en entier ;
+   sans IA et pas sûr : le formulaire prérempli. */
+function pepAct(t) {
+  const r = parseSaisie(t), sure = ["relance", "rappel", "go", "help", "prospectNote"].includes(r.kind) || (r.kind === "partenaire" && r.name) || saleSure(r);
+  vnToForm(t);
+  if (sure || pepAI() || r.kind === "ask") return saveSaisie();
+}
 function vnWrite() { const t = vnText(); vnStop(); vnToForm(t); }
 /* Le micro s'arrête quand on réappuie, quand on ferme la fenêtre ou quand on quitte l'appli : jamais laissé ouvert */
 function stopMic(hard) {
@@ -8609,7 +8706,8 @@ function startListening() {
 }
 function saveSaisie() {
   const ta = document.getElementById("voiceText"), text = ta ? ta.value : "", r = parseSaisie(text);
-  if (pepAI() && ((r.kind === "sale" && !saleSure(r)) || r.kind === "prospect" || (r.kind === "partenaire" && !r.name))) return pepDictee(text);
+  if (pepAI() && ((r.kind === "sale" && !saleSure(r)) || r.kind === "prospect" || r.kind === "promo" || (r.kind === "partenaire" && !r.name))) return pepDictee(text);
+  if (r.kind === "relance") return applyRelance(r);
   if (r.kind === "partenaire") return addPartner(r.name, r.under, r.pro);
   if (r.kind === "help") { closeSheet(); return openHelp(r.help); }
   if (r.kind === "prospectNote") { pepPlan = { text, actions: [{ type: "prospect", nom: r.name, chaleur: r.heat, note: r.interest, lieu: r.lieu, where: r.where, produits: [], date: "", heure: "", sous: "", page: "" }] }; return pepApply(); }
@@ -8676,9 +8774,15 @@ function pepLine(a) {
     case "partenaire_equipe": { const x = a.sous && teamByName(a.sous); return [`Partenaire d'équipe : ${nm}`, inTeam() ? (a.sous ? `rattaché à ${esc(x ? tmName(x.email) : a.sous)}` : "rattaché directement à vous") : "pas encore d'équipe : rangé dans vos partenaires"]; }
     case "partenaire_pro": return [`Partenaire pro : ${nm}`, a.note || "proposer un partenariat"];
     case "rappel": return [`Rappel : ${esc(a.note || a.nom)}`, (d || "aujourd'hui") + (a.heure ? " à " + a.heure : "")];
+    case "relance": { const r = relFromAI(a); return [`Relancer ${esc(r.name || "?")}`, relWhoLbl(r) + " · " + relDateTxt(r) + (r.why ? " · " + r.why : "")]; }
     case "page": return ["Ouvrir une page", a.page];
     default: return ["Question pour " + COACH_NAME, a.note || ""];
   }
+}
+/* Relance proposée par l'IA → même rangement que « Relance Julie en mars » dit à la main */
+function relFromAI(a) {
+  const f = a.nom ? relFind(norm(a.nom)) : null, d = /^\d{4}-\d{2}-\d{2}$/.test(a.date || "") && a.date >= today() ? a.date : "";
+  return { kind: "relance", name: f ? f.x.name : capName(a.nom), who: f ? f.x.id : "", wk: f ? f.k : "", date: d || workday(addDays(today(), 6)), auto: !d, hour: a.heure || "", why: a.note || "" };
 }
 function pepShow() {
   const P = pepPlan;
@@ -8718,6 +8822,8 @@ async function pepApply() {
       const who = a.nom ? findByName(a.nom) : null, txt = String(a.note || ("Recontacter " + capName(a.nom))).slice(0, 140), dt = a.date && a.date >= today() ? a.date : today();
       addTask(txt[0].toUpperCase() + txt.slice(1), dt, who ? who.id : ""); if (a.heure) S.tasks[S.tasks.length - 1].hour = a.heure;
       cal = { title: txt, date: dt, hour: a.heure }; done.push(`rappel ${dt === today() ? "aujourd'hui" : "le " + fmt(dt)}`);
+    } else if (a.type === "relance") {
+      const r = relFromAI(a); if (!r.name) continue; done.push(applyRelance(r, true));
     } else if (a.type === "page") goTo = a.page;
     else if (a.type === "question") ask = P.text;
   }
@@ -9406,6 +9512,7 @@ const actions = {
   mapFilter: el => { mapFilter = el.dataset.f; render(); },
   mapCity: el => { if (window.__citySpot) { window.__citySpot(el.dataset.n); document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" }); } },
   voice: () => { openVoiceNote(); },
+  voiceRel: el => { sheetSwap = true; openVoice(); const ta = document.getElementById("voiceText"); if (ta) { ta.value = "Relancer " + el.dataset.n + " "; saisiePreview(ta.value); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } if (SR) setTimeout(() => startListening(), 150); },
   vnSend: () => vnSend(),
   vnWrite: () => vnWrite(),
   vnCancel: () => { vnStop(); closeSheet(); },
