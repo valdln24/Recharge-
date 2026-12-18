@@ -44,7 +44,7 @@ locaux. L'IA propose, la vendeuse décide.
 Chaque utilisatrice remplit sa fiche sur `/app/prospection.html`
 (lien depuis « Préparé pour toi ») : marque, produits à rachat uniquement,
 zone, cible (clientes / partenaires / les deux), vouvoiement ou
-tutoiement, style de message, rythme 3 ou 5 profils par jour, pause
+tutoiement, style de message, rythme 3, 5 ou 10 profils par jour (20 avec pack), pause
 possible. Fiche stockée côté serveur par `user_id`
 (table `prospecting_profiles`, migration `0036`), jamais ses clientes.
 
@@ -57,7 +57,7 @@ possible. Fiche stockée côté serveur par `user_id`
 Garde-fous du moteur (`worker/prospecting.js`, tests dans
 `tests/run-plume.mjs`) : fiche complète et active exigée, plan avec IA
 exigé (Essentiel sans IA = 0, Pro / Équipe = plafond dur 20 générations
-et 5 profils par jour et par personne, selon `docs/PLUME_IA_LIMITES.md`),
+et 10 profils par jour et par personne, selon `docs/PLUME_IA_LIMITES.md`),
 aucune génération pour un compte inactif, rythme quotidien respecté,
 compteur par compte (générations, éléments, jetons, coût estimé en
 micro-dollars, table `plume_generation_usage`).
@@ -171,16 +171,17 @@ prospection cadrée RGPD (information, opposition, conservation limitée).
 
 ## Packs de profils supplémentaires (en ligne)
 
-Inclus Pro / Équipe : 5 profils et 20 générations par jour et par
-personne. Pack Prospection + et Pack Leader (par membre d'équipe) :
-10 profils et 50 générations par jour. Essentiel : 0, pack ou non.
-Plafond absolu 10 profils/jour pour protéger les comptes Instagram ;
-l'argument n'est pas le volume en prospection à froid, mais la qualité,
-le rythme humain et les générations supplémentaires.
+Inclus Pro / Équipe : 10 profils personnalisés et 20 générations par
+jour et par personne. Pack supplémentaire (Prospection + et Leader par
+membre d'équipe) : +10 profils et générations doublées, environ
+4 €/mois. Essentiel : 0, pack ou non. Plafond de sécurité 20
+profils/jour ; préparer ne veut pas dire tout envoyer le même jour, le
+rythme humain protège les comptes Instagram et l'argument reste la
+qualité.
 
 Droit d'accès par compte dans `plume_packs` (migration `0037`), lu par
 le moteur (`effectiveLimits` dans `worker/prospecting.js`), affiché sur
-`/app/prospection.html` avec le rythme 10 débloqué seulement si un pack
+`/app/prospection.html` avec le rythme 20 débloqué seulement si un pack
 est actif. Activation manuelle admin pour l'instant :
 `POST /api/admin/plume-pack` avec `{ email, pack, confirm: true }`
 (`pack` = `prospection_plus`, `leader`, ou `null` pour retirer ;
@@ -188,7 +189,7 @@ est actif. Activation manuelle admin pour l'instant :
 
 Aucun partage de revenu sur les packs : les 25 % de la leader ne
 concernent que les abonnements Équipe, les packs sont 100 % Recharge.
-Prix proposé +9,90 €/mois à confirmer après mesure du coût réel.
+Prix du pack environ 4 €/mois, à caler après mesure du coût réel.
 Reste côté Stripe : supplément récurrent mensuel, achat depuis la page
 prospection, écriture dans `plume_packs` (source `stripe`) à la
 confirmation et au renouvellement, retrait à l'annulation.

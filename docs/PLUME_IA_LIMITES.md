@@ -29,8 +29,8 @@ l'abonnement, jamais facturé en surprise à l'utilisatrice.
 | Plan | Générations IA / jour | Profils préparés / jour | Audit complet |
 | --- | --- | --- | --- |
 | Essentiel (sans IA) | 0 | 0 | Non |
-| Pro | 20 | 5 | 1 / semaine |
-| Équipe | 20 / personne | 5 / personne | 1 / semaine / personne |
+| Pro | 20 | 10 | 1 / semaine |
+| Équipe | 20 / personne | 10 / personne | 1 / semaine / personne |
 
 Ces chiffres sont des garde-fous de départ, pas des promesses
 commerciales : les relever seulement si le coût par active et la marge
@@ -49,26 +49,27 @@ le permettent, les baisser si l'usage réel montre du gaspillage.
 | Offre | Profils préparés / jour | Générations IA / jour |
 | --- | --- | --- |
 | Essentiel (sans IA) | 0 | 0 |
-| Pro / Équipe inclus | 5 / personne | 20 / personne |
-| Pack Prospection + | 10 | 50 |
-| Pack Leader (équipe) | 10 / membre | 50 / membre |
+| Pro / Équipe inclus | 10 / personne | 20 / personne |
+| Pack Prospection + (~4 €/mois) | 20 | 40 |
+| Pack Leader (équipe, ~4 €/mois/membre) | 20 / membre | 40 / membre |
 
 - Droit d'accès par compte : table `plume_packs` (migration `0037`),
   lu par le moteur à chaque génération ; pack expiré ou retiré = retour
   aux plafonds inclus. Essentiel reste à 0 même avec un pack : les packs
   supposent un plan avec IA.
-- **Plafond absolu : 10 profils par jour**, quel que soit le pack. Ce
-  n'est pas l'argument de vente : en prospection à froid, 10 nouveaux
-  contacts par jour est déjà beaucoup. L'argument est la qualité des
-  profils et des messages, un rythme humain qui protège le compte
-  Instagram, et les générations supplémentaires (angles, variantes,
-  réponses préparées) sans attendre le lendemain.
+- Modèle commercial décidé par Valentin : **10 profils personnalisés
+  par jour inclus** en Pro/Équipe, **pack supplémentaire +10 profils et
+  générations doublées pour environ 4 €/mois**. Les suppléments sont le
+  levier de revenu.
+- **Plafond de sécurité : 20 profils par jour**, quel que soit le pack.
+  Préparer 20 profils ne veut pas dire envoyer 20 messages froids le
+  même jour : le rythme humain protège le compte Instagram, et
+  l'argument reste la qualité des profils et des messages.
 - **Aucun partage sur les packs** : les 25 % de la leader ne concernent
   que les abonnements Équipe. Les packs sont un supplément 100 %
   Recharge.
-- Prix proposé : +9,90 €/mois, **à confirmer par Valentin après mesure
-  du coût réel** par le compteur `plume_generation_usage`. Aucun prix
-  définitif n'est affiché aux utilisatrices pour le moment.
+- Prix du pack : environ 4 €/mois, à caler précisément après mesure du
+  coût réel par le compteur `plume_generation_usage`.
 - Activation actuelle : manuelle par l'admin
   (`POST /api/admin/plume-pack`, confirmation explicite, journalisée).
   Étape Stripe restante : créer le supplément récurrent mensuel, ajouter

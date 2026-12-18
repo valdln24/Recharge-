@@ -56,16 +56,17 @@ function form(p,usage,limit,pack,limits){
   <select name="dailyCount">
    <option value="3" ${!p||p.dailyCount===3?"selected":""}>3 profils par jour</option>
    <option value="5" ${p&&p.dailyCount===5?"selected":""}>5 profils par jour</option>
-   <option value="10" ${p&&p.dailyCount===10?"selected":""} ${pack?"":"disabled"}>10 profils par jour${pack?"":" (Pack Prospection + ou Leader)"}</option>
+   <option value="10" ${p&&p.dailyCount===10?"selected":""}>10 profils par jour</option>
+   <option value="20" ${p&&p.dailyCount===20?"selected":""} ${pack?"":"disabled"}>20 profils par jour${pack?"":" (pack supplémentaire)"}</option>
   </select>
   <label><input type="checkbox" name="active" style="width:auto" ${!p||p.active?"checked":""}> Prospection active</label>
   <button class="primary" type="submit">Enregistrer ma fiche</button>
  </form>
  <div style="margin-top:22px">
   <button class="generate" id="gen" type="button">Préparer mes brouillons du jour</button>
-  <p class="usage"><strong>${pack?esc(pack.label)+" actif":"Inclus dans votre plan"}</strong> : jusqu'à ${limits?limits.profiles:5} profils et ${limits?limits.generations:limit} générations par jour. Plafond absolu : 10 profils par jour, pour protéger votre compte Instagram.</p>
+  <p class="usage"><strong>${pack?esc(pack.label)+" actif":"Inclus dans votre plan"}</strong> : jusqu'à ${limits?limits.profiles:10} profils et ${limits?limits.generations:limit} générations par jour. Plafond de sécurité : 20 profils par jour. Préparer ne veut pas dire tout envoyer le même jour : gardez un rythme humain pour protéger votre compte Instagram.</p>
   <p class="usage">${limit?`Aujourd'hui : ${usage?usage.items:0} brouillon(s) préparé(s), plafond ${limit} générations par jour.`:"La prospection préparée par IA est incluse dans le Pro et l'Équipe. Les packs supposent un plan avec IA."}</p>
-  ${pack?"":'<p class="usage">Pack Prospection + et Pack Leader : plus de générations pour préparer angles, variantes et réponses sans attendre le lendemain, à rythme humain. Supplément mensuel, activation pour le moment sur demande auprès de Recharge.</p>'}
+  ${pack?"":'<p class="usage">Pack supplémentaire : +10 profils par jour et générations doublées, environ 4 €/mois. Activation pour le moment sur demande auprès de Recharge.</p>'}
   <p class="usage">Pour le moment, ce sont des brouillons à partir de vos critères, sans profil réel inventé : vous complétez le prénom et le détail vrai avant tout envoi.</p>
  </div>`;
  document.getElementById("f").onsubmit=async e=>{e.preventDefault();
