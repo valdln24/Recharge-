@@ -120,8 +120,10 @@ async function route(request, env, url, ctx) {
     return json(await importDocs(request, env, plan));
   }
   if (!env.DB) throw new HttpError(503, "La base de données n'est pas encore branchée.");
-  // Même origine uniquement pour les écritures (protection contre les requêtes d'autres sites)
-  if (m !== "GET") {
+  // Même origine uniquement pour les écritures (protection contre les requêtes d'autres sites).
+  // Exception /api/plume/* : API externe authentifiée par la clé X-Plume-Key (worker/plume.js,
+  // comparaison en temps constant), sans session navigateur — le garde d'origine ne s'y applique pas.
+  if (m !== "GET" && !p.startsWith("/api/plume/")) {
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
   }
