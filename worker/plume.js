@@ -3,6 +3,7 @@
 // directement dans les données du téléphone (bloc backups). La vendeuse valide
 // chaque élément dans l'appli avant fusion dans ses prospects locaux.
 import { sameKey } from "./util.js";
+import { validateProfile, getProfile, saveProfile, generateDrafts, usageToday, parisDay, dailyGenerationLimit } from "./prospecting.js";
 
 export const PLUME_TYPES = ["prospect", "status_update", "note"];
 
@@ -67,6 +68,28 @@ export async function plumeRoute(p, m, request, env, url, { auth, json, HttpErro
   // dans chaque requête SQL ci-dessous). Le dépôt par clé reste, lui, limité
   // au périmètre Valentin tant que les clés par utilisatrice n'existent pas.
   const user = await auth(request, env);
+  // Questionnaire de prospection : chaque utilisatrice lit et écrit sa propre fiche.
+  if (p === "/api/plume/profile" && m === "GET") {
+    const profile = await getProfile(env.DB, user.id);
+    const usage = await usageToday(env.DB, user.id, parisDay());
+    return json({ ok: true, profile, usage, limit: dailyGenerationLimit(user.plan) });
+  }
+  if (p === "/api/plume/profile" && (m === "PUT" || m === "POST")) {
+    const body = await readJson(request, 16 * 1024);
+    const { profile, error } = validateProfile(body);
+    if (error) throw new HttpError(400, error);
+    return json({ ok: true, profile: await saveProfile(env.DB, user.id, profile) });
+  }
+  // Moteur : dépose les brouillons du jour dans la boîte de l'utilisatrice.
+  // Elle vient de s'authentifier, donc elle est active ; plafond et fiche
+  // complète sont vérifiés dans generateDrafts avant toute génération payante.
+  if (p === "/api/plume/generate" && m === "POST") {
+    try {
+      return json(await generateDrafts({ env, db: env.DB, user, activeNow: true }), 201);
+    } catch (e) {
+      throw new HttpError(e.status || 502, e.message || "Le moteur ne répond pas pour le moment.");
+    }
+  }
   if (p === "/api/plume/inbox" && m === "GET") {
     const status = ["pending", "applied", "dismissed"].includes(url.searchParams.get("status")) ? url.searchParams.get("status") : "pending";
     const rows = await env.DB.prepare(

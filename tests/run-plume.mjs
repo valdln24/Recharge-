@@ -49,3 +49,74 @@ t("A applique son propre élément", applied.data.status === "applied" && rows[0
 const dismissed = await plumeRoute("/api/plume/inbox/item-bbbb/dismiss", "POST", {}, envDb, url, helpers({ id: "user-b" }));
 t("B écarte son propre élément", dismissed.data.status === "dismissed" && rows[1].status === "dismissed");
 console.log(`${ok} réussis au total, ${ko} en échec`); if (ko) process.exit(1);
+
+// --- Questionnaire de prospection + moteur (worker/prospecting.js) ---
+import { validateProfile, profileComplete, dailyGenerationLimit, generateDrafts, saveProfile, getProfile } from "../worker/prospecting.js";
+const fiche = { brand: "Farmasi", products: "soins rachetés tous les 2 mois", zone: "Dijon", target: "les_deux", addressForm: "vous", style: "Bonsoir, observation précise, question ouverte", dailyCount: 3, active: true };
+t("fiche valide", !validateProfile(fiche).error && profileComplete(fiche));
+t("fiche sans marque refusée", !!validateProfile({ ...fiche, brand: "" }).error);
+t("rythme hors 3/5 refusé", !!validateProfile({ ...fiche, dailyCount: 10 }).error);
+t("cible invalide refusée", !!validateProfile({ ...fiche, target: "tout-le-monde" }).error);
+t("Essentiel sans IA = plafond 0", dailyGenerationLimit("essentiel") === 0 && dailyGenerationLimit("free") === 0);
+t("Pro et Équipe = plafond 20", dailyGenerationLimit("pro") === 20 && dailyGenerationLimit("equipe") === 20);
+
+function fakeProspectDb() {
+  const profiles = new Map(), usage = new Map(), inbox = [], seen = new Map();
+  return { profiles, usage, inbox, seen, prepare(sql) { return { bind(...a) { return {
+    async first() {
+      if (sql.includes("FROM prospecting_profiles")) return profiles.get(a[0]) || null;
+      if (sql.includes("FROM plume_generation_usage")) return usage.get(a[0] + "|" + a[1]) || null;
+      if (sql.includes("FROM users")) return seen.has(a[0]) ? { last_seen_at: seen.get(a[0]) } : null;
+      return null;
+    },
+    async all() { return { results: [] }; },
+    async run() {
+      if (sql.includes("INSERT INTO prospecting_profiles")) {
+        profiles.set(a[0], { user_id: a[0], brand: a[1], products: a[2], zone: a[3], target: a[4], address_form: a[5], style: a[6], daily_count: a[7], active: a[8], created_at: a[9], updated_at: a[10] });
+      } else if (sql.includes("INSERT INTO plume_generation_usage")) {
+        const k = a[0] + "|" + a[1], u = usage.get(k) || { generations: 0, items: 0, input_tokens: 0, output_tokens: 0, cost_u: 0 };
+        u.generations += a[2]; u.items += a[3]; usage.set(k, u);
+      } else if (sql.includes("generations = MAX")) {
+        const u = usage.get(a[2] + "|" + a[3]); if (u) { u.generations = Math.max(0, u.generations - a[0]); u.items = Math.max(0, u.items - a[1]); }
+      } else if (sql.includes("input_tokens = input_tokens")) {
+        const u = usage.get(a[3] + "|" + a[4]); if (u) { u.input_tokens += a[0]; u.output_tokens += a[1]; u.cost_u += a[2]; }
+      } else if (sql.includes("INSERT INTO plume_inbox")) {
+        inbox.push({ id: a[0], user_id: a[1], payload: a[2], created_at: a[3] });
+      }
+      return { meta: { changes: 1 } };
+    },
+  }; } }; } };
+}
+const fakeAi = async (profile, count) => ({
+  items: Array.from({ length: count }, (_, i) => ({ angle: "Angle " + i + " " + profile.zone, message: "Bonsoir [prénom], [détail vrai] ?" })),
+  inputTokens: 100, outputTokens: 50,
+});
+const dbP = fakeProspectDb();
+await saveProfile(dbP, "user-a", fiche);
+t("fiche relue pour A", (await getProfile(dbP, "user-a")).brand === "Farmasi");
+t("isolation : B n'a pas la fiche de A", (await getProfile(dbP, "user-b")) === null);
+let err = null;
+try { await generateDrafts({ env: {}, db: dbP, user: { id: "user-b", plan: "pro" }, ai: fakeAi, activeNow: true }); } catch (e) { err = e; }
+t("fiche incomplète = aucune génération", err && err.status === 400 && dbP.inbox.length === 0);
+err = null;
+try { await generateDrafts({ env: {}, db: dbP, user: { id: "user-a", plan: "essentiel" }, ai: fakeAi, activeNow: true }); } catch (e) { err = e; }
+t("Essentiel = aucune génération IA", err && err.status === 402 && dbP.inbox.length === 0);
+dbP.seen.set("user-a", Date.now() - 30 * 864e5);
+err = null;
+try { await generateDrafts({ env: {}, db: dbP, user: { id: "user-a", plan: "pro" }, ai: fakeAi }); } catch (e) { err = e; }
+t("compte inactif = aucune génération", err && err.status === 400 && dbP.inbox.length === 0);
+const gen = await generateDrafts({ env: {}, db: dbP, user: { id: "user-a", plan: "pro" }, ai: fakeAi, activeNow: true });
+t("moteur dépose le rythme du jour", gen.created === 3 && dbP.inbox.length === 3 && dbP.inbox.every(x => x.user_id === "user-a"));
+t("brouillons étiquetés sans profil inventé", dbP.inbox.every(x => { const p = JSON.parse(x.payload); return p.draft === true && !p.handle; }));
+t("compteur générations et coût estimé", gen.usage.generations === 3 && gen.usage.cost_u > 0);
+err = null;
+try { await generateDrafts({ env: {}, db: dbP, user: { id: "user-a", plan: "pro" }, ai: fakeAi, activeNow: true }); } catch (e) { err = e; }
+t("rythme quotidien respecté", err && err.status === 429 && dbP.inbox.length === 3);
+// Plafond dur : usage déjà à 19 générations, fiche à 5/jour -> 1 seul brouillon, puis refus.
+const dbCap = fakeProspectDb();
+await saveProfile(dbCap, "user-c", { ...fiche, dailyCount: 5 });
+const dayKey = "user-c|" + (await import("../worker/prospecting.js")).parisDay();
+dbCap.usage.set(dayKey, { generations: 19, items: 0, input_tokens: 0, output_tokens: 0, cost_u: 0 });
+const genCap = await generateDrafts({ env: {}, db: dbCap, user: { id: "user-c", plan: "equipe" }, ai: fakeAi, activeNow: true });
+t("plafond dur 20 jamais dépassé", genCap.created === 1 && genCap.usage.generations === 20);
+console.log(`${ok} réussis au total, ${ko} en échec`); if (ko) process.exit(1);

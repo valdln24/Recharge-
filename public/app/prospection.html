@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma prospection · Recharge</title>
+<style>
+:root{--orange:#ff5e1f;--peche:#ffd9c4;--creme:#fff7f0;--noir:#171310}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;padding:20px;color:var(--noir);
+background:linear-gradient(180deg,#ff7a2f 0,#ffb287 34%,var(--peche) 62%,var(--creme) 100%);min-height:100vh}
+main{max-width:640px;margin:auto}h1{font-size:28px;margin:8px 0 4px}.sub{color:#5b4636;margin:0 0 16px}
+.card{background:#fff;border-radius:24px;padding:20px;margin:14px 0;box-shadow:0 10px 30px #a63d001f}
+label{display:block;font-weight:700;margin:16px 0 6px}label:first-child{margin-top:0}
+input,select,textarea{width:100%;border:1px solid #f0d9c8;border-radius:14px;padding:12px;font:inherit;background:var(--creme)}
+.hint{color:#7a6552;font-size:14px;margin-top:4px}
+button{border:0;border-radius:999px;padding:13px 20px;font-weight:800;cursor:pointer;font:inherit}
+.primary{background:var(--noir);color:#fff;width:100%;margin-top:20px}
+.generate{background:var(--orange);color:#fff;width:100%}
+.msg{border-radius:16px;padding:14px;margin:14px 0;display:none}
+.msg.ok{background:#e9f9ee;display:block}.msg.err{background:#fdecec;display:block}
+a{color:var(--noir);font-weight:700}.usage{color:#5b4636;font-size:14px}
+</style></head>
+<body><main>
+<h1>Ma prospection</h1>
+<p class="sub">Dites à Recharge qui chercher et comment écrire pour vous. Chaque jour, vos brouillons arrivent dans « Préparé pour toi », et rien n'est envoyé sans votre validation.</p>
+<div id="msg" class="msg"></div>
+<div class="card" id="box">Chargement…</div>
+<p><a href="/app/plume.html">← Préparé pour toi</a> · <a href="/app/">Retour à Recharge</a></p>
+</main>
+<script>
+const session=(()=>{try{return JSON.parse(localStorage.getItem("recharge.session")||"null")}catch(e){return null}})();
+const token=(session&&session.token)||"";
+const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const box=document.getElementById("box"),msg=document.getElementById("msg");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function show(text,ok){msg.textContent=text;msg.className="msg "+(ok?"ok":"err");}
+function form(p,usage,limit){
+ const v=(k,d="")=>esc(p&&p[k]!=null?p[k]:d);
+ box.innerHTML=`
+ <form id="f">
+  <label>Votre marque</label><input name="brand" required maxlength="80" value="${v("brand")}" placeholder="Ex. Farmasi">
+  <label>Vos produits à rachat</label><input name="products" required maxlength="200" value="${v("products")}" placeholder="Ex. soins du visage et compléments, rachetés tous les 1 à 3 mois">
+  <div class="hint">Uniquement des produits que vos clientes rachètent régulièrement.</div>
+  <label>Votre zone</label><input name="zone" required maxlength="100" value="${v("zone")}" placeholder="Ex. Dijon et Côte-d'Or">
+  <label>Qui cherchez-vous ?</label>
+  <select name="target">
+   <option value="clientes" ${p&&p.target==="clientes"?"selected":""}>Des clientes</option>
+   <option value="partenaires" ${p&&p.target==="partenaires"?"selected":""}>Des partenaires</option>
+   <option value="les_deux" ${p&&p.target==="les_deux"?"selected":""}>Les deux</option>
+  </select>
+  <label>Vous écrivez en…</label>
+  <select name="addressForm">
+   <option value="vous" ${!p||p.addressForm==="vous"?"selected":""}>Vouvoiement</option>
+   <option value="tu" ${p&&p.addressForm==="tu"?"selected":""}>Tutoiement</option>
+  </select>
+  <label>Votre style de message</label>
+  <textarea name="style" required maxlength="500" rows="3" placeholder="Ex. Bonsoir [prénom], j'espère que vous allez bien, une observation précise, puis une question ouverte. Jamais de pitch dans le premier message.">${v("style")}</textarea>
+  <label>Rythme</label>
+  <select name="dailyCount">
+   <option value="3" ${!p||p.dailyCount===3?"selected":""}>3 profils par jour</option>
+   <option value="5" ${p&&p.dailyCount===5?"selected":""}>5 profils par jour</option>
+  </select>
+  <label><input type="checkbox" name="active" style="width:auto" ${!p||p.active?"checked":""}> Prospection active</label>
+  <button class="primary" type="submit">Enregistrer ma fiche</button>
+ </form>
+ <div style="margin-top:22px">
+  <button class="generate" id="gen" type="button">Préparer mes brouillons du jour</button>
+  <p class="usage">${limit?`Aujourd'hui : ${usage?usage.items:0} brouillon(s) préparé(s), plafond ${limit} générations par jour.`:"La prospection préparée par IA est incluse dans le Pro et l'Équipe."}</p>
+  <p class="usage">Pour le moment, ce sont des brouillons à partir de vos critères, sans profil réel inventé : vous complétez le prénom et le détail vrai avant tout envoi.</p>
+ </div>`;
+ document.getElementById("f").onsubmit=async e=>{e.preventDefault();
+  const fd=new FormData(e.target);
+  const body={brand:fd.get("brand"),products:fd.get("products"),zone:fd.get("zone"),target:fd.get("target"),
+   addressForm:fd.get("addressForm"),style:fd.get("style"),dailyCount:Number(fd.get("dailyCount")),active:!!fd.get("active")};
+  const r=await fetch("/api/plume/profile",{method:"PUT",headers,body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok)show("Fiche enregistrée. Recharge sait qui chercher et comment écrire pour vous.",true);
+  else show(d.error||"Enregistrement refusé, réessayez après reconnexion.",false);};
+ document.getElementById("gen").onclick=async()=>{
+  const r=await fetch("/api/plume/generate",{method:"POST",headers,body:"{}"});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok)show(d.created+" brouillon(s) déposé(s) dans « Préparé pour toi ». À vous de valider.",true);
+  else show(d.error||"Le moteur n'a pas répondu, réessayez dans un instant.",false);};
+}
+async function load(){
+ if(!token){box.innerHTML='<p><strong>Connectez-vous d\'abord à Recharge dans ce navigateur</strong>, puis revenez sur cette page.</p><p><a href="/app/">Ouvrir Recharge</a></p>';return;}
+ let r,d;try{r=await fetch("/api/plume/profile",{headers});d=await r.json().catch(()=>({}));}
+ catch(e){box.innerHTML="<p>Pas de connexion internet pour le moment. Réessayez dans un instant.</p>";return;}
+ if(!r.ok){box.innerHTML='<p><strong>Session expirée ou compte non autorisé.</strong></p><p><a href="/app/">Ouvrir Recharge</a></p>';return;}
+ form(d.profile,d.usage,d.limit);
+}
+load();
+</script></body></html>

@@ -39,6 +39,40 @@ locaux. L'IA propose, la vendeuse décide.
    avec les limites de `docs/PLUME_IA_LIMITES.md` et le dossier
    `docs/META_REVIEW.md`.
 
+## Questionnaire de prospection et moteur (en ligne)
+
+Chaque utilisatrice remplit sa fiche sur `/app/prospection.html`
+(lien depuis « Préparé pour toi ») : marque, produits à rachat uniquement,
+zone, cible (clientes / partenaires / les deux), vouvoiement ou
+tutoiement, style de message, rythme 3 ou 5 profils par jour, pause
+possible. Fiche stockée côté serveur par `user_id`
+(table `prospecting_profiles`, migration `0036`), jamais ses clientes.
+
+- `GET /api/plume/profile` : sa fiche + compteur du jour + plafond.
+- `PUT /api/plume/profile` : enregistre la fiche, validation des champs.
+- `POST /api/plume/generate` : le moteur dépose les brouillons du jour
+  dans sa boîte `plume_inbox` (angle + message prêt dans son style, via
+  le modèle Anthropic déjà utilisé par le coach).
+
+Garde-fous du moteur (`worker/prospecting.js`, tests dans
+`tests/run-plume.mjs`) : fiche complète et active exigée, plan avec IA
+exigé (Essentiel sans IA = 0, Pro / Équipe = plafond dur 20 générations
+et 5 profils par jour et par personne, selon `docs/PLUME_IA_LIMITES.md`),
+aucune génération pour un compte inactif, rythme quotidien respecté,
+compteur par compte (générations, éléments, jetons, coût estimé en
+micro-dollars, table `plume_generation_usage`).
+
+**Sources de profils** : aucune source de profils réels n'est encore
+branchée, et il n'y a aucun scraping Instagram. Le moteur dépose donc
+des éléments clairement étiquetés `draft: true` /
+`source: "brouillon_criteres"`, sans nom ni pseudo inventés, avec les
+emplacements `[prénom]` et `[détail vrai]` à compléter. Point
+d'extension : `generateDrafts({ candidates })` recevra de vrais profils
+uniquement de sources licites avec provenance (connexion Instagram de
+l'utilisatrice après revue Meta, critères et sources publiques licites),
+et l'étiquette passera alors à `source_licite`.
+
+
 ## Activation (Valentin, dans Cloudflare)
 
 1. Créer un secret long et aléatoire (32 caractères minimum).
