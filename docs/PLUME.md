@@ -1,10 +1,43 @@
-# Plume ↔ Recharge — phase 1 : boîte de réception
+# Plume ↔ Recharge — boîte de réception « Préparé pour toi »
 
-Plume (agent personnel de Valentin) prépare des prospects qualifiés et des
-changements de statut. Ils arrivent dans une **boîte de réception**
-(`plume_inbox`), jamais directement dans les données du téléphone. Valentin
-valide chaque élément sur `/app/plume.html` (« Préparé par Plume ») avant
-fusion dans ses prospects locaux. L'IA propose, la vendeuse décide.
+Des prospects qualifiés et des changements de statut arrivent dans une
+**boîte de réception** (`plume_inbox`), jamais directement dans les
+données du téléphone. Chaque utilisatrice valide ses propres éléments sur
+`/app/plume.html` (« Préparé pour toi ») avant fusion dans ses prospects
+locaux. L'IA propose, la vendeuse décide.
+
+## Généralisation (étape 1, en ligne)
+
+- **Lecture et décision pour toutes** : `GET /api/plume/inbox`,
+  `POST /api/plume/inbox/:id/apply` et `.../dismiss` fonctionnent pour
+  toute utilisatrice authentifiée, avec **isolation stricte par
+  `user_id`** dans chaque requête (tests d'isolation dans
+  `tests/run-plume.mjs`).
+- **Dépôt encore limité** : `POST /api/plume/inbox` par clé
+  `PLUME_API_KEY` ne dépose que dans le compte de Valentin
+  (`PLUME_USER_EMAIL` ou premier `ADMIN_EMAILS`). Aucune autre
+  utilisatrice ne reçoit encore d'éléments par cette voie.
+- **Accès depuis l'appli** : raccourci « Préparé pour toi » ajouté au
+  manifeste PWA (`public/app/manifest.webmanifest`, appui long sur
+  l'icône installée) et lien retour vers Recharge sur la page. Le
+  monolithe `public/app/index.html` (1,2 Mo, non lisible en entier via
+  l'API GitHub) n'a pas été modifié : l'entrée de navigation interne
+  sera ajoutée lors d'une prochaine modification du monolithe, en
+  réutilisant son système de navigation existant, plutôt que par une
+  injection dans la réponse du Worker qui risquerait de casser l'appli.
+
+### Comment le dépôt deviendra par utilisatrice
+
+1. Table `api_keys` : empreinte SHA-256 de la clé, `user_id`, scopes
+   (`inbox:write`), création, révocation, dernier usage. La clé en clair
+   n'est montrée qu'une fois et jamais stockée.
+2. Le dépôt authentifie la clé, résout le `user_id` propriétaire et
+   dépose uniquement dans sa boîte ; quotas par compte et journalisation
+   sans contenu.
+3. À terme, le dépôt ne viendra plus d'une clé manuelle mais du service
+   Recharge lui-même (connexion Instagram de l'utilisatrice + modèle IA),
+   avec les limites de `docs/PLUME_IA_LIMITES.md` et le dossier
+   `docs/META_REVIEW.md`.
 
 ## Activation (Valentin, dans Cloudflare)
 
@@ -37,9 +70,9 @@ curl -X POST https://getrecharge.fr/api/plume/inbox \
 Types : `prospect`, `status_update`, `note`. Dédoublonnage des prospects
 en attente par pseudo Instagram.
 
-Lecture et décision (session Recharge normale, compte du périmètre
-uniquement) : `GET /api/plume/inbox`, `POST /api/plume/inbox/:id/apply`,
-`POST /api/plume/inbox/:id/dismiss`.
+Lecture et décision (session Recharge normale, chaque utilisatrice pour
+son propre compte uniquement) : `GET /api/plume/inbox`,
+`POST /api/plume/inbox/:id/apply`, `POST /api/plume/inbox/:id/dismiss`.
 
 ## Roadmap
 

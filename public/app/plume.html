@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Préparé par Plume · Recharge</title>
+<title>Préparé pour toi · Recharge</title>
 <style>body{font-family:system-ui,sans-serif;background:#f7f5f2;color:#101312;margin:0;padding:20px}main{max-width:640px;margin:auto}h1{font-size:24px}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0001}button{border:0;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer}.apply{background:#ff5e1f;color:#fff}.dismiss{background:#eee}.muted{color:#666;white-space:pre-wrap}.empty{background:#fff;border-radius:16px;padding:20px;text-align:center}</style></head>
-<body><main><h1>Préparé par Plume</h1><p class="muted">Prospects et mises à jour préparés par votre agent. Rien n'est ajouté sans votre validation. Fermez l'appli Recharge avant d'appliquer, puis rouvrez-la.</p><div id="list">Chargement…</div></main>
+<body><main><h1>Préparé pour toi</h1><p class="muted">Prospects et mises à jour préparés par votre agent. Rien n'est ajouté sans votre validation. Fermez l'appli Recharge avant d'appliquer, puis rouvrez-la.</p><div id="list">Chargement…</div><p class="muted"><a href="/app/">← Retour à Recharge</a></p></main>
 <script>
 // Même stockage que l'appli principale : session JSON sous "recharge.session", jeton dans session.token.
 const session=(()=>{try{return JSON.parse(localStorage.getItem("recharge.session")||"null")}catch(e){return null}})();
@@ -17,7 +17,7 @@ async function load(){
  catch(e){list.innerHTML='<div class="empty"><p>Pas de connexion internet pour le moment. Réessaie dans un instant.</p></div>';return;}
  if(!r.ok){list.innerHTML='<div class="empty"><p><strong>Session expirée ou compte non autorisé.</strong></p><p>Connecte-toi d\'abord à Recharge dans ce navigateur, puis reviens sur cette page.</p><p><a href="/app/">Ouvrir Recharge</a></p></div>';return;}
  const items=Array.isArray(d.items)?d.items:[];
- if(!items.length){list.innerHTML='<div class="empty"><p><strong>Rien en attente pour le moment.</strong></p><p class="muted">Quand Plume préparera un prospect ou une mise à jour, il apparaîtra ici.</p></div>';return;}
+ if(!items.length){list.innerHTML='<div class="empty"><p><strong>Rien en attente pour le moment.</strong></p><p class="muted">Quand un prospect ou une mise à jour sera préparé pour toi ou une mise à jour, il apparaîtra ici.</p></div>';return;}
  list.innerHTML="";
  for(const it of items){const p=it.payload||{};const div=document.createElement("div");div.className="card";
   div.innerHTML=`<strong>${esc(p.name||p.handle||it.type)}</strong> <span class="muted">${esc(p.handle?"@"+p.handle:"")} · ${esc(it.type)}${p.status?" · "+esc(p.status):""}</span><p class="muted">${esc(p.angle||p.note||p.text||p.message||"")}</p><button class="apply">Appliquer</button> <button class="dismiss">Écarter</button>`;
