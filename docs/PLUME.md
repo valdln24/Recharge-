@@ -168,3 +168,27 @@ recommandations citent les données réelles qui les fondent, signalent
 quand l'échantillon est trop petit pour conclure, et la vendeuse valide
 toujours avant envoi. Données personnelles : profils publics uniquement,
 prospection cadrée RGPD (information, opposition, conservation limitée).
+
+## Packs de profils supplémentaires (en ligne)
+
+Inclus Pro / Équipe : 5 profils et 20 générations par jour et par
+personne. Pack Prospection + et Pack Leader (par membre d'équipe) :
+10 profils et 50 générations par jour. Essentiel : 0, pack ou non.
+Plafond absolu 10 profils/jour pour protéger les comptes Instagram ;
+l'argument n'est pas le volume en prospection à froid, mais la qualité,
+le rythme humain et les générations supplémentaires.
+
+Droit d'accès par compte dans `plume_packs` (migration `0037`), lu par
+le moteur (`effectiveLimits` dans `worker/prospecting.js`), affiché sur
+`/app/prospection.html` avec le rythme 10 débloqué seulement si un pack
+est actif. Activation manuelle admin pour l'instant :
+`POST /api/admin/plume-pack` avec `{ email, pack, confirm: true }`
+(`pack` = `prospection_plus`, `leader`, ou `null` pour retirer ;
+`until` optionnel), journalisée dans `admin_log`.
+
+Aucun partage de revenu sur les packs : les 25 % de la leader ne
+concernent que les abonnements Équipe, les packs sont 100 % Recharge.
+Prix proposé +9,90 €/mois à confirmer après mesure du coût réel.
+Reste côté Stripe : supplément récurrent mensuel, achat depuis la page
+prospection, écriture dans `plume_packs` (source `stripe`) à la
+confirmation et au renouvellement, retrait à l'annulation.

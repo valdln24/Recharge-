@@ -55,16 +55,18 @@ import { validateProfile, profileComplete, dailyGenerationLimit, generateDrafts,
 const fiche = { brand: "Farmasi", products: "soins rachetés tous les 2 mois", zone: "Dijon", target: "les_deux", addressForm: "vous", style: "Bonsoir, observation précise, question ouverte", dailyCount: 3, active: true };
 t("fiche valide", !validateProfile(fiche).error && profileComplete(fiche));
 t("fiche sans marque refusée", !!validateProfile({ ...fiche, brand: "" }).error);
-t("rythme hors 3/5 refusé", !!validateProfile({ ...fiche, dailyCount: 10 }).error);
+t("rythme 10 accepté dans la fiche (pack vérifié ensuite)", !validateProfile({ ...fiche, dailyCount: 10 }).error);
+t("rythme au-delà de 10 refusé", !!validateProfile({ ...fiche, dailyCount: 30 }).error);
 t("cible invalide refusée", !!validateProfile({ ...fiche, target: "tout-le-monde" }).error);
 t("Essentiel sans IA = plafond 0", dailyGenerationLimit("essentiel") === 0 && dailyGenerationLimit("free") === 0);
 t("Pro et Équipe = plafond 20", dailyGenerationLimit("pro") === 20 && dailyGenerationLimit("equipe") === 20);
 
 function fakeProspectDb() {
-  const profiles = new Map(), usage = new Map(), inbox = [], seen = new Map();
-  return { profiles, usage, inbox, seen, prepare(sql) { return { bind(...a) { return {
+  const profiles = new Map(), usage = new Map(), inbox = [], seen = new Map(), packs = new Map();
+  return { profiles, usage, inbox, seen, packs, prepare(sql) { return { bind(...a) { return {
     async first() {
       if (sql.includes("FROM prospecting_profiles")) return profiles.get(a[0]) || null;
+      if (sql.includes("FROM plume_packs")) return packs.get(a[0]) || null;
       if (sql.includes("FROM plume_generation_usage")) return usage.get(a[0] + "|" + a[1]) || null;
       if (sql.includes("FROM users")) return seen.has(a[0]) ? { last_seen_at: seen.get(a[0]) } : null;
       return null;
@@ -80,6 +82,10 @@ function fakeProspectDb() {
         const u = usage.get(a[2] + "|" + a[3]); if (u) { u.generations = Math.max(0, u.generations - a[0]); u.items = Math.max(0, u.items - a[1]); }
       } else if (sql.includes("input_tokens = input_tokens")) {
         const u = usage.get(a[3] + "|" + a[4]); if (u) { u.input_tokens += a[0]; u.output_tokens += a[1]; u.cost_u += a[2]; }
+      } else if (sql.includes("INSERT INTO plume_packs")) {
+        packs.set(a[0], { user_id: a[0], pack: a[1], status: "active", source: a[2], starts_at: a[3], ends_at: a[4], granted_by: a[5], updated_at: a[6] });
+      } else if (sql.includes("DELETE FROM plume_packs")) {
+        packs.delete(a[0]);
       } else if (sql.includes("INSERT INTO plume_inbox")) {
         inbox.push({ id: a[0], user_id: a[1], payload: a[2], created_at: a[3] });
       }
@@ -119,4 +125,29 @@ const dayKey = "user-c|" + (await import("../worker/prospecting.js")).parisDay()
 dbCap.usage.set(dayKey, { generations: 19, items: 0, input_tokens: 0, output_tokens: 0, cost_u: 0 });
 const genCap = await generateDrafts({ env: {}, db: dbCap, user: { id: "user-c", plan: "equipe" }, ai: fakeAi, activeNow: true });
 t("plafond dur 20 jamais dépassé", genCap.created === 1 && genCap.usage.generations === 20);
+console.log(`${ok} réussis au total, ${ko} en échec`); if (ko) process.exit(1);
+
+// --- Packs de profils supplémentaires ---
+import { effectiveLimits, setPack, getPack, ABSOLUTE_MAX_PROFILES_PER_DAY } from "../worker/prospecting.js";
+t("inclus Pro : 5 profils / 20 générations", effectiveLimits("pro", null).profiles === 5 && effectiveLimits("pro", null).generations === 20);
+t("Pack Prospection + : 10 profils / 50 générations", effectiveLimits("pro", "prospection_plus").profiles === 10 && effectiveLimits("pro", "prospection_plus").generations === 50);
+t("Pack Leader Équipe : 10 profils / 50 générations par membre", effectiveLimits("equipe", "leader").profiles === 10 && effectiveLimits("equipe", "leader").generations === 50);
+t("Essentiel reste à 0 même avec un pack", effectiveLimits("essentiel", "prospection_plus").generations === 0 && effectiveLimits("essentiel", "prospection_plus").profiles === 0);
+t("plafond absolu 10 profils/jour", ABSOLUTE_MAX_PROFILES_PER_DAY === 10 && effectiveLimits("pro", "prospection_plus").profiles <= 10);
+const dbPack = fakeProspectDb();
+await saveProfile(dbPack, "user-p", { ...fiche, dailyCount: 10 });
+const sansPack = await generateDrafts({ env: {}, db: dbPack, user: { id: "user-p", plan: "pro" }, ai: fakeAi, activeNow: true });
+t("sans pack, rythme 10 ramené à 5 profils", sansPack.created === 5 && sansPack.limit === 20);
+await setPack(dbPack, "user-p", "prospection_plus", { grantedBy: "admin@exemple.fr" });
+t("pack lu pour son compte", (await getPack(dbPack, "user-p")).pack === "prospection_plus");
+t("isolation : autre compte sans pack", (await getPack(dbPack, "user-q")) === null);
+const avecPack = await generateDrafts({ env: {}, db: dbPack, user: { id: "user-p", plan: "pro" }, ai: fakeAi, activeNow: true });
+t("avec pack, 10 profils et plafond 50", avecPack.created === 5 && avecPack.usage.items === 10 && avecPack.limit === 50);
+err = null;
+try { await generateDrafts({ env: {}, db: dbPack, user: { id: "user-p", plan: "pro" }, ai: fakeAi, activeNow: true }); } catch (e) { err = e; }
+t("plafond absolu 10 jamais dépassé", err && err.status === 429 && dbPack.inbox.length === 10);
+await setPack(dbPack, "user-p", "leader", { endsAt: Date.now() - 1000 });
+t("pack expiré ignoré", (await getPack(dbPack, "user-p")) === null);
+await setPack(dbPack, "user-p", null);
+t("pack retiré", (await getPack(dbPack, "user-p")) === null);
 console.log(`${ok} réussis au total, ${ko} en échec`); if (ko) process.exit(1);

@@ -12,14 +12,55 @@
 
 export const TARGETS = ["clientes", "partenaires", "les_deux"];
 export const ADDRESS_FORMS = ["vous", "tu"];
-export const DAILY_COUNTS = [3, 5];
+export const DAILY_COUNTS = [3, 5, 10];
 /* Plafonds de docs/PLUME_IA_LIMITES.md : Essentiel sans IA = 0,
    Pro / Équipe = 20 générations et 5 profils préparés par jour et par personne.
    Les anciens plans payants (recharge, fondatrice, offert) suivent le Pro. */
+export const AI_PLANS = ["pro", "equipe", "recharge", "fondatrice", "offert"];
 export function dailyGenerationLimit(plan) {
-  return ["pro", "equipe", "recharge", "fondatrice", "offert"].includes(String(plan || "").toLowerCase()) ? 20 : 0;
+  return AI_PLANS.includes(String(plan || "").toLowerCase()) ? 20 : 0;
 }
+/* Packs de profils supplémentaires (droit d'accès par compte, table plume_packs).
+   Inclus Pro/Équipe : 5 profils et 20 générations par jour.
+   Pack Prospection + et Pack Leader : 10 profils et 50 générations par jour et
+   par personne. Plafond absolu 10 profils/jour : au-delà, le compte Instagram
+   de la vendeuse risque une limitation, quel que soit le pack payé.
+   Essentiel reste à 0, pack ou non : les packs supposent un plan avec IA. */
+export const PACKS = {
+  prospection_plus: { label: "Pack Prospection +", profiles: 10, generations: 50 },
+  leader: { label: "Pack Leader", profiles: 10, generations: 50 },
+};
+export const ABSOLUTE_MAX_PROFILES_PER_DAY = 10;
 export const MAX_PROFILES_PER_DAY = 5;
+export function effectiveLimits(plan, pack) {
+  const base = dailyGenerationLimit(plan);
+  if (!base) return { generations: 0, profiles: 0, pack: null };
+  const p = PACKS[String(pack || "").toLowerCase()];
+  if (!p) return { generations: base, profiles: MAX_PROFILES_PER_DAY, pack: null };
+  return { generations: p.generations, profiles: Math.min(p.profiles, ABSOLUTE_MAX_PROFILES_PER_DAY), pack: String(pack).toLowerCase() };
+}
+export async function getPack(db, userId, now = Date.now()) {
+  const row = await db.prepare("SELECT pack, status, source, starts_at, ends_at FROM plume_packs WHERE user_id = ?")
+    .bind(userId).first().catch(() => null);
+  if (!row || row.status !== "active" || !PACKS[row.pack]) return null;
+  if (row.starts_at && row.starts_at > now) return null;
+  if (row.ends_at && row.ends_at <= now) return null;
+  return { pack: row.pack, label: PACKS[row.pack].label, source: row.source, startsAt: row.starts_at, endsAt: row.ends_at };
+}
+export async function setPack(db, userId, pack, { source = "admin", grantedBy = null, endsAt = null, now = Date.now() } = {}) {
+  if (!pack) {
+    await db.prepare("DELETE FROM plume_packs WHERE user_id = ?").bind(userId).run();
+    return null;
+  }
+  if (!PACKS[pack]) { const e = new Error("Pack inconnu."); e.status = 400; throw e; }
+  await db.prepare(
+    `INSERT INTO plume_packs (user_id, pack, status, source, starts_at, ends_at, granted_by, updated_at)
+     VALUES (?, ?, 'active', ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET pack = excluded.pack, status = 'active', source = excluded.source,
+       starts_at = excluded.starts_at, ends_at = excluded.ends_at, granted_by = excluded.granted_by, updated_at = excluded.updated_at`
+  ).bind(userId, pack, source, now, endsAt, grantedBy, now).run();
+  return getPack(db, userId, now);
+}
 const INACTIVE_MS = 14 * 864e5;
 /* Prix publics Anthropic relevés dans worker/coach.js (modèle léger),
    dollars par million de jetons, pour le coût estimé par compte. */
@@ -47,7 +88,7 @@ export function validateProfile(body) {
   if (!TARGETS.includes(profile.target)) return { error: "Choisissez qui vous cherchez : clientes, partenaires, ou les deux." };
   if (!ADDRESS_FORMS.includes(profile.addressForm)) return { error: "Choisissez le vouvoiement ou le tutoiement." };
   if (profile.style.length < 3) return { error: "Décrivez votre style de message en quelques mots." };
-  if (!DAILY_COUNTS.includes(profile.dailyCount)) return { error: "Choisissez un rythme de 3 ou 5 profils par jour." };
+  if (!DAILY_COUNTS.includes(profile.dailyCount)) return { error: "Choisissez un rythme de 3, 5 ou 10 profils par jour (10 avec un pack)." };
   return { profile };
 }
 
@@ -142,7 +183,9 @@ export async function generateDrafts({ env, db, user, now = Date.now(), ai = nul
   const profile = await getProfile(db, user.id);
   if (!profileComplete(profile)) fail(400, "Complétez d'abord votre fiche de prospection.");
   if (!profile.active) fail(400, "Votre prospection est en pause. Réactivez-la dans votre fiche.");
-  const limit = dailyGenerationLimit(user.plan);
+  const pack = await getPack(db, user.id, now);
+  const limits = effectiveLimits(user.plan, pack && pack.pack);
+  const limit = limits.generations;
   if (!limit) fail(402, "La prospection préparée par IA est incluse dans le Pro et l'Équipe.");
   if (!activeNow) {
     const row = await db.prepare("SELECT last_seen_at FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
@@ -150,7 +193,7 @@ export async function generateDrafts({ env, db, user, now = Date.now(), ai = nul
   }
   const day = parisDay(now);
   const usage = await usageToday(db, user.id, day);
-  const remainingProfiles = Math.min(profile.dailyCount, MAX_PROFILES_PER_DAY) - usage.items;
+  const remainingProfiles = Math.min(profile.dailyCount, limits.profiles, ABSOLUTE_MAX_PROFILES_PER_DAY) - usage.items;
   if (remainingProfiles <= 0) fail(429, "Vos brouillons du jour sont déjà préparés. Revenez demain.");
   const count = Math.min(remainingProfiles, limit - usage.generations);
   if (count <= 0) fail(429, "Plafond de générations du jour atteint. Reprise demain.");
@@ -186,5 +229,5 @@ export async function generateDrafts({ env, db, user, now = Date.now(), ai = nul
   await db.prepare(
     "UPDATE plume_generation_usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ?, cost_u = cost_u + ? WHERE user_id = ? AND day = ?"
   ).bind(inputTokens, outputTokens, estimateCostU(inputTokens, outputTokens), user.id, day).run();
-  return { ok: true, created: ids.length, ids, day, usage: await usageToday(db, user.id, day), limit };
+  return { ok: true, created: ids.length, ids, day, usage: await usageToday(db, user.id, day), limit, limits, pack };
 }
