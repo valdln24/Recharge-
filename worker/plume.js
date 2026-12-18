@@ -1,4 +1,4 @@
-// Recharge · boîte de réception Plume (phase 1, prototype compte de Valentin)
+// Recharge · boîte de réception Plume (généralisée en lecture/décision)
 // Plume pousse des prospects qualifiés et des changements de statut ; rien n'écrit
 // directement dans les données du téléphone (bloc backups). La vendeuse valide
 // chaque élément dans l'appli avant fusion dans ses prospects locaux.
@@ -62,10 +62,11 @@ export async function plumeRoute(p, m, request, env, url, { auth, json, HttpErro
     ).bind(id, user.id, body.type, JSON.stringify(body.payload), Date.now()).run();
     return json({ ok: true, id }, 201);
   }
-  // Lecture et décision : session normale, uniquement le compte du périmètre
+  // Lecture et décision : session normale. Chaque utilisatrice ne voit et ne
+  // traite que les éléments rattachés à son propre user_id (isolation stricte
+  // dans chaque requête SQL ci-dessous). Le dépôt par clé reste, lui, limité
+  // au périmètre Valentin tant que les clés par utilisatrice n'existent pas.
   const user = await auth(request, env);
-  const scoped = await scopedUser(env, HttpError);
-  if (user.id !== scoped.id) throw new HttpError(404, "Introuvable.");
   if (p === "/api/plume/inbox" && m === "GET") {
     const status = ["pending", "applied", "dismissed"].includes(url.searchParams.get("status")) ? url.searchParams.get("status") : "pending";
     const rows = await env.DB.prepare(
