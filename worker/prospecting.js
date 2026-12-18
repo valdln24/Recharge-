@@ -12,26 +12,30 @@
 
 export const TARGETS = ["clientes", "partenaires", "les_deux"];
 export const ADDRESS_FORMS = ["vous", "tu"];
-export const DAILY_COUNTS = [3, 5, 10];
+export const DAILY_COUNTS = [3, 5, 10, 20];
 /* Plafonds de docs/PLUME_IA_LIMITES.md : Essentiel sans IA = 0,
-   Pro / Équipe = 20 générations et 5 profils préparés par jour et par personne.
+   Pro / Équipe = 20 générations et 10 profils préparés par jour et par personne.
    Les anciens plans payants (recharge, fondatrice, offert) suivent le Pro. */
 export const AI_PLANS = ["pro", "equipe", "recharge", "fondatrice", "offert"];
 export function dailyGenerationLimit(plan) {
   return AI_PLANS.includes(String(plan || "").toLowerCase()) ? 20 : 0;
 }
 /* Packs de profils supplémentaires (droit d'accès par compte, table plume_packs).
-   Inclus Pro/Équipe : 5 profils et 20 générations par jour.
-   Pack Prospection + et Pack Leader : 10 profils et 50 générations par jour et
-   par personne. Plafond absolu 10 profils/jour : au-delà, le compte Instagram
-   de la vendeuse risque une limitation, quel que soit le pack payé.
+   Modèle décidé par Valentin : inclus Pro/Équipe = 10 profils personnalisés
+   et 20 générations par jour et par personne. Pack supplémentaire = +10
+   profils et générations doublées (20 profils, 40 générations) pour environ
+   4 €/mois, 100 % Recharge, aucun partage leader sur les packs.
+   Plafond de sécurité absolu : 20 profils/jour. Au-delà, le risque de
+   limitation du compte Instagram devient réel ; et même à 20, le rythme
+   humain reste la règle : préparer 20 profils ne veut pas dire envoyer
+   20 messages froids le même jour. L'argument reste la qualité.
    Essentiel reste à 0, pack ou non : les packs supposent un plan avec IA. */
 export const PACKS = {
-  prospection_plus: { label: "Pack Prospection +", profiles: 10, generations: 50 },
-  leader: { label: "Pack Leader", profiles: 10, generations: 50 },
+  prospection_plus: { label: "Pack Prospection +", profiles: 20, generations: 40 },
+  leader: { label: "Pack Leader", profiles: 20, generations: 40 },
 };
-export const ABSOLUTE_MAX_PROFILES_PER_DAY = 10;
-export const MAX_PROFILES_PER_DAY = 5;
+export const ABSOLUTE_MAX_PROFILES_PER_DAY = 20;
+export const MAX_PROFILES_PER_DAY = 10;
 export function effectiveLimits(plan, pack) {
   const base = dailyGenerationLimit(plan);
   if (!base) return { generations: 0, profiles: 0, pack: null };
@@ -88,7 +92,7 @@ export function validateProfile(body) {
   if (!TARGETS.includes(profile.target)) return { error: "Choisissez qui vous cherchez : clientes, partenaires, ou les deux." };
   if (!ADDRESS_FORMS.includes(profile.addressForm)) return { error: "Choisissez le vouvoiement ou le tutoiement." };
   if (profile.style.length < 3) return { error: "Décrivez votre style de message en quelques mots." };
-  if (!DAILY_COUNTS.includes(profile.dailyCount)) return { error: "Choisissez un rythme de 3, 5 ou 10 profils par jour (10 avec un pack)." };
+  if (!DAILY_COUNTS.includes(profile.dailyCount)) return { error: "Choisissez un rythme de 3, 5, 10 ou 20 profils par jour (20 avec un pack)." };
   return { profile };
 }
 

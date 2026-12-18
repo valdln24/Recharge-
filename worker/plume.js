@@ -83,8 +83,8 @@ export async function plumeRoute(p, m, request, env, url, { auth, json, HttpErro
     if (error) throw new HttpError(400, error);
     const pack = await getPack(env.DB, user.id);
     const limits = effectiveLimits(user.plan, pack && pack.pack);
-    if (profile.dailyCount > Math.max(limits.profiles, 5))
-      throw new HttpError(402, "Le rythme de 10 profils par jour est réservé au Pack Prospection + et au Pack Leader.");
+    if (profile.dailyCount > Math.max(limits.profiles, 10))
+      throw new HttpError(402, "Le rythme de 20 profils par jour est réservé au Pack Prospection + et au Pack Leader.");
     return json({ ok: true, profile: await saveProfile(env.DB, user.id, profile) });
   }
   // Moteur : dépose les brouillons du jour dans la boîte de l'utilisatrice.

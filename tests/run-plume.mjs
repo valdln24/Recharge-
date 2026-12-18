@@ -55,8 +55,9 @@ import { validateProfile, profileComplete, dailyGenerationLimit, generateDrafts,
 const fiche = { brand: "Farmasi", products: "soins rachetés tous les 2 mois", zone: "Dijon", target: "les_deux", addressForm: "vous", style: "Bonsoir, observation précise, question ouverte", dailyCount: 3, active: true };
 t("fiche valide", !validateProfile(fiche).error && profileComplete(fiche));
 t("fiche sans marque refusée", !!validateProfile({ ...fiche, brand: "" }).error);
-t("rythme 10 accepté dans la fiche (pack vérifié ensuite)", !validateProfile({ ...fiche, dailyCount: 10 }).error);
-t("rythme au-delà de 10 refusé", !!validateProfile({ ...fiche, dailyCount: 30 }).error);
+t("rythme 10 inclus accepté dans la fiche", !validateProfile({ ...fiche, dailyCount: 10 }).error);
+t("rythme 20 accepté dans la fiche (pack vérifié ensuite)", !validateProfile({ ...fiche, dailyCount: 20 }).error);
+t("rythme au-delà du plafond de sécurité 20 refusé", !!validateProfile({ ...fiche, dailyCount: 30 }).error);
 t("cible invalide refusée", !!validateProfile({ ...fiche, target: "tout-le-monde" }).error);
 t("Essentiel sans IA = plafond 0", dailyGenerationLimit("essentiel") === 0 && dailyGenerationLimit("free") === 0);
 t("Pro et Équipe = plafond 20", dailyGenerationLimit("pro") === 20 && dailyGenerationLimit("equipe") === 20);
@@ -129,23 +130,23 @@ console.log(`${ok} réussis au total, ${ko} en échec`); if (ko) process.exit(1)
 
 // --- Packs de profils supplémentaires ---
 import { effectiveLimits, setPack, getPack, ABSOLUTE_MAX_PROFILES_PER_DAY } from "../worker/prospecting.js";
-t("inclus Pro : 5 profils / 20 générations", effectiveLimits("pro", null).profiles === 5 && effectiveLimits("pro", null).generations === 20);
-t("Pack Prospection + : 10 profils / 50 générations", effectiveLimits("pro", "prospection_plus").profiles === 10 && effectiveLimits("pro", "prospection_plus").generations === 50);
-t("Pack Leader Équipe : 10 profils / 50 générations par membre", effectiveLimits("equipe", "leader").profiles === 10 && effectiveLimits("equipe", "leader").generations === 50);
+t("inclus Pro : 10 profils / 20 générations", effectiveLimits("pro", null).profiles === 10 && effectiveLimits("pro", null).generations === 20);
+t("Pack Prospection + : +10 profils, générations doublées (20/40)", effectiveLimits("pro", "prospection_plus").profiles === 20 && effectiveLimits("pro", "prospection_plus").generations === 40);
+t("Pack Leader Équipe : 20 profils / 40 générations par membre", effectiveLimits("equipe", "leader").profiles === 20 && effectiveLimits("equipe", "leader").generations === 40);
 t("Essentiel reste à 0 même avec un pack", effectiveLimits("essentiel", "prospection_plus").generations === 0 && effectiveLimits("essentiel", "prospection_plus").profiles === 0);
-t("plafond absolu 10 profils/jour", ABSOLUTE_MAX_PROFILES_PER_DAY === 10 && effectiveLimits("pro", "prospection_plus").profiles <= 10);
+t("plafond de sécurité 20 profils/jour", ABSOLUTE_MAX_PROFILES_PER_DAY === 20 && effectiveLimits("pro", "prospection_plus").profiles <= 20);
 const dbPack = fakeProspectDb();
-await saveProfile(dbPack, "user-p", { ...fiche, dailyCount: 10 });
+await saveProfile(dbPack, "user-p", { ...fiche, dailyCount: 20 });
 const sansPack = await generateDrafts({ env: {}, db: dbPack, user: { id: "user-p", plan: "pro" }, ai: fakeAi, activeNow: true });
-t("sans pack, rythme 10 ramené à 5 profils", sansPack.created === 5 && sansPack.limit === 20);
+t("sans pack, rythme 20 ramené aux 10 inclus", sansPack.created === 10 && sansPack.limit === 20);
 await setPack(dbPack, "user-p", "prospection_plus", { grantedBy: "admin@exemple.fr" });
 t("pack lu pour son compte", (await getPack(dbPack, "user-p")).pack === "prospection_plus");
 t("isolation : autre compte sans pack", (await getPack(dbPack, "user-q")) === null);
 const avecPack = await generateDrafts({ env: {}, db: dbPack, user: { id: "user-p", plan: "pro" }, ai: fakeAi, activeNow: true });
-t("avec pack, 10 profils et plafond 50", avecPack.created === 5 && avecPack.usage.items === 10 && avecPack.limit === 50);
+t("avec pack, +10 profils et générations doublées", avecPack.created === 10 && avecPack.usage.items === 20 && avecPack.limit === 40);
 err = null;
 try { await generateDrafts({ env: {}, db: dbPack, user: { id: "user-p", plan: "pro" }, ai: fakeAi, activeNow: true }); } catch (e) { err = e; }
-t("plafond absolu 10 jamais dépassé", err && err.status === 429 && dbPack.inbox.length === 10);
+t("plafond de sécurité 20 jamais dépassé", err && err.status === 429 && dbPack.inbox.length === 20);
 await setPack(dbPack, "user-p", "leader", { endsAt: Date.now() - 1000 });
 t("pack expiré ignoré", (await getPack(dbPack, "user-p")) === null);
 await setPack(dbPack, "user-p", null);
