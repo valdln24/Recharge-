@@ -1,25 +1,35 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Préparé par Plume · Recharge</title>
-<style>body{font-family:system-ui,sans-serif;background:#f7f5f2;color:#101312;margin:0;padding:20px}main{max-width:640px;margin:auto}h1{font-size:24px}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0001}button{border:0;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer}.apply{background:#ff5e1f;color:#fff}.dismiss{background:#eee}.muted{color:#666;white-space:pre-wrap}</style></head>
+<style>body{font-family:system-ui,sans-serif;background:#f7f5f2;color:#101312;margin:0;padding:20px}main{max-width:640px;margin:auto}h1{font-size:24px}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0001}button{border:0;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer}.apply{background:#ff5e1f;color:#fff}.dismiss{background:#eee}.muted{color:#666;white-space:pre-wrap}.empty{background:#fff;border-radius:16px;padding:20px;text-align:center}</style></head>
 <body><main><h1>Préparé par Plume</h1><p class="muted">Prospects et mises à jour préparés par votre agent. Rien n'est ajouté sans votre validation. Fermez l'appli Recharge avant d'appliquer, puis rouvrez-la.</p><div id="list">Chargement…</div></main>
 <script>
-const token=(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/token|session|auth/i.test(k)){const v=localStorage.getItem(k);if(v&&v.length>20&&v.length<300)return v.replace(/^"|"$/g,"");}}return "";})();
+// Même stockage que l'appli principale : session JSON sous "recharge.session", jeton dans session.token.
+const session=(()=>{try{return JSON.parse(localStorage.getItem("recharge.session")||"null")}catch(e){return null}})();
+const token=session&&session.token?session.token:"";
 const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function load(){const r=await fetch("/api/plume/inbox",{headers});const d=await r.json().catch(()=>({}));
- if(!r.ok){document.getElementById("list").textContent="Connectez-vous d'abord dans l'appli Recharge sur ce téléphone, puis revenez ici.";return;}
- const list=document.getElementById("list");list.innerHTML=d.items.length?"":"<p>Rien en attente.</p>";
- for(const it of d.items){const p=it.payload||{};const div=document.createElement("div");div.className="card";
-  div.innerHTML=`<strong>${esc(p.name||p.handle||it.type)}</strong> <span class="muted">${esc(p.handle?"@"+p.handle:"")} · ${esc(it.type)}</span><p class="muted">${esc(p.angle||p.note||p.message||"")}</p><button class="apply">Appliquer</button> <button class="dismiss">Écarter</button>`;
+const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function load(){
+ const list=document.getElementById("list");
+ if(!token){list.innerHTML='<div class="empty"><p><strong>Connecte-toi d\'abord à Recharge dans ce navigateur</strong>, puis reviens sur cette page.</p><p><a href="/app/">Ouvrir Recharge</a></p></div>';return;}
+ let r,d;
+ try{r=await fetch("/api/plume/inbox",{headers});d=await r.json().catch(()=>({}));}
+ catch(e){list.innerHTML='<div class="empty"><p>Pas de connexion internet pour le moment. Réessaie dans un instant.</p></div>';return;}
+ if(!r.ok){list.innerHTML='<div class="empty"><p><strong>Session expirée ou compte non autorisé.</strong></p><p>Connecte-toi d\'abord à Recharge dans ce navigateur, puis reviens sur cette page.</p><p><a href="/app/">Ouvrir Recharge</a></p></div>';return;}
+ const items=Array.isArray(d.items)?d.items:[];
+ if(!items.length){list.innerHTML='<div class="empty"><p><strong>Rien en attente pour le moment.</strong></p><p class="muted">Quand Plume préparera un prospect ou une mise à jour, il apparaîtra ici.</p></div>';return;}
+ list.innerHTML="";
+ for(const it of items){const p=it.payload||{};const div=document.createElement("div");div.className="card";
+  div.innerHTML=`<strong>${esc(p.name||p.handle||it.type)}</strong> <span class="muted">${esc(p.handle?"@"+p.handle:"")} · ${esc(it.type)}${p.status?" · "+esc(p.status):""}</span><p class="muted">${esc(p.angle||p.note||p.text||p.message||"")}</p><button class="apply">Appliquer</button> <button class="dismiss">Écarter</button>`;
   div.querySelector(".apply").onclick=()=>act(it,"apply",div);div.querySelector(".dismiss").onclick=()=>act(it,"dismiss",div);list.appendChild(div);}}
 function merge(it){let S={};try{S=JSON.parse(localStorage.getItem("recharge.v1")||"{}")}catch{}S.prospects=Array.isArray(S.prospects)?S.prospects:[];
  const p=it.payload||{},handle=String(p.handle||"").replace(/^@/,"").toLowerCase();
  const found=S.prospects.find(x=>handle&&String(x.handle||x.instagram||"").replace(/^@/,"").toLowerCase()===handle);
  if(it.type==="prospect"&&!found){S.prospects.unshift({id:crypto.randomUUID(),name:p.name||p.handle||"Prospect",handle:p.handle||"",instagram:p.handle||"",url:p.url||"",heat:p.heat||"tiède",status:"open",next:p.next||"",mkt:p.mkt||"",note:[p.angle,p.message?"Message prêt : "+p.message:""].filter(Boolean).join("\n"),source:"plume",createdAt:new Date().toISOString().slice(0,10)});}
- else if(found){if(p.heat)found.heat=p.heat;if(p.status)found.status=p.status;if(p.next)found.next=p.next;if(p.note)found.note=[found.note,p.note].filter(Boolean).join("\n");}
+ else if(found){if(p.heat)found.heat=p.heat;if(p.next)found.next=p.next;if(p.note)found.note=[found.note,p.note].filter(Boolean).join("\n");}
+ else if(it.type==="status_update"&&p.handle){S.prospects.unshift({id:crypto.randomUUID(),name:p.name||p.handle,handle:p.handle,instagram:p.handle,url:"",heat:p.heat||"tiède",status:"open",next:p.next||"",mkt:"",note:[p.status,p.note].filter(Boolean).join(" — "),source:"plume",createdAt:new Date().toISOString().slice(0,10)});}
  localStorage.setItem("recharge.v1",JSON.stringify(S));}
 async function act(it,action,div){if(action==="apply")merge(it);const r=await fetch(`/api/plume/inbox/${it.id}/${action}`,{method:"POST",headers,body:"{}"});
- if(r.ok)div.remove();else alert("Action refusée, réessayez après reconnexion.");}
+ if(r.ok){div.remove();if(!document.querySelector(".card"))load();}else alert("Action refusée, réessayez après reconnexion.");}
 load();
 </script></body></html>
