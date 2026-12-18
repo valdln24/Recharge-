@@ -11,6 +11,7 @@ import { importDocs, ImportError } from "./importer.js";
 import { playbookSignup, playbookDownload, playbookUnsubscribe, adminProspects, PlaybookError } from "./playbook.js";
 import { Store, storeDb } from "./store.js";
 import { sameKey } from "./util.js";
+import { plumeRoute } from "./plume.js";
 import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
 import { teamMinCheck, toNormalPrice, switchPart } from "./teammin.js";
@@ -131,6 +132,7 @@ async function route(request, env, url, ctx) {
   if (p.startsWith("/api/admin/")) return adminRoute(p, m, request, env, url, { auth, json, HttpError, readJson, requestLink, deleteUserData, createTeam, ensureRefCode });
   if (p === "/api/lead" && m === "POST") return saveLead(request, env, url);
   if (p === "/api/stats" && m === "GET") return stats(request, env);
+  if (p.startsWith("/api/plume/")) return plumeRoute(p, m, request, env, url, { auth, json, HttpError, readJson });
   if (p === "/api/referral" && m === "GET") return referral(request, env, url);
   if (p === "/api/rec" && m === "GET") return recInfo(request, env, url);
   if (p === "/api/rec/iban" && m === "POST") return recIban(request, env);
