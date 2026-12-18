@@ -3,7 +3,7 @@
 // directement dans les données du téléphone (bloc backups). La vendeuse valide
 // chaque élément dans l'appli avant fusion dans ses prospects locaux.
 import { sameKey } from "./util.js";
-import { validateProfile, getProfile, saveProfile, generateDrafts, usageToday, parisDay, dailyGenerationLimit } from "./prospecting.js";
+import { validateProfile, getProfile, saveProfile, generateDrafts, usageToday, parisDay, dailyGenerationLimit, getPack, effectiveLimits, PACKS } from "./prospecting.js";
 
 export const PLUME_TYPES = ["prospect", "status_update", "note"];
 
@@ -72,12 +72,19 @@ export async function plumeRoute(p, m, request, env, url, { auth, json, HttpErro
   if (p === "/api/plume/profile" && m === "GET") {
     const profile = await getProfile(env.DB, user.id);
     const usage = await usageToday(env.DB, user.id, parisDay());
-    return json({ ok: true, profile, usage, limit: dailyGenerationLimit(user.plan) });
+    const pack = await getPack(env.DB, user.id);
+    const limits = effectiveLimits(user.plan, pack && pack.pack);
+    return json({ ok: true, profile, usage, limit: limits.generations, limits, pack, plan: user.plan || null,
+      packs: Object.entries(PACKS).map(([key, v]) => ({ key, label: v.label, profiles: v.profiles, generations: v.generations })) });
   }
   if (p === "/api/plume/profile" && (m === "PUT" || m === "POST")) {
     const body = await readJson(request, 16 * 1024);
     const { profile, error } = validateProfile(body);
     if (error) throw new HttpError(400, error);
+    const pack = await getPack(env.DB, user.id);
+    const limits = effectiveLimits(user.plan, pack && pack.pack);
+    if (profile.dailyCount > Math.max(limits.profiles, 5))
+      throw new HttpError(402, "Le rythme de 10 profils par jour est réservé au Pack Prospection + et au Pack Leader.");
     return json({ ok: true, profile: await saveProfile(env.DB, user.id, profile) });
   }
   // Moteur : dépose les brouillons du jour dans la boîte de l'utilisatrice.

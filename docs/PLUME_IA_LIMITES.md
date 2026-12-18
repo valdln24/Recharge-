@@ -43,3 +43,40 @@ le permettent, les baisser si l'usage réel montre du gaspillage.
 - conversations créées par euro de coût IA ;
 - utilisatrices au plafond plusieurs jours de suite (signal de valeur
   ou d'abus, à distinguer avant de relever les limites).
+
+## Packs de profils supplémentaires (en ligne, activation admin)
+
+| Offre | Profils préparés / jour | Générations IA / jour |
+| --- | --- | --- |
+| Essentiel (sans IA) | 0 | 0 |
+| Pro / Équipe inclus | 5 / personne | 20 / personne |
+| Pack Prospection + | 10 | 50 |
+| Pack Leader (équipe) | 10 / membre | 50 / membre |
+
+- Droit d'accès par compte : table `plume_packs` (migration `0037`),
+  lu par le moteur à chaque génération ; pack expiré ou retiré = retour
+  aux plafonds inclus. Essentiel reste à 0 même avec un pack : les packs
+  supposent un plan avec IA.
+- **Plafond absolu : 10 profils par jour**, quel que soit le pack. Ce
+  n'est pas l'argument de vente : en prospection à froid, 10 nouveaux
+  contacts par jour est déjà beaucoup. L'argument est la qualité des
+  profils et des messages, un rythme humain qui protège le compte
+  Instagram, et les générations supplémentaires (angles, variantes,
+  réponses préparées) sans attendre le lendemain.
+- **Aucun partage sur les packs** : les 25 % de la leader ne concernent
+  que les abonnements Équipe. Les packs sont un supplément 100 %
+  Recharge.
+- Prix proposé : +9,90 €/mois, **à confirmer par Valentin après mesure
+  du coût réel** par le compteur `plume_generation_usage`. Aucun prix
+  définitif n'est affiché aux utilisatrices pour le moment.
+- Activation actuelle : manuelle par l'admin
+  (`POST /api/admin/plume-pack`, confirmation explicite, journalisée).
+  Étape Stripe restante : créer le supplément récurrent mensuel, ajouter
+  l'achat depuis la page prospection, et écrire dans `plume_packs`
+  (source `stripe`, dates de période) à la confirmation du paiement et
+  à chaque renouvellement ; retirer le droit à l'annulation ou à
+  l'échec de paiement définitif. Les suppléments Stripe existants
+  (`pricing.json` addons) sont des options uniques au moment du
+  paiement initial, pas un abonnement récurrent ajoutable après coup :
+  le branchement propre demande donc ce travail dédié, sans toucher aux
+  secrets.
