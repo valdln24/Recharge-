@@ -7,6 +7,7 @@
 import { ibanDecrypt, MIN_PAYOUT, RATE } from "./gains.js";
 import { coachSettings } from "./coach.js";
 import { PRICING } from "./billing.js";
+import { setPack, getPack, PACKS } from "./prospecting.js";
 
 const DAY = 864e5;
 
@@ -102,6 +103,28 @@ export async function adminRoute(p, m, request, env, url, h) {
       "FROM users u LEFT JOIN backups bk ON bk.user_id = u.id " + (where.length ? "WHERE " + where.join(" AND ") + " " : "") + "ORDER BY u.created_at DESC LIMIT 200"
     ).bind(...b).all()).results || [];
     return json({ users: rows });
+  }
+
+  /* Packs de prospection supplémentaires : activation manuelle admin en
+     attendant le paiement Stripe du supplément, qui écrira dans la même
+     table plume_packs (source = 'stripe'). pack = prospection_plus | leader | null (retrait). */
+  if (p === "/api/admin/plume-pack" && m === "POST") {
+    needConfirm();
+    const t = await target();
+    if (!t) throw new HttpError(404, "Compte introuvable.");
+    const pack = body.pack ? String(body.pack) : null;
+    if (pack && !PACKS[pack]) throw new HttpError(400, "Pack inconnu (prospection_plus ou leader).");
+    const until = body.until ? Date.parse(String(body.until) + "T23:59:59") : null;
+    if (body.until && (!until || until < now)) throw new HttpError(400, "La date de fin doit être dans le futur.");
+    const granted = await setPack(env.DB, t.id, pack, { source: "admin", grantedBy: u.email, endsAt: until, now });
+    await log("pack_prospection", email, pack ? pack + (until ? " jusqu'au " + new Date(until).toISOString().slice(0, 10) : "") : "retiré");
+    return json({ ok: true, pack: granted });
+  }
+  if (p === "/api/admin/plume-pack" && m === "GET") {
+    const q = String(url.searchParams.get("email") || "").trim().toLowerCase();
+    const t = q ? await env.DB.prepare("SELECT id, email, plan FROM users WHERE email = ?").bind(q).first() : null;
+    if (!t) throw new HttpError(404, "Compte introuvable.");
+    return json({ ok: true, pack: await getPack(env.DB, t.id) });
   }
 
   if (p === "/api/admin/log" && m === "GET") {

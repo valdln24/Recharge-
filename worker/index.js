@@ -12,6 +12,7 @@ import { importDocs, ImportError } from "./importer.js";
 import { playbookSignup, playbookDownload, playbookUnsubscribe, adminProspects, PlaybookError } from "./playbook.js";
 import { Store, storeDb } from "./store.js";
 import { sameKey } from "./util.js";
+import { plumeRoute } from "./plume.js";
 import { trialReminders, welcomeEmail, founderNotices, cancelEmail } from "./reminders.js";
 import { morningDigest, digestOff } from "./digest.js";
 import { teamMinCheck, toNormalPrice, switchPart } from "./teammin.js";
@@ -121,8 +122,10 @@ async function route(request, env, url, ctx) {
     return json(await importDocs(request, env, plan));
   }
   if (!env.DB) throw new HttpError(503, "La base de données n'est pas encore branchée.");
-  // Même origine uniquement pour les écritures (protection contre les requêtes d'autres sites)
-  if (m !== "GET") {
+  // Même origine uniquement pour les écritures (protection contre les requêtes d'autres sites).
+  // Exception /api/plume/* : API externe authentifiée par la clé X-Plume-Key (worker/plume.js,
+  // comparaison en temps constant), sans session navigateur — le garde d'origine ne s'y applique pas.
+  if (m !== "GET" && !p.startsWith("/api/plume/")) {
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) throw new HttpError(403, "Origine refusée.");
   }
@@ -133,6 +136,7 @@ async function route(request, env, url, ctx) {
   if (p.startsWith("/api/admin/")) return adminRoute(p, m, request, env, url, { auth, json, HttpError, readJson, requestLink, deleteUserData, createTeam, ensureRefCode });
   if (p === "/api/lead" && m === "POST") return saveLead(request, env, url);
   if (p === "/api/stats" && m === "GET") return stats(request, env);
+  if (p.startsWith("/api/plume/")) return plumeRoute(p, m, request, env, url, { auth, json, HttpError, readJson });
   if (p === "/api/referral" && m === "GET") return referral(request, env, url);
   if (p === "/api/rec" && m === "GET") return recInfo(request, env, url);
   if (p === "/api/rec/iban" && m === "POST") return recIban(request, env);
