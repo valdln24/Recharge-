@@ -61,7 +61,7 @@
     document.querySelectorAll("#tarifs .pc[data-t]").forEach(function (c) {
       var t = D.tiers[c.dataset.t]; if (!t) return;
       var per = t.perPerson ? " par personne" : "", n = year ? t.year : t.month, f = year ? t.founderYear : t.founderMonth, u = year ? "/ an" : "/ mois";
-      var fk = !!f && (c.dataset.t === "equipe" ? teamFounder : founder);   // Essentiel : jamais de prix fondateur
+      var fk = !!f && (c.dataset.t === "equipe" ? teamFounder : founder);   // 19/12 : l'Essentiel a aussi son prix fondateur (mêmes 100 places que le Pro)
       var one = !year && D.firstMonth && D.firstMonth.tiers.indexOf(c.dataset.t) >= 0;   // 1er mois à 1 €
       c.querySelector(".pv").textContent = eur(fk ? f : n);
       c.querySelector(".pu").textContent = u + (t.perPerson ? " / pers." : "");
@@ -81,6 +81,7 @@
   buyLinks();
   /* Pro : « Tarif spécial fondateur » visible seulement tant que le prix fondateur est ouvert */
   function spBadge() { var c = document.querySelector(".pc.sp"); if (c) c.classList.toggle("nosp", !founder);
+    var e = document.querySelector(".pc.ess"); if (e) e.classList.toggle("nosp", !founder);
     var t = document.querySelector('.pc.hot[data-t="equipe"]'); if (t) t.classList.toggle("nosp", !teamFounder); }
   if (window.RechargePrix) window.RechargePrix.ready.then(function (d) {
     D = d; founder = Date.now() <= new Date(d.founder.until + "T23:59:59").getTime(); prices(); spBadge();
