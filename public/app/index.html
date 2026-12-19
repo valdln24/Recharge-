@@ -6644,7 +6644,7 @@ function openOnboarding(step = 0, profileOnly) {
   if (ob.intro) body = obIntroHTML();
   else if (ob.i === 0) body = `<h3 class="obq">${ob.profileOnly ? "Mon profil" : "Bienvenue sur Recharge"}</h3><p class="lede">${ob.profileOnly ? "Ces infos rendent vos messages plus personnels." : ob.an && ob.an.totalAn ? `Votre analyse est prête : jusqu'à <b>~${ob.an.totalAn.toLocaleString("fr-FR")} € par an</b> à aller chercher. Créons votre espace : 3 étapes, moins de 2 minutes.` : ob.an && ob.an.renouv ? `Votre analyse est prête : environ <b>${ob.an.renouv} renouvellements</b> possibles chaque mois. Créons votre espace : 3 étapes, moins de 2 minutes.` : "3 étapes, moins de 2 minutes. Ensuite, Recharge vous dit qui relancer aujourd'hui."}</p>
     <label class="field"><span>Votre prénom</span><input class="input" id="obName" value="${esc(ob.name)}" placeholder="ex. : Laura" autocomplete="given-name"></label>
-    <label class="field"><span>Votre marque</span><input class="input" id="obBrand" value="${esc(ob.brand)}" placeholder="Le nom de votre marque" autocomplete="off" autocapitalize="words"></label>
+    <label class="field"><span>Votre marque <i>· facultatif</i></span><input class="input" id="obBrand" value="${esc(ob.brand)}" placeholder="Votre marque, ou rien si vous n'en avez pas" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
     ${ob.profileOnly || session ? "" : `<button type="button" class="linkbtn" style="margin-top:10px" data-act="accLogin">Déjà un compte ? Me connecter</button>`}`;
   if (!ob.intro && ob.i === 1) body = `<h3 class="obq">Vos produits et votre ton</h3><p class="lede">Deux appuis, pour des messages qui vous ressemblent.</p>
     <div class="field"><span>Que vendez-vous ? <i>· plusieurs choix possibles</i></span></div>${chips(OB_CATS.filter(([k]) => k !== "mode" || ob.cats.includes("mode")), "cats", true)}
@@ -10005,7 +10005,7 @@ const actions = {
       if (ob.qi < rows.length - 1) { ob.qi++; return openOnboarding(2); }
     }
     const last = ob.profileOnly ? 1 : 2;
-    if (ob.i === 0 && !ob.brand && !ob.profileOnly) { toast("Indiquez votre marque (vous pourrez la changer)"); document.getElementById("obBrand").focus(); return; }
+    /* 19/12 : la marque est facultative (indépendantes, plusieurs marques) ; elle se change dans Réglages › Mon profil */
     if (ob.i < last) { if (ob.i === 1) obApply(); openOnboarding(ob.i + 1); return; }
     obApply();
     const n = ob.profileOnly ? 0 : obSaveContacts();
