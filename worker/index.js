@@ -5,6 +5,7 @@
 // Aucun secret dans ce fichier : RESEND_API_KEY et ANTHROPIC_API_KEY sont des secrets Cloudflare (Variables et secrets).
 
 import { transcribe, VoiceError } from "./voice.js";
+import { founderDrop } from "./founderdrop.js";
 import { coach, CoachError, Quota, THEMES, PROMPT_VERSION, coachSettings } from "./coach.js";
 import { TIERS, EXTRA_SEAT, FOUNDER_SLOTS, MAX_SEATS, PRICING, founderDateOk, chargeFirstEuro, EXIT } from "./billing.js";
 import { importDocs, ImportError } from "./importer.js";
@@ -64,6 +65,7 @@ export default {
     ctx.waitUntil(teamMinCheck(env).then(r => (r.warned || r.down || r.up) && console.log("règle des 5", JSON.stringify(r))).catch(e => console.error("règle des 5", e && e.message)));
     ctx.waitUntil(gainsSweep(env).then(r => (r.cancelled || r.toPay) && console.log("recommandation", JSON.stringify(r))).catch(e => console.error("recommandation", e && e.message)));
     ctx.waitUntil(leadFreeCheck(env).then(r => (r.on || r.off) && console.log("tête offerte", JSON.stringify(r))).catch(e => console.error("tête offerte", e && e.message)));
+    ctx.waitUntil(founderDrop(env).then(r => (r.lowered || r.yearly || r.errors) && console.log("baisse prix fondateur", JSON.stringify(r))).catch(e => console.error("baisse prix fondateur", e && e.message)));   // grille du 19/12
     ctx.waitUntil(morningDigest(env, false, { memberStats }).then(r => r.sent && console.log("email du matin", JSON.stringify(r))).catch(e => console.error("email du matin", e && e.message)));
   }
 };
@@ -622,10 +624,10 @@ async function billingCheckout(request, env, url) {
   }
   if (u && u.team_id && tier !== "equipe") throw new HttpError(400, "Vous faites partie d'une équipe : choisissez l'offre Équipe pour payer votre part.");
   if (!special && (tier === "pro" || tier === "equipe")) { try { special = await netPriceFor(env, u, body.ref); } catch (e) { special = null; } }   // prix du réseau : Pro ou Équipe, même prix
-  // Prix fondateur : Pro = 100 premiers abonnés ; Équipe = membres des 20 premières équipes (teams.founder) ; Essentiel : jamais. Jusqu'au 31 janvier inclus.
+  // Prix fondateur : Essentiel et Pro = 100 premières personnes (places communes) ; Équipe = membres des 20 premières équipes (teams.founder). Jusqu'au 31 janvier inclus.
   let founder = false;
   if (!special && founderDateOk()) {
-    if (tier === "pro") founder = (await founderLeft(env)) > 0;
+    if (tier === "pro" || tier === "essentiel") founder = (await founderLeft(env)) > 0;   // 19/12 : Essentiel a aussi son prix fondateur (mêmes 100 places que le Pro)
     else if (tier === "equipe" && !teamCode && teamName && TEAM_SELF_CREATE) { const tl = await env.DB.prepare("SELECT COUNT(*) AS n FROM teams WHERE founder = 1").first().catch(() => null); founder = ((tl && tl.n) || 0) < (PRICING.founder.teamSlots || 0); }   // 17/12 : nouvelle équipe créée au paiement = équipe fondatrice tant qu'il reste des places (createTeam la marque founder)
     else if (tier === "equipe" && teamCode) { const tf = await env.DB.prepare("SELECT t2.founder AS f FROM teams t LEFT JOIN teams t2 ON t2.id = COALESCE(t.merged_into, t.id) WHERE t.code = ?").bind(teamCode).first().catch(() => null); founder = !!(tf && tf.f); }
   }

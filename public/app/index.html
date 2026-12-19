@@ -2027,7 +2027,7 @@ const VISITE = DEMO && new URLSearchParams(location.search).get("demo") === "vis
 const GRAND = DEMO && new URLSearchParams(location.search).has("grand");
 const KEY = GRAND ? "recharge.grand" : DEMO ? "recharge.demo" : "recharge.v1";
 // Version des CGV/CGU affichées (à changer quand les textes changent) : envoyée avec le paiement comme preuve d'acceptation
-const LEGAL_VERSION = "2026-12-16";
+const LEGAL_VERSION = "2026-12-19";
 if (DEMO) { try { localStorage.removeItem(KEY); } catch (e) {} document.documentElement.classList.add(VISITE ? "visite" : "demo"); }
 const DEFAULT_PRODUCTS = [
   { id: "p1", name: "Thé détox", days: 30, price: 25 },
@@ -6688,7 +6688,7 @@ function openOnboarding(step = 0, profileOnly) {
 /* Recharge en 1 minute : pour qui, pourquoi, comment, combien, quand (avant le profil) */
 function obIntroHTML() {
   const T = PRICING && PRICING.tiers, pro = T && T.pro, ess = T && T.essentiel, f = pro && founderNow() && pro.founderMonth;
-  const price = pro ? `${f ? `<b>${eur(f)} par mois</b> en Pro (prix fondateur, 100 premières personnes) au lieu de ${eur(pro.month)}` : `<b>${eur(pro.month)} par mois</b> en Pro, coach IA compris`}${ess ? ` · Essentiel sans IA : ${eur(ess.month)}` : ""}${T.equipe ? ` · Équipe : ${eur(T.equipe.month)} par personne avec le lien de votre responsable${T.equipe.founderMonth && founderNow() ? ` (${eur(T.equipe.founderMonth)} pour les ${PRICING.founder.teamSlots || 20} premières équipes)` : ""}` : ""}. Sans engagement, résiliable en ligne.` : "[À COMPLÉTER : prix]";
+  const price = pro ? `${f ? `<b>${eur(f)} par mois</b> en Pro (prix fondateur, 100 premières personnes) au lieu de ${eur(pro.month)}` : `<b>${eur(pro.month)} par mois</b> en Pro, coach IA compris`}${ess ? ` · Essentiel sans IA : ${f && ess.founderMonth ? `${eur(ess.founderMonth)} (prix fondateur) au lieu de ${eur(ess.month)}` : eur(ess.month)}` : ""}${T.equipe ? ` · Équipe : ${eur(T.equipe.month)} par personne avec le lien de votre responsable${T.equipe.founderMonth && founderNow() ? ` (${eur(T.equipe.founderMonth)} pour les ${PRICING.founder.teamSlots || 20} premières équipes)` : ""}` : ""}. Sans engagement, résiliable en ligne.` : "[À COMPLÉTER : prix]";
   const row = (n, t, k, d) => `<div class="obi">${ic(n, t)}<div><small>${k}</small><p>${d}</p></div></div>`;
   const ii = ob.ii || 0, dots = `<div class="obdots">${[0, 1, 2, 3].map(j => `<i class="${j === ii ? "on" : ""}"></i>`).join("")}</div>`;
   /* 15/12 · l'intro devient une petite histoire en 4 écrans, racontée par Pépite */

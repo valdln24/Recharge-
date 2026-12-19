@@ -16,9 +16,9 @@ ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 def cta(title, text, href="/analyse/", label="Analyser mon activité"):
     return f'<div class="gcta"><p><b>{title}</b>{text}</p><a class="btn orange" href="{href}">{label}{ARROW}</a></div>'
 
-PRIX = ('<p>Essentiel : <b data-prix="essentiel.month">9,90 €</b> par mois, sans IA. '
+PRIX = ('<p>Essentiel : <b data-prix="essentiel.month">9,90 €</b> par mois, sans IA (<span data-fondateur>prix fondateur <b data-prix="essentiel.founderMonth">7,90 €</b></span>). '
         'Pro : <b data-prix="pro.month">19,90 €</b> par mois, avec Pépite, le coach IA '
-        '(<span data-fondateur>prix fondateur <b data-prix="pro.founderMonth">14,90 €</b> pour les 100 premières personnes</span>). '
+        '(<span data-fondateur>prix fondateur <b data-prix="pro.founderMonth">11,90 €</b> pour les 100 premières personnes</span>). '
         'Équipe : <b data-prix="equipe.month">14,90 €</b> par mois et par personne. Sans engagement : on arrête quand on veut, en ligne.</p>')
 
 PAGES = []

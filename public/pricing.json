@@ -1,6 +1,6 @@
 {
   "_lisezmoi": "SOURCE UNIQUE des offres et des prix de Recharge (montants TTC, en centimes). Le serveur (worker/billing.js), l'appli, les pages du site (assets/prix.js) et le coach lisent ce fichier. Ne jamais écrire un prix ailleurs.",
-  "version": "2026-12-16",
+  "version": "2026-12-19",
   "currency": "EUR",
   "trialDays": 14,
   "_trialNote": "16/12/2026 : 14 jours offerts avec carte bancaire (défaut). Réglable au back-office (Ventes › Jours offerts, 0 = coupé). Jamais pour un prix réservé (réseau, code privé) ni pour l'offre de bienvenue. Une seule fois par personne (pas de nouvel essai après un abonnement).",
@@ -31,6 +31,8 @@
       "name": "Essentiel",
       "month": 990,
       "year": 9900,
+      "founderMonth": 790,
+      "founderYear": 7900,
       "pitch": "L'essentiel pour ne plus oublier personne.",
       "cta": "Choisir l'Essentiel",
       "perks": [
@@ -46,8 +48,8 @@
       "name": "Pro",
       "month": 1990,
       "year": 19900,
-      "founderMonth": 1490,
-      "founderYear": 14900,
+      "founderMonth": 1190,
+      "founderYear": 11900,
       "pitch": "Pour développer son activité.",
       "cta": "Passer au Pro",
       "perks": [
@@ -62,8 +64,8 @@
       "name": "Équipe",
       "month": 1490,
       "year": 14900,
-      "founderMonth": 1190,
-      "founderYear": 11900,
+      "founderMonth": 990,
+      "founderYear": 9900,
       "perPerson": true,
       "viaLink": true,
       "badge": "Le plus choisi",
@@ -94,7 +96,8 @@
     "label": "Prix fondateur pour les 100 premières personnes, jusqu'au 31 janvier",
     "terms": "Prix garanti 12 mois à partir de la souscription, puis passage au prix en vigueur, avec un email d'information au moins 30 jours avant. En échange, vous acceptez d'être recontacté pour donner votre avis après 30 jours.",
     "teamSlots": 20,
-    "teamLabel": "Prix fondateur Équipe pour les 20 premières équipes, jusqu'au 31 janvier"
+    "teamLabel": "Prix fondateur Équipe pour les 20 premières équipes, jusqu'au 31 janvier",
+    "_grid19": "19/12/2026 : prix fondateur Essentiel 7,90 €/79 €, Pro 11,90 €/119 €, Équipe 9,90 €/99 € par personne. Les 100 places fondateur sont communes à Essentiel et Pro. Les fondateurs déjà abonnés au mois passent au nouveau prix à leur prochaine échéance (worker/founderdrop.js), pour le reste de leurs 12 mois garantis ; à l'année : remboursement de la différence à faire à la main dans Stripe."
   },
   "referral": {
     "monthsEach": 1,
